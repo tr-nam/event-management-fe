@@ -1,11 +1,4 @@
-# Event Management Frontend (React 18)
-
-## Công nghệ sử dụng
-
-* React 18
-* Vite
-* TailwindCSS
-* Axios (hoặc fetch) để gọi API
+# Event Management Frontend (React 18) Docker
 
 ## Clone dự án
 
@@ -15,52 +8,67 @@ cd event-management-fe
 git checkout develop
 ```
 
-## Cấu trúc dự án
+## Dockerfile
 
+```dockerfile
+# Build stage
+FROM node:18 AS build
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+# Serve bằng Nginx
+FROM nginx:1.27-alpine
+
+COPY --from=build /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
 ```
-event-management-fe/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   ├── App.jsx
-│   └── main.jsx
-├── public/
-├── package.json
-├── vite.config.js
-└── jsconfig.json
+
+## docker-compose.yml
+
+```yaml
+version: "3.9"
+services:
+  frontend:
+    build: .
+    container_name: react_app
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
 ```
 
-## Cài đặt
+## Cài đặt và chạy với Docker
 
-1. Cài Node.js >= 18
-2. Cài các gói phụ thuộc
+1. Xây dựng Docker image:
 
 ```bash
-npm install
+docker-compose build
 ```
 
-3. Chạy project
+2. Chạy container:
 
 ```bash
-npm run dev
+docker-compose up -d
 ```
 
-4. Build để deploy
+3. Kiểm tra ứng dụng
+
+* Truy cập vào `http://localhost:3000`
+* Frontend sẽ gọi API theo biến môi trường `VITE_API_URL`
+
+4. Dừng container:
 
 ```bash
-npm run build
-```
-
-## Biến môi trường
-
-Tạo file `.env` ở root nếu cần:
-
-```
-VITE_API_URL=http://localhost:8000/api/v1
+docker-compose down
 ```
 
 ## Lưu ý
 
-* Sử dụng alias `@` để import từ thư mục `src/`
 * Đảm bảo backend Laravel đang chạy và cho phép CORS từ frontend.
-* Khi dùng Postman để test API, nhớ cấu hình CSRF token nếu cần.
+* Nếu cần thay đổi API URL, chỉnh biến môi trường `VITE_API_URL` trong `docker-compose.yml`.
