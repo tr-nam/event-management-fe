@@ -32,7 +32,12 @@ event-management-fe/
 
 ## Cài đặt
 
-1. Cài Node.js >= 18
+1. Copy file `.env.example`:
+
+```bash
+cp .env.example .env
+```
+
 2. Cài các gói phụ thuộc
 
 ```bash
@@ -51,13 +56,10 @@ npm run dev
 npm run build
 ```
 
-## Biến môi trường
+5. Kiểm tra ứng dụng
 
-Tạo file `.env` ở root nếu cần:
-
-```
-VITE_API_URL=http://localhost:8000/api/v1
-```
+* Truy cập vào `http://localhost:3000`
+* Frontend sẽ gọi API theo biến môi trường `VITE_API_URL`
 
 ## Lưu ý
 
