@@ -1,7 +1,12 @@
-version: "3.9"
 services:
   app:
-    build: .
     container_name: react_app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ${APP_ENV:-development} # development hoặc production
     ports:
-      - "3000:80"
+      - "${FRONTEND_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
