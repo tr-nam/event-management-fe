@@ -13,3 +13,10 @@ COPY package*.json ./
 RUN npm install
 COPY . .
 RUN npm run build
+
+# Stage: production (serve static build)
+FROM node:22 AS production
+WORKDIR /app
+COPY --from=build /app/dist ./dist
+RUN npm install -g serve
+CMD ["serve", "-s", "dist", "-l", "3000"]
