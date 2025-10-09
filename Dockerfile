@@ -14,9 +14,10 @@ RUN npm install --legacy-peer-deps
 COPY . .
 RUN npm run build
 
-# Stage: production (serve static build)
+# Stage: production
 FROM node:20 AS production
 WORKDIR /app
-COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist /app/dist
 RUN npm install -g serve
-CMD ["serve", "-s", "dist", "-l", "3000"]
+EXPOSE 80
+CMD ["serve", "-s", "/app/dist", "-l", "80"]

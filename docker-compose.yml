@@ -1,37 +1,20 @@
-services:
-  react_app:
-    container_name: react_app
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: ${APP_ENV:-development} # development hoặc production
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.react_app.rule=Host(`${DOMAIN_NAME}`)"
-      - "traefik.http.routers.react_app.entrypoints=web"
-      - "traefik.http.services.react_app.loadbalancer.server.port=3000"
-    environment:
-      - CHOKIDAR_USEPOLLING=true
-    volumes:
-      - .:/app
-      - /app/node_modules
-    networks:
-      - web
-
-  traefik:
-    image: traefik:v3.0
-    container_name: traefik
-    command:
-      - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--entrypoints.web.address=:80"
-    ports:
-      - "123:80" # host:container
-    volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
-    networks:
-      - web
-
-networks:
-  web:
-    external: false
+react_app:
+  container_name: react_app
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: ${APP_ENV:-development}
+  labels:
+    - "traefik.enable=true"
+    - "traefik.http.routers.react_app.rule=Host(`${DOMAIN_NAME}`)"
+    - "traefik.http.routers.react_app.entrypoints=web"
+    - "traefik.http.services.react_app.loadbalancer.server.port=80"
+  environment:
+    - CHOKIDAR_USEPOLLING=true
+  volumes:
+    - .:/app
+    - /app/node_modules
+  networks:
+    - dokploy-network
+  expose:
+    - "3000" # dev server port
