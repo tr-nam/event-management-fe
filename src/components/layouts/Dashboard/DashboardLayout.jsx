@@ -1,21 +1,21 @@
 import React from 'react'
 import { Outlet } from 'react-router-dom'
-import Header from '@/components/common/Header' // đường dẫn tuỳ dự án của bạn
-import AppSidebar from '@/components/common/Sidebar' // Sidebar tự tạo
+import Header from '@/components/common/Header'
+import AppSidebar from '@/components/common/Sidebar'
 
 const DashboardLayout = () => {
     return (
-        <div className="flex flex-col min-h-screen bg-gray-50 font-sans">
+        <div className="flex flex-col h-screen overflow-hidden bg-gray-50 font-sans">
             {/* Header cố định trên cùng */}
             <Header />
 
-            {/* Phần dưới Header chia làm 2 cột: Sidebar + Main */}
-            <div className="flex flex-1">
+            {/* Phần nội dung bên dưới */}
+            <div className="flex flex-1 overflow-hidden">
                 {/* Sidebar bên trái */}
-                <AppSidebar />
+                <AppSidebar className="w-64 shrink-0 border-r" />
 
-                {/* Nội dung chính */}
-                <main className="flex-1 p-4 overflow-y-auto">
+                {/* Nội dung chính cuộn riêng */}
+                <main className="flex-1 overflow-y-auto p-4">
                     <Outlet />
                 </main>
             </div>
