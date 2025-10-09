@@ -1,12 +1,10 @@
-version: "3.8"
-
 services:
   react_app:
     container_name: react_app
     build:
       context: .
       dockerfile: Dockerfile
-      target: ${APP_ENV:-development} # development hoặc build
+      target: ${APP_ENV:-development} # development hoặc production
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.react_app.rule=Host(`${DOMAIN_NAME}`)"
@@ -17,14 +15,24 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
+    networks:
+      - web
 
   traefik:
     image: traefik:v3.0
+    container_name: traefik
     command:
       - "--api.insecure=true"
       - "--providers.docker=true"
       - "--entrypoints.web.address=:80"
     ports:
-      - "123:80"
+      - "123:80" # host:container
+      - "8080:8080" # dashboard
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    networks:
+      - web
+
+networks:
+  web:
+    external: false
