@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchAllEvents } from "@/api/events";
+import { Button } from "@/components/ui/button";
 
 export default function AllEvents() {
-    // Mock data cho 6 events theo schema
-    const events = [
+    // ---- MOCK (XÓA KHI KẾT NỐI BACKEND THẬT) ----
+    const MOCK_EVENTS = [
         {
             event_id: 1,
             event_code: "LEAD2025",
@@ -95,6 +98,59 @@ export default function AllEvents() {
         }
     ];
 
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(true);
+    const PER_PAGE = 6;
+
+    // Gọi API lấy tất cả sự kiện (đúng database) – fallback mock nếu lỗi
+    useEffect(() => {
+        (async () => {
+            try {
+                setLoading(true);
+                const { items: fetched, pagination } = await fetchAllEvents({ page: 1, per_page: PER_PAGE, order_by: 'event_start_time', order_dir: 'asc' });
+                if (Array.isArray(fetched) && fetched.length > 0) {
+                    setItems(fetched);
+                    setHasMore(pagination?.current_page < pagination?.last_page || fetched.length === PER_PAGE);
+                    setPage(1);
+                    return;
+                }
+            } catch {}
+            setItems(MOCK_EVENTS.slice(0, PER_PAGE));
+            setHasMore(MOCK_EVENTS.length > PER_PAGE);
+        })().finally(() => setLoading(false));
+    }, []);
+
+    const loadMore = async () => {
+        const nextPage = page + 1;
+        try {
+            const { items: fetched, pagination } = await fetchAllEvents({ page: nextPage, per_page: PER_PAGE, order_by: 'event_start_time', order_dir: 'asc' });
+            if (Array.isArray(fetched) && fetched.length > 0) {
+                setItems((prev) => {
+                    const prevIds = new Set(prev.map((e) => e.event_id));
+                    const merged = [...prev, ...fetched.filter((e) => !prevIds.has(e.event_id))];
+                    return merged;
+                });
+                setPage(nextPage);
+                setHasMore(pagination?.current_page < pagination?.last_page || fetched.length === PER_PAGE);
+                return;
+            }
+            setHasMore(false);
+        } catch {
+            // Fallback mock: nếu có thêm trong MOCK thì lấy tiếp theo
+            const start = nextPage * PER_PAGE - PER_PAGE;
+            const more = MOCK_EVENTS.slice(start, start + PER_PAGE);
+            if (more.length > 0) {
+                setItems((prev) => [...prev, ...more]);
+                setPage(nextPage);
+                setHasMore(MOCK_EVENTS.length > start + PER_PAGE);
+            } else {
+                setHasMore(false);
+            }
+        }
+    };
+
     const formatDateTime = (dateTimeStr) => {
         const date = new Date(dateTimeStr);
         const timeStr = date.toLocaleTimeString('vi-VN', { 
@@ -112,6 +168,12 @@ export default function AllEvents() {
 
     const truncate = (text, max) => (typeof text === "string" && text.length > max ? text.slice(0, max).trimEnd() + "…" : text);
 
+    if (loading && items.length === 0) {
+        return (
+            <section className="w-full py-10 text-center text-gray-500">Đang tải sự kiện...</section>
+        );
+    }
+
     return (
         <section className="w-full">
             <div className="flex items-center justify-start mb-6">
@@ -120,7 +182,7 @@ export default function AllEvents() {
 
             {/* Desktop: 2 rows x 3 cards, Mobile: 1 column */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                {events.map((event) => {
+                {items.map((event) => {
                     const { time, date } = formatDateTime(event.event_start_time);
                     return (
                         <Link 
@@ -176,7 +238,7 @@ export default function AllEvents() {
                                     <div className="flex items-center justify-between pt-2 border-t border-gray-100">
                                         <div className="flex items-center gap-1 text-xs text-gray-500">
                                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 0 1 4 0zM7 10a2 2 0 11-4 0 2 2 0 0 1 4 0z" />
                                             </svg>
                                             <span>Tối đa {event.event_max_participants} người</span>
                                         </div>
@@ -191,15 +253,14 @@ export default function AllEvents() {
                 })}
             </div>
 
-            {/* Button xem thêm ở giữa */}
-            <div className="flex justify-center mt-8">
-                <Link 
-                    to="/events"
-                    className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                >
-                    Xem thêm
-                </Link>
-            </div>
+            {/* Nút Xem thêm */}
+            {hasMore && (
+                <div className="flex justify-center mt-8">
+                    <Button onClick={loadMore} className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white">
+                        Xem thêm
+                    </Button>
+                </div>
+            )}
         </section>
     );
 }

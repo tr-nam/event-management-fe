@@ -8,25 +8,34 @@ export default function FeaturedEventsCarousel() {
     const [index, setIndex] = useState(0);
     const [cardWidth, setCardWidth] = useState(0);
 
-    useEffect(() => {
-        (async () => {
-            try {
-                const list = await fetchFeaturedEvents(5);
-                if (Array.isArray(list) && list.length > 0) {
-                    setEvents(list);
-                    return;
-                }
-            } catch {}
-            // Mock data fallback (5 items: only title and image)
-            setEvents([
-                { id: 1, title: "Concert: A NIGHT OF FAVORITE FILM MUSIC", image: "/images/banner_tansinhvien_tdc_v1.png" },
-                { id: 2, title: "Khóa nâng cao: Giàu toàn diện - RISE IN FULL", image: "/images/FPTTele.jpg" },
-                { id: 3, title: "Nhạc kịch Once On This Island", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=1200&auto=format&fit=crop" },
-                { id: 4, title: "Tech Meetup: Vanguard Summit 2025", image: "https://images.unsplash.com/photo-1515162305283-9d5e5fcd0a3a?q=80&w=1200&auto=format&fit=crop" },
-                { id: 5, title: "Workshop: UI/UX Design Bootcamp", image: "https://images.unsplash.com/photo-1475724017904-b712052c192a?q=80&w=1200&auto=format&fit=crop" },
-            ]);
-        })();
-    }, []);
+    // Touch gesture state (mobile)
+    const gestureRef = useRef({ startX: 0, deltaX: 0, handled: false, startTime: 0, locking: false });
+    const autoTimerRef = useRef(null);
+    const interactingRef = useRef(false);
+
+    const loadFeatured = async () => {
+        try {
+            const list = await fetchFeaturedEvents(5);
+            if (Array.isArray(list) && list.length > 0) {
+                setEvents(list);
+                setIndex(0);
+                scrollerRef.current?.scrollTo({ left: 0, behavior: 'auto' });
+                return;
+            }
+        } catch {}
+        // Mock data fallback (5 items: only title and image)
+        setEvents([
+            { id: 1, title: "Concert: A NIGHT OF FAVORITE FILM MUSIC", image: "/images/banner_tansinhvien_tdc_v1.png" },
+            { id: 2, title: "Khóa nâng cao: Giàu toàn diện - RISE IN FULL", image: "/images/FPTTele.jpg" },
+            { id: 3, title: "Nhạc kịch Once On This Island", image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=1200&auto=format&fit=crop" },
+            { id: 4, title: "Tech Meetup: Vanguard Summit 2025", image: "https://images.unsplash.com/photo-1515162305283-9d5e5fcd0a3a?q=80&w=1200&auto=format&fit=crop" },
+            { id: 5, title: "Workshop: UI/UX Design Bootcamp", image: "https://images.unsplash.com/photo-1475724017904-b712052c192a?q=80&w=1200&auto=format&fit=crop" },
+        ]);
+        setIndex(0);
+        scrollerRef.current?.scrollTo({ left: 0, behavior: 'auto' });
+    };
+
+    useEffect(() => { loadFeatured(); }, []);
 
     const GAP_PX = 12; // gap-3
 
@@ -48,26 +57,26 @@ export default function FeaturedEventsCarousel() {
         setCardWidth(w);
     }, [events.length]);
 
-    // Auto-advance every 4s by scrolling container; seamless loop
+    // Manage autoplay (pause while interacting)
     useEffect(() => {
-        if (events.length === 0 || cardWidth === 0) return;
         const container = scrollerRef.current;
-        const id = setInterval(() => {
+        if (!container || events.length === 0 || cardWidth === 0) return;
+        if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+        autoTimerRef.current = setInterval(() => {
+            if (interactingRef.current) return; // skip while touching
             const next = index + 1;
             if (next >= events.length) {
-                // Seamless loop: go to the clone at the beginning
                 container?.scrollTo({ left: 0, behavior: 'smooth' });
                 setIndex(0);
-                // Reset to original position after animation
-                setTimeout(() => {
-                    container?.scrollTo({ left: 0, behavior: 'auto' });
-                }, 500);
+                setTimeout(() => container?.scrollTo({ left: 0, behavior: 'auto' }), 500);
             } else {
                 container?.scrollTo({ left: next * cardWidth, behavior: 'smooth' });
                 setIndex(next);
             }
         }, 4000);
-        return () => clearInterval(id);
+        return () => {
+            if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+        };
     }, [events.length, cardWidth, index]);
 
     const goPrev = () => {
@@ -75,14 +84,10 @@ export default function FeaturedEventsCarousel() {
         const container = scrollerRef.current;
         const prev = index - 1;
         if (prev < 0) {
-            // Seamless loop: go to the clone at the end
             const targetIndex = events.length - 1;
             container?.scrollTo({ left: (events.length + targetIndex) * cardWidth, behavior: 'smooth' });
             setIndex(targetIndex);
-            // Reset to original position after animation
-            setTimeout(() => {
-                container?.scrollTo({ left: targetIndex * cardWidth, behavior: 'auto' });
-            }, 500);
+            setTimeout(() => container?.scrollTo({ left: targetIndex * cardWidth, behavior: 'auto' }), 500);
         } else {
             container?.scrollTo({ left: prev * cardWidth, behavior: 'smooth' });
             setIndex(prev);
@@ -94,17 +99,63 @@ export default function FeaturedEventsCarousel() {
         const container = scrollerRef.current;
         const next = index + 1;
         if (next >= events.length) {
-            // Seamless loop: go to the clone at the beginning
             container?.scrollTo({ left: 0, behavior: 'smooth' });
             setIndex(0);
-            // Reset to original position after animation
-            setTimeout(() => {
-                container?.scrollTo({ left: 0, behavior: 'auto' });
-            }, 500);
+            setTimeout(() => container?.scrollTo({ left: 0, behavior: 'auto' }), 500);
         } else {
             container?.scrollTo({ left: next * cardWidth, behavior: 'smooth' });
             setIndex(next);
         }
+    };
+
+    const stopAuto = () => { if (autoTimerRef.current) clearInterval(autoTimerRef.current); };
+    const resumeAutoSoon = () => {
+        if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+        autoTimerRef.current = setInterval(() => {
+            if (interactingRef.current) return;
+            goNext();
+        }, 4000);
+    };
+
+    // Lock native momentum and cap movement
+    const onTouchStart = (e) => {
+        const touch = e.touches && e.touches[0];
+        if (!touch) return;
+        interactingRef.current = true;
+        stopAuto();
+        gestureRef.current.startX = touch.clientX;
+        gestureRef.current.deltaX = 0;
+        gestureRef.current.startTime = Date.now();
+        gestureRef.current.handled = false;
+        gestureRef.current.locking = true;
+        scrollerRef.current?.scrollTo({ left: index * cardWidth, behavior: 'auto' });
+    };
+    const onTouchMove = (e) => {
+        const touch = e.touches && e.touches[0];
+        if (!touch) return;
+        const dx = touch.clientX - gestureRef.current.startX; // >0 khi kéo sang phải
+        gestureRef.current.deltaX = dx;
+        const container = scrollerRef.current;
+        const cap = Math.max(24, cardWidth * 0.25);
+        const offset = Math.max(-cap, Math.min(cap, -dx));
+        container?.scrollTo({ left: index * cardWidth + offset, behavior: 'auto' });
+        // no preventDefault here to avoid passive listener error
+    };
+    const onTouchEnd = () => {
+        const dx = gestureRef.current.deltaX;
+        const duration = Date.now() - gestureRef.current.startTime;
+        const THRESHOLD = Math.max(40, cardWidth * 0.2);
+        const SLOW_MIN_MS = 80;
+        if (gestureRef.current.handled) return;
+        gestureRef.current.handled = true;
+        if (Math.abs(dx) >= THRESHOLD || duration < SLOW_MIN_MS) {
+            if (dx < 0) { goNext(); } else if (dx > 0) { goPrev(); }
+        } else {
+            scrollerRef.current?.scrollTo({ left: index * cardWidth, behavior: 'smooth' });
+        }
+        interactingRef.current = false;
+        gestureRef.current.locking = false;
+        resumeAutoSoon();
     };
 
     return (
@@ -135,15 +186,18 @@ export default function FeaturedEventsCarousel() {
 
             <div 
                 ref={scrollerRef} 
-                className="flex overflow-x-auto gap-3 scrollbar-hide snap-x snap-mandatory cursor-grab active:cursor-grabbing"
+                className="flex overflow-x-auto gap-3 scrollbar-hide snap-x snap-mandatory snap-always cursor-grab active:cursor-grabbing touch-pan-y overscroll-x-contain"
                 onWheel={(e) => {
-                    e.preventDefault();
+                    // don't call preventDefault to avoid passive listener warning
                     if (e.deltaY > 0) {
                         goNext();
                     } else {
                         goPrev();
                     }
                 }}
+                onTouchStart={onTouchStart}
+                onTouchMove={onTouchMove}
+                onTouchEnd={onTouchEnd}
             >
                 {[...events, ...events].map((ev, idx) => {
                     const p = palettes[idx % palettes.length];
@@ -157,8 +211,8 @@ export default function FeaturedEventsCarousel() {
                                     {/* Oval đậm đặt gần top-right */}
                                     <div className={`absolute top-[100px] left-[-100px] w-[300px] h-[150px] md:w-[520px] md:h-[260px] rotate-[-20deg] rounded-full ${p.s2} opacity-80`} />
                                 </div>
-                                {/* Tiêu đề trên */}
-                                <div className="relative z-10 px-4 pt-6 pb-6 min-h-[72px] sm:min-h-[80px]">
+                                {/* Tiêu đề trên (cố định chiều cao, canh đáy để tránh hở) */}
+                                <div className="relative z-10 px-4 h-[64px] sm:h-[72px] flex items-end pb-3">
                                     <h3 className="text-lg font-semibold leading-tight line-clamp-2">
                                         {truncate(ev.title || ev.event_title, 80)}
                                     </h3>

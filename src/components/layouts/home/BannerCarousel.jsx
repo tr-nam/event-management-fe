@@ -64,6 +64,16 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
 
     const currentBanner = useMemo(() => displayBanners[current] || null, [displayBanners, current]);
 
+    // Tạo href ưu tiên: media_detail_link -> /event/<id> nếu có event_id liên quan
+    const getBannerHref = (b) => {
+        if (!b) return undefined;
+        if (b.media_detail_link) return b.media_detail_link;
+        const possibleId = b.event_id || b.media_event_id || b.media_link_event_id || b.media_id;
+        return possibleId ? `/event/${possibleId}` : undefined;
+    };
+
+    const href = getBannerHref(currentBanner);
+
     const ImageWrapper = ({ children, href }) => {
         if (href && isInternal(href)) return <Link to={href}>{children}</Link>;
         if (href) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -125,29 +135,30 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
                                 <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.18"/>
                             </linearGradient>
                         </defs>
-                        <path fill="url(#grad4)" d="M426.1,578.1c-52.7,23.9-124.9,24.1-181.7-6.2c-56.8-30.2-97.9-91.6-115.6-154.7c-17.7-63.1-12-127.9,20.7-181.8c32.8-53.9,93.3-96.9,157.4-104.4c64.1-7.6,131.7,20.5,175.2,70.4c43.5,49.8,62.8,121.3,49.9,184.2c-12.9,62.9-58.2,116.4-106,150.3c-47.8,33.9-96.9,18.3-0.0,0z"/>
+                        <path fill="url(#grad4)" d="M426.1,578.1c-52.7,23.9-124.9,24.1-181.7-6.2c-56.8-30.2-97.9-91.6-115.6-154.7c-17.7-63.1-12-127.9,20.7-181.8c32.8-53.9,93.3-96.9,157.4-104.4c64.1-7.6,131.7,20.5,175.2,70.4c43.5,49.8,62.8,121.3,49.9,184.2c-12.9,62.9-58.2,116.4-106,150.3c-47.8,33.9-96.9,18.3-0.0, 0z"/>
                     </svg>
 
                     {/* Dải gradient mảnh trên mép để chuyển tiếp tự nhiên */}
                     <div className="absolute top-0 left-0 right-0 h-10 md:h-14 bg-gradient-to-b from-sky-100/60 to-transparent" />
                 </div>
-                <ImageWrapper href={currentBanner.media_detail_link}>
+                <ImageWrapper href={href}>
                     <img
                         src={currentBanner.media_image_url || fallbackImageUrl}
                         alt={currentBanner.media_title || "Banner"}
                         loading="lazy"
-                        className={`absolute inset-0 z-10 w-full h-full ${objectFitClass} object-center`}
+                        className={`absolute inset-0 z-10 w-full h-full ${objectFitClass} object-center ${href ? 'cursor-pointer' : ''}`}
+                        aria-label={href ? 'Đi tới chi tiết sự kiện' : undefined}
                     />
                 </ImageWrapper>
             </div>
 
             {/* Điều khiển chuyển slide */}
             {displayBanners.length > 1 && (
-                <div className="absolute inset-0 z-20 flex items-center justify-between px-1 sm:px-2 md:px-4">
+                <div className="absolute inset-0 z-20 flex items-center justify-between px-1 sm:px-2 md:px-4 pointer-events-none">
                     <button
                         aria-label="Prev"
                         onClick={goPrev}
-                        className="size-7 sm:size-8 md:size-10 rounded-full bg-black/30 hover:bg-black/40 text-white grid place-items-center"
+                        className="pointer-events-auto size-7 sm:size-8 md:size-10 rounded-full bg-black/30 hover:bg-black/40 text-white grid place-items-center"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="size-4 sm:size-5 md:size-6">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
@@ -156,7 +167,7 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
                     <button
                         aria-label="Next"
                         onClick={goNext}
-                        className="size-7 sm:size-8 md:size-10 rounded-full bg-black/30 hover:bg-black/40 text-white grid place-items-center"
+                        className="pointer-events-auto size-7 sm:size-8 md:size-10 rounded-full bg-black/30 hover:bg-black/40 text-white grid place-items-center"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="size-4 sm:size-5 md:size-6">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
@@ -167,7 +178,7 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
 
             {/* Dots */}
             {displayBanners.length > 1 && (
-                <div className="absolute bottom-1 sm:bottom-2 left-0 right-0 z-20 flex items-center justify-center gap-1.5 sm:gap-2">
+                <div className="absolute bottom-1 sm:bottom-2 left-0 right-0 z-20 flex items-center justify-center gap-1.5 sm:gap-2 pointer-events-none">
                     {displayBanners.map((_, i) => (
                         <button
                             key={i}
@@ -175,7 +186,7 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
                             onClick={() => setCurrent(i)}
                             className={
                                 (i === current ? "bg-white" : "bg-white/50 hover:bg-white/70") +
-                                " w-2 h-2 sm:w-2.5 sm:h-2.5 md:w-3 md:h-3 rounded-full"
+                                " pointer-events-auto w-2 h-2 sm:w-2.5 sm:h-2.5 md:w-3 md:h-3 rounded-full"
                             }
                         />
                     ))}
