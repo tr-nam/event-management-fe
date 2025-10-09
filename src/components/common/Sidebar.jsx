@@ -1,15 +1,16 @@
-import { Building2, Calendar, ClipboardPlus } from 'lucide-react';
+import { Building2, Calendar, ClipboardPlus, Users } from 'lucide-react';
 import React from 'react'
 import { NavLink } from 'react-router-dom';
 
 const menuItems = [
     { id: 1, label: 'Lịch ca trực', icon: <Calendar />, path: "/lich" },
     { id: 2, label: 'Sự kiện', icon: <Building2 />, path: "/sukien" },
-    { id: 4, label: 'Báo cáo ca trực', icon: <ClipboardPlus />, path: "/baocao" },
+    { id: 3, label: 'Báo cáo ca trực', icon: <ClipboardPlus />, path: "/baocao" },
+    { id: 4, label: 'Tình nguyện viên', icon: <Users />, path: "/dashboard/volunteers" },
 ];
 const Sidebar = () => {
     return (
-        <div className="w-64 h-screen bg-white border-r">
+        <div className="w-64 h-[100vh] bg-white border-r">
             <ul className="flex flex-col mt-4">
                 {menuItems.map(item => (
                     <li key={item.id} className="mb-1">

@@ -4,7 +4,8 @@ import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
-import DashboardVolunteers from "./pages/DashboardVolunteers/DashboardVolunteers.jsx";
+import DashboardVolunteers from "./pages/DashboardVolunteers";
+import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 
 
 function App() {
@@ -18,6 +19,8 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
           <Route path="loginabc" element={<Login />} />
+          <Route path="volunteers" element={<DashboardVolunteers />} />
+          <Route path="volunteers/checkin" element={<CheckIn />} />
         </Route>
 
         {/* Trang Users có Header + Footer */}
