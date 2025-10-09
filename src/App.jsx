@@ -4,6 +4,8 @@ import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
+import DashboardVolunteers from "./pages/DashboardVolunteers/DashboardVolunteers.jsx";
+
 
 function App() {
   return (
