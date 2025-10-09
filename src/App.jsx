@@ -1,18 +1,31 @@
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
+import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
+import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers/DashboardVolunteers.jsx";
+
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Trang Users không có Header + Footer */}
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<DashboardVolunteers />} >
 
+        {/* Trang Dashboard (có Header + Sidebar) */}
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+          <Route path="loginabc" element={<Login />} />
         </Route>
-        <Route path="/" element={<Home />} />
+
+        {/* Trang Users có Header + Footer */}
+        <Route path="/" element={<DefaultLayouts />}>
+          <Route index element={<Home />} /> {/* Trang chủ */}
+        </Route>
+
+        {/* Trang lỗi 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
