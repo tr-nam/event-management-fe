@@ -27,7 +27,6 @@ services:
       - "--entrypoints.web.address=:80"
     ports:
       - "123:80" # host:container
-      - "8080:8080" # dashboard
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
     networks:
