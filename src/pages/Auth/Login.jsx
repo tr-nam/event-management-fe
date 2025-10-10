@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Eye, EyeOff } from 'lucide-react'; 
+import { X, Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import authService from '../../api/Auth/auth.js'; // Import AuthService
+import authService from '../../api/Auth/auth.js';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -13,47 +13,47 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Màu chủ đạo (Tailwind classes)
-  const primaryColor = 'bg-sky-700 hover:bg-sky-800'; 
+  // Màu chủ đạo
+  const primaryColor = 'bg-sky-700 hover:bg-sky-800';
   const primaryTextColor = 'text-sky-700 hover:text-sky-600';
 
-  /**
-   * Xử lý sự kiện gửi form đăng nhập
-   */
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
     try {
-      console.log('Đang đăng nhập với:', { username: formData.username });
-      
-      // Gọi API đăng nhập
       const result = await authService.login(formData);
-      
-      if (result.success) {
-        console.log('Đăng nhập thành công:', result.data);
-        
-        // Kiểm tra điều kiện bắt buộc đổi mật khẩu
-        if (result.data.requires_password_change) {
-          console.log('Chuyển hướng đến trang đổi mật khẩu bắt buộc');
-          navigate('/change-password');
-        } else {
-          console.log('Chuyển hướng đến trang chính');
-          navigate('/home');
-        }
+      console.log('API login response:', result);
+
+      // Kiểm tra nếu API trả token
+      if (result?.token && result?.user) {
+        authService.setToken(result.token);
+
+        const mustChangePassword = Boolean(result.user.must_change_password);
+        console.log('mustChangePassword:', mustChangePassword);
+
+        if (mustChangePassword) {
+  console.log('Điều hướng đến /change-password');
+  navigate('/change-password');
+} else {
+  console.log('Điều hướng đến /home');
+  navigate('/');
+}
+
+      } else {
+        setError(result?.message || 'Đăng nhập thất bại, vui lòng thử lại.');
       }
-    } catch (error) {
-      console.error('Lỗi đăng nhập:', error);
-      setError(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
+    } catch (err) {
+      console.error('Login error:', err);
+      setError(err.message || 'Lỗi đăng nhập, vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Cập nhật giá trị form
   const handleInputChange = (field, value) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [field]: value
     }));
@@ -61,10 +61,7 @@ const LoginPage = () => {
 
   return (
     <div className="flex items-center justify-center min-h-screen p-4 bg-gray-100 font-sans">
-      
-      {/* Container Card chính */}
       <div className="w-full max-w-md p-6 sm:p-8 bg-white rounded-xl shadow-2xl relative border-2 border-sky-300/50">
-        
         {/* Nút đóng */}
         <Link
           to="/"
@@ -74,17 +71,15 @@ const LoginPage = () => {
           <X size={24} />
         </Link>
 
-        {/* Logo và Tiêu đề */}
-        <div className="mb-8">
+        {/* Logo và tiêu đề */}
+        <div className="mb-8 text-center">
           <h1 className="text-4xl font-extrabold text-blue-700 tracking-wider mb-2">
             ETDC
           </h1>
           <p className="text-xl font-semibold text-gray-900">
-            Chào mừng bạn đến với hệ thống sự kiện
+            Hệ thống sự kiện trường học
           </p>
-          <p className="text-sm text-gray-500 mt-1">
-            Đăng nhập ngay
-          </p>
+          <p className="text-sm text-gray-500 mt-1">Đăng nhập để tiếp tục</p>
         </div>
 
         {/* Hiển thị lỗi */}
@@ -94,12 +89,14 @@ const LoginPage = () => {
           </div>
         )}
 
-        {/* Form Đăng nhập */}
+        {/* Form đăng nhập */}
         <form onSubmit={handleSubmit}>
-          
-          {/* Trường Tên đăng nhập */}
+          {/* Username */}
           <div className="mb-6">
-            <label htmlFor="username" className="block text-base font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="username"
+              className="block text-base font-medium text-gray-700 mb-2"
+            >
               Tên đăng nhập
             </label>
             <input
@@ -114,9 +111,12 @@ const LoginPage = () => {
             />
           </div>
 
-          {/* Trường Mật khẩu */}
+          {/* Password */}
           <div className="mb-6">
-            <label htmlFor="password" className="block text-base font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="password"
+              className="block text-base font-medium text-gray-700 mb-2"
+            >
               Mật khẩu
             </label>
             <div className="relative">
@@ -142,7 +142,7 @@ const LoginPage = () => {
             </div>
           </div>
 
-          {/* Ghi nhớ đăng nhập và Quên mật khẩu */}
+          {/* Ghi nhớ + quên mật khẩu */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center">
               <input
@@ -152,7 +152,10 @@ const LoginPage = () => {
                 className="h-4 w-4 text-sky-600 border-gray-300 rounded focus:ring-sky-500"
                 disabled={loading}
               />
-              <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900 select-none">
+              <label
+                htmlFor="remember-me"
+                className="ml-2 block text-sm text-gray-900 select-none"
+              >
                 Ghi nhớ đăng nhập
               </label>
             </div>
@@ -161,11 +164,11 @@ const LoginPage = () => {
               to="/forgot-password"
               className={`text-sm font-medium ${primaryTextColor} transition duration-150 ${loading ? 'pointer-events-none opacity-50' : ''}`}
             >
-              Quên mật khẩu
+              Quên mật khẩu?
             </Link>
           </div>
 
-          {/* Nút Đăng nhập */}
+          {/* Nút đăng nhập */}
           <button
             type="submit"
             disabled={loading}
@@ -173,9 +176,25 @@ const LoginPage = () => {
           >
             {loading ? (
               <div className="flex items-center">
-                <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <svg
+                  className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
                 </svg>
                 Đang đăng nhập...
               </div>
@@ -185,9 +204,11 @@ const LoginPage = () => {
           </button>
         </form>
 
-        {/* Thông báo debug (có thể xóa sau) */}
+        {/* Debug */}
         <div className="mt-4 p-2 bg-gray-100 rounded text-xs text-gray-600">
-          <p>Debug: {authService.isAuthenticated() ? 'Đã đăng nhập' : 'Chưa đăng nhập'}</p>
+          <p>
+            Trạng thái: {authService.isAuthenticated() ? 'Đã đăng nhập' : 'Chưa đăng nhập'}
+          </p>
           <p>Token: {authService.getToken() ? 'Có' : 'Không'}</p>
         </div>
       </div>

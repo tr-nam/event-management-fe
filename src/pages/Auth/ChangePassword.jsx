@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { X, Eye, EyeOff, ArrowLeft } from 'lucide-react'; // Sử dụng icon từ lucide-react
 import { Link } from 'react-router-dom';
+import axios from "axios";
+import { useNavigate } from 'react-router-dom';
+
 
 // --- Component cho trường nhập mật khẩu đơn lẻ ---
 const PasswordInput = ({ id, label, placeholder, value, onChange, show, toggleShow }) => {
@@ -34,6 +37,8 @@ const PasswordInput = ({ id, label, placeholder, value, onChange, show, toggleSh
 
 // --- Component chính ---
 const ChangePassword = () => { // ← ĐỔI TÊN Ở ĐÂY
+  const navigate = useNavigate();
+
   // State để quản lý giá trị của 3 trường mật khẩu
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -48,16 +53,43 @@ const ChangePassword = () => { // ← ĐỔI TÊN Ở ĐÂY
   const primaryColor = 'bg-sky-700 hover:bg-sky-800'; 
   const linkTextColor = 'text-sky-700 hover:text-sky-600';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (newPassword !== confirmPassword) {
-      alert('Mật khẩu mới và xác nhận mật khẩu không khớp!');
+      alert("Mật khẩu mới và xác nhận mật khẩu không khớp!");
       return;
     }
-    
-    // Logic xử lý thay đổi mật khẩu (chưa được cài đặt)
-    console.log('Đổi mật khẩu với:', { oldPassword, newPassword });
-    // Ở đây bạn sẽ gọi API để đổi mật khẩu
+
+    try {
+      // Lấy token đã lưu khi login
+      const token = localStorage.getItem("authToken");
+
+      // Gọi API đổi mật khẩu
+      const res = await axios.post(
+        "http://localhost:8000/api/change-password",
+        {
+          old_password: oldPassword,
+          new_password: newPassword,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (res.status === 200) {
+  alert(res.data.message || "Đổi mật khẩu thành công!");
+  navigate("/"); // ✅ hoặc "/" tuỳ bạn
+} else {
+  alert(res.data.message || "Đổi mật khẩu thất bại!");
+}
+
+    } catch (err) {
+      console.error("Lỗi đổi mật khẩu:", err);
+      alert("Có lỗi xảy ra khi đổi mật khẩu!");
+    }
   };
 
   return (

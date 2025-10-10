@@ -9,7 +9,7 @@ const api = axios.create({
   },
 });
 
-// Ví dụ hàm login
+// Hàm login
 async function login({ username, password }) {
   try {
     const res = await api.post("/login", { username, password });
@@ -20,9 +20,17 @@ async function login({ username, password }) {
   }
 }
 
-// Hàm tiện ích
+// === Thêm các hàm tiện ích ===
+function setToken(token) {
+  localStorage.setItem("authToken", token);
+}
+
 function getToken() {
   return localStorage.getItem("authToken");
+}
+
+function removeToken() {
+  localStorage.removeItem("authToken");
 }
 
 function isAuthenticated() {
@@ -31,6 +39,8 @@ function isAuthenticated() {
 
 export default {
   login,
+  setToken,      // ✅ thêm dòng này
   getToken,
+  removeToken,   // ✅ thêm dòng này
   isAuthenticated,
 };
