@@ -8,7 +8,7 @@ import { fetchEventDetail } from '@/api/events';
 const MOCK_EVENT_DETAIL = {
     event_id: 1,
     event_title: 'Healthcare Summit 2025',
-    event_cover_image: '/images/banner_tansinhvien_tdc_v1.png',
+    event_cover_image: './public/images/banner_tansinhvien_tdc_v1.png',
     event_start_time: '2025-10-24T08:30:00',
     event_end_time: '2025-10-24T16:00:00',
     event_location: 'JW Marriott Hotel and Suites Saigon, Corner Hai Ba Trung Street & Le Duan Boulevard, Sai Gon Ward, HCMC',
