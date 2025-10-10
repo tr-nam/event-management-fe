@@ -9,6 +9,7 @@ import AddBanner from "./pages/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
+import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
           <Route path="loginabc" element={<Login />} />
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
+          <Route path="volunteers/checkout" element={<CheckOut />} />
         </Route>
 
         {/* Trang Users có Header + Footer */}
