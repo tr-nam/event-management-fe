@@ -1,6 +1,16 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -118,3 +128,38 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Blob background animations for BannerCarousel */
+@keyframes blobFloat {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes blobDrift {
+  0% { transform: translate(0,0); }
+  50% { transform: translate(22px, -14px); }
+  100% { transform: translate(0,0); }
+}
+
+.animate-blob-float { animation: blobFloat 8s ease-in-out infinite; }
+.animate-blob-drift { animation: blobDrift 9s ease-in-out infinite; }
+
+/* Extra, more noticeable animations */
+@keyframes blobWobble {
+  0% { transform: translate(0,0) rotate(0deg) scale(1); }
+  30% { transform: translate(-8px, 6px) rotate(-4deg) scale(1.06); }
+  60% { transform: translate(6px, -10px) rotate(3deg) scale(1.12); }
+  100% { transform: translate(0,0) rotate(0deg) scale(1); }
+}
+
+@keyframes blobSlideLR {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-28px); }
+  100% { transform: translateX(0); }
+}
+
+.animate-blob-wobble { animation: blobWobble 6.5s ease-in-out infinite; }
+.animate-blob-slide { animation: blobSlideLR 7.5s ease-in-out infinite; }
+
+/* removed unused bounce/change animations */

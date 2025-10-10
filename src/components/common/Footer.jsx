@@ -19,16 +19,14 @@ const Footer = () => {
                         className="flex items-center space-x-2 group transition duration-150"
                     >
                         <img
-                            src="/images/logo1.png"
+                            src="/images/logo.png"
                             className="h-8 sm:h-10 w-auto transition-transform duration-200 group-hover:scale-105"
                             onError={(e) => {
                                 e.target.onerror = null
                                 e.target.src = 'https://placehold.co/100x100/202020/FFFFFF?text=ETDC'
                             }}
                         />
-                        <span className="hidden sm:inline text-2xl font-extrabold text-blue-400 tracking-wider group-hover:text-blue-300">
-                            ETDC
-                        </span>
+                 
                     </Link>
 
                     {/* Liên kết điều hướng */}
