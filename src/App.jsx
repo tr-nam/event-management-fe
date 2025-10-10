@@ -1,9 +1,22 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Login from "./pages/Login";
+import { Toaster } from "react-hot-toast";
+import Login from "./pages/Auth/Login";
+import ConfirmPassword from "./pages/Auth/ConfirmPassword";
+import ForgotPassword from "./pages/Auth/ForgotPassword";
+import ChangePassword from "./pages/Auth/ChangePassword";
+
+import AboutView from "./pages/Info/About";
+import ContactPage from "./pages/Info/ContactUs";
+import SupportView from "./pages/Info/FAQ";
+import UserProfile from "./pages/Info/UserProfile";
+
 import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
+import BannerManager from "./pages/BannerManager.jsx";
+import AddBanner from "./pages/AddBanner.jsx";
+import NotificationManager from "./pages/NotificationManager.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 
@@ -14,10 +27,17 @@ function App() {
       <Routes>
         {/* Trang Users không có Header + Footer */}
         <Route path="/login" element={<Login />} />
+        <Route path="/confirm-password" element={<ConfirmPassword />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/change-password" element={<ChangePassword />} />
 
         {/* Trang Dashboard (có Header + Sidebar) */}
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+          <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
+          <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
+          <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
+           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
           <Route path="loginabc" element={<Login />} />
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
@@ -26,7 +46,18 @@ function App() {
         {/* Trang Users có Header + Footer */}
         <Route path="/" element={<DefaultLayouts />}>
           <Route index element={<Home />} /> {/* Trang chủ */}
+          <Route path="about" element={<AboutView/>}/>
+          <Route path="contact" element={<ContactPage/>}/>
+          <Route path="support" element={<SupportView/>}/>
+          <Route path="profile" element={<UserProfile/>}/>
+
+
+
+         
+
         </Route>
+
+          
 
         {/* Trang lỗi 404 */}
         <Route path="*" element={<NotFound />} />
