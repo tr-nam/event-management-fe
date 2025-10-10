@@ -1,113 +1,144 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
-import { BarcodeFormat, DecodeHintType } from "@zxing/library";
+import { DecodeHintType, BarcodeFormat } from "@zxing/library";
 
 const QRScanner = ({ onScan, onError }) => {
     const videoRef = useRef(null);
-    const [result, setResult] = useState("");
-    const [error, setError] = useState("");
-    const [isScanning, setIsScanning] = useState(true);
+    const [devices, setDevices] = useState([]);
+    const [selectedDeviceId, setSelectedDeviceId] = useState(null);
+    const [torchOn, setTorchOn] = useState(false);
+    const [scanner, setScanner] = useState(null);
 
+    const successSound = useRef(new Audio("/sounds/success.mp3"));
+
+    // ✅ Khởi tạo trình quét
     useEffect(() => {
         const hints = new Map();
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        const formats = [
             BarcodeFormat.QR_CODE,
             BarcodeFormat.CODE_128,
-            BarcodeFormat.CODE_39,
             BarcodeFormat.EAN_13,
             BarcodeFormat.EAN_8,
+            BarcodeFormat.CODE_39,
             BarcodeFormat.UPC_A,
             BarcodeFormat.UPC_E,
-        ]);
+            BarcodeFormat.DATA_MATRIX,
+            BarcodeFormat.AZTEC,
+        ];
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, formats);
 
-        const codeReader = new BrowserMultiFormatReader(hints);
-        let active = true;
+        const reader = new BrowserMultiFormatReader(hints);
+        setScanner(reader);
 
-        const startScanner = async () => {
+        return () => reader?.reset?.();
+    }, []);
+
+    // ✅ Lấy danh sách camera
+    useEffect(() => {
+        if (!scanner) return;
+
+        const getCameras = async () => {
             try {
-                const devices = await BrowserMultiFormatReader.listVideoInputDevices();
-                if (!devices.length) throw new Error("Không tìm thấy camera nào!");
-                const deviceId = devices[0].deviceId;
+                const videoDevices = await BrowserMultiFormatReader.listVideoInputDevices();
+                setDevices(videoDevices);
+                const backCam =
+                    videoDevices.find((d) => /back|rear|environment/i.test(d.label)) ||
+                    videoDevices[0];
+                setSelectedDeviceId(backCam?.deviceId);
+            } catch (err) {
+                onError?.("Không thể truy cập camera: " + err.message);
+            }
+        };
 
-                await codeReader.decodeFromVideoDevice(
-                    deviceId,
+        getCameras();
+    }, [scanner]);
+
+    // ✅ Bắt đầu quét liên tục
+    useEffect(() => {
+        if (!scanner || !selectedDeviceId) return;
+
+        let isMounted = true;
+
+        const start = async () => {
+            try {
+                await scanner.decodeFromVideoDevice(
+                    selectedDeviceId,
                     videoRef.current,
                     (result, err) => {
-                        if (result && active) {
-                            const text = result.getText();
-                            setResult(text);
-                            setIsScanning(false);
-                            onScan?.(text);
-                            active = false;
-                            codeReader.stopContinuousDecode(); // ✅ dừng quét
+                        if (result && isMounted) {
+                            const code = result.getText();
+                            successSound.current.play().catch(() => { });
+                            onScan?.(code);
                         }
-
-                        if (err && !(err.name === "NotFoundException")) {
-                            console.error("Lỗi đọc QR/Barcode:", err);
+                        if (err && err.name !== "NotFoundException") {
+                            console.warn("Scan error:", err);
                         }
                     }
                 );
             } catch (err) {
-                const msg = "Không thể truy cập camera: " + err.message;
-                setError(msg);
-                setIsScanning(false);
-                onError?.(err);
+                onError?.("Không thể khởi động camera: " + err.message);
             }
         };
 
-        if (isScanning) startScanner();
-
+        start();
         return () => {
-            active = false;
-            try {
-                codeReader.stopContinuousDecode();
-                codeReader.stopStreams(); // ✅ đảm bảo dừng camera
-            } catch (e) {
-                console.warn("Cleanup warning:", e.message);
-            }
+            isMounted = false;
+            scanner.reset();
         };
-    }, [isScanning, onScan, onError]);
+    }, [selectedDeviceId, scanner, onScan, onError]);
 
-    const handleRestart = () => {
-        setResult("");
-        setError("");
-        setIsScanning(true);
+    // ✅ Đèn flash
+    const toggleTorch = async () => {
+        const track = videoRef.current?.srcObject?.getVideoTracks?.()[0];
+        if (!track) return;
+        const capabilities = track.getCapabilities?.();
+        if (capabilities?.torch) {
+            try {
+                await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
+                setTorchOn(!torchOn);
+            } catch (err) {
+                console.warn("Không thể bật/tắt đèn:", err);
+            }
+        } else {
+            alert("Thiết bị này không hỗ trợ đèn flash.");
+        }
     };
 
     return (
-        <div className="flex flex-col items-center">
-            <video
-                ref={videoRef}
-                className="w-80 h-60 bg-black rounded-lg"
-                playsInline
-                muted
-                autoPlay
-            ></video>
+        <div className="flex flex-col items-center gap-4 w-full">
+            {/* Camera */}
+            <div className="relative w-full max-w-md aspect-video bg-black rounded-lg overflow-hidden shadow-lg">
+                <video
+                    ref={videoRef}
+                    className="w-full h-full object-cover"
+                    playsInline
+                    muted
+                    autoPlay
+                ></video>
 
-            {result && (
-                <div className="mt-4 p-4 bg-green-100 rounded-lg w-full max-w-md text-center">
-                    <p className="text-lg font-semibold">✅ Đã quét:</p>
-                    <p className="break-all">{result}</p>
-                    <button
-                        onClick={handleRestart}
-                        className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                    >
-                        Quét lại
-                    </button>
-                </div>
-            )}
+                {/* Flash button */}
+                <button
+                    onClick={toggleTorch}
+                    className={`absolute top-3 right-3 px-3 py-1 rounded-lg text-white font-medium ${torchOn ? "bg-yellow-500" : "bg-gray-800/70"
+                        }`}
+                >
+                    {torchOn ? "Tắt đèn" : "Bật đèn"}
+                </button>
+            </div>
 
-            {error && (
-                <div className="mt-4 p-4 bg-red-100 rounded-lg w-full max-w-md text-center">
-                    <p className="text-lg font-semibold">Lỗi:</p>
-                    <p>{error}</p>
-                    <button
-                        onClick={handleRestart}
-                        className="mt-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                    >
-                        Thử lại
-                    </button>
-                </div>
+            {/* Camera selector (nếu có nhiều) */}
+            {devices.length > 1 && (
+                <select
+                    value={selectedDeviceId || ""}
+                    onChange={(e) => setSelectedDeviceId(e.target.value)}
+                    className="mt-2 p-2 border rounded-md bg-white shadow-sm w-full max-w-md"
+                >
+                    {devices.map((d, i) => (
+                        <option key={d.deviceId} value={d.deviceId}>
+                            {d.label || `Camera ${i + 1}`}
+                        </option>
+                    ))}
+                </select>
             )}
         </div>
     );
