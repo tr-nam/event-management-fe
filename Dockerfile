@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --legacy-peer-deps
 COPY . .
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
+# Chạy nodemon để theo dõi package.json và code
+CMD ["npx", "nodemon"]
+
 
 # Stage: build
 FROM node:20 AS build

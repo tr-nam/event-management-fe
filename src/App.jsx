@@ -17,6 +17,9 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 import BannerManager from "./pages/BannerManager.jsx";
 import AddBanner from "./pages/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
+import DashboardVolunteers from "./pages/DashboardVolunteers";
+import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
+import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 import EventDetail from "./pages/EventDetail";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -38,10 +41,10 @@ function App() {
           <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
           <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
           <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
-           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
-          <Route path="loginabc" element={<Login />} />
+          <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
+          <Route path="volunteers/checkout" element={<CheckOut />} />
         </Route>
 
         {/* Trang Users có Header + Footer */}
@@ -59,7 +62,7 @@ function App() {
 
         </Route>
 
-          
+
 
         {/* Trang lỗi 404 */}
         <Route path="*" element={<NotFound />} />
