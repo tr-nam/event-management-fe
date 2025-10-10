@@ -2,30 +2,22 @@ import React, { useState } from "react";
 import QRScanner from "../../common/QRScanner";
 
 const CheckIn = () => {
-    const [lastScan, setLastScan] = useState(null);
-    const [status, setStatus] = useState(null);
+    const [scanResult, setScanResult] = useState(null);
+    const [error, setError] = useState("");
 
-    const handleScan = (code) => {
-        setLastScan(code);
-
-        // 🔥 Gửi mã check-in lên server
-        fetch(`/api/checkin`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ code }),
-        })
-            .then((res) => res.json())
-            .then((data) => {
-                if (data.success) setStatus({ type: "success", message: "✅ Check-in thành công!" });
-                else setStatus({ type: "error", message: "❌ Mã không hợp lệ!" });
-            })
-            .catch(() => {
-                setStatus({ type: "error", message: "⚠️ Lỗi mạng khi gửi dữ liệu!" });
-            });
+    const handleScan = (text, format) => {
+        const newResult = {
+            text,
+            format,
+            time: new Date().toLocaleTimeString("vi-VN"),
+        };
+        setScanResult(newResult);
+        setError("");
     };
 
-    const handleError = (msg) => {
-        setStatus({ type: "error", message: msg });
+    const handleError = (err) => {
+        console.error("❌ Lỗi:", err);
+        setError(err.message || "Đã xảy ra lỗi khi quét mã.");
     };
 
     return (
@@ -36,21 +28,27 @@ const CheckIn = () => {
 
             <QRScanner onScan={handleScan} onError={handleError} />
 
-            {status && (
-                <div
-                    className={`mt-6 px-6 py-3 rounded-lg text-lg font-semibold text-center ${status.type === "success"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                        }`}
-                >
-                    {status.message}
+            {/* Kết quả quét */}
+            {scanResult && (
+                <div className="mt-6 w-full max-w-md bg-white shadow-md rounded-lg p-4 border border-gray-200">
+                    <h2 className="text-lg font-semibold text-green-600 mb-2">✅ Kết quả quét</h2>
+                    <p className="text-sm text-gray-700">
+                        <strong>Loại:</strong> {scanResult.format}
+                    </p>
+                    <p className="text-sm text-gray-700 mt-1 break-words">
+                        <strong>Nội dung:</strong> {scanResult.text}
+                    </p>
+                    <p className="text-xs text-gray-500 mt-2">
+                        ⏰ Thời gian: {scanResult.time}
+                    </p>
                 </div>
             )}
 
-            {lastScan && (
-                <p className="mt-2 text-sm text-gray-600 break-all">
-                    Mã: {lastScan}
-                </p>
+            {/* Hiển thị lỗi */}
+            {error && (
+                <div className="mt-4 text-red-600 bg-red-50 border border-red-200 rounded-lg p-3 text-sm">
+                    ⚠️ {error}
+                </div>
             )}
         </div>
     );
