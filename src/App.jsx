@@ -17,6 +17,7 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 import BannerManager from "./pages/BannerManager.jsx";
 import AddBanner from "./pages/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
+import EventDetail from "./pages/EventDetail";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 
@@ -46,6 +47,7 @@ function App() {
         {/* Trang Users có Header + Footer */}
         <Route path="/" element={<DefaultLayouts />}>
           <Route index element={<Home />} /> {/* Trang chủ */}
+          <Route path="/event/:id" element={<EventDetail />} /> {/* Trang chi tiet sự kiện */}
           <Route path="about" element={<AboutView/>}/>
           <Route path="contact" element={<ContactPage/>}/>
           <Route path="support" element={<SupportView/>}/>
