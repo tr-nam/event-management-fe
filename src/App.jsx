@@ -21,8 +21,6 @@ import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 import EventDetail from "./pages/EventDetail";
-import DashboardVolunteers from "./pages/DashboardVolunteers";
-import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 
 
 function App() {
@@ -51,17 +49,11 @@ function App() {
         <Route path="/" element={<DefaultLayouts />}>
           <Route index element={<Home />} /> {/* Trang chủ */}
           <Route path="/event/:id" element={<EventDetail />} /> {/* Trang chi tiet sự kiện */}
-          <Route path="about" element={<AboutView/>}/>
-          <Route path="contact" element={<ContactPage/>}/>
-          <Route path="support" element={<SupportView/>}/>
-          <Route path="profile" element={<UserProfile/>}/>
-
-
-
-         
-
+          <Route path="about" element={<AboutView />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="support" element={<SupportView />} />
+          <Route path="profile" element={<UserProfile />} />
         </Route>
-
 
 
         {/* Trang lỗi 404 */}
