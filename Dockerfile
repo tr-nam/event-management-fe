@@ -1,10 +1,13 @@
 # Stage: development (dùng Node 22)
+# Stage: development
 FROM node:22 AS development
 WORKDIR /app
 COPY package*.json ./
 RUN npm install
 COPY . .
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
+# Chạy nodemon để theo dõi package.json và code
+CMD ["npx", "nodemon"]
+
 
 # Stage: build
 FROM node:22 AS build
