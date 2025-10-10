@@ -1,147 +1,284 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
-import { DecodeHintType, BarcodeFormat } from "@zxing/library";
 
 const QRScanner = ({ onScan, onError }) => {
     const videoRef = useRef(null);
-    const [devices, setDevices] = useState([]);
-    const [selectedDeviceId, setSelectedDeviceId] = useState(null);
-    const [torchOn, setTorchOn] = useState(false);
-    const [scanner, setScanner] = useState(null);
+    const canvasRef = useRef(null);
+    const beepRef = useRef(null);
+    const codeReaderRef = useRef(null);
+    const animationFrameRef = useRef(null);
+    const lastScanTimeRef = useRef(0);
 
-    const successSound = useRef(new Audio("/sounds/success.mp3"));
+    const [error, setError] = useState("");
+    const [isScanning, setIsScanning] = useState(true);
 
-    // ✅ Khởi tạo trình quét
-    useEffect(() => {
-        const hints = new Map();
-        const formats = [
-            BarcodeFormat.QR_CODE,
-            BarcodeFormat.CODE_128,
-            BarcodeFormat.EAN_13,
-            BarcodeFormat.EAN_8,
-            BarcodeFormat.CODE_39,
-            BarcodeFormat.UPC_A,
-            BarcodeFormat.UPC_E,
-            BarcodeFormat.DATA_MATRIX,
-            BarcodeFormat.AZTEC,
-        ];
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, formats);
+    // Debounce scan để tránh scan liên tục
+    const SCAN_DEBOUNCE_MS = 500;
 
-        const reader = new BrowserMultiFormatReader(hints);
-        setScanner(reader);
+    // Sử dụng useCallback để tránh recreate function
+    const drawOverlay = useCallback((ctx, points, canvas) => {
+        if (!points || points.length < 2) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
 
-        return () => reader?.reset?.();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#00ff66";
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = "#00ff66";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+
+        for (let i = 1; i < points.length; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
+
+        ctx.closePath();
+        ctx.stroke();
     }, []);
 
-    // ✅ Lấy danh sách camera
-    useEffect(() => {
-        if (!scanner) return;
+    const syncCanvasSize = useCallback(() => {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
 
-        const getCameras = async () => {
+        if (video && canvas && video.videoWidth > 0 && video.videoHeight > 0) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        }
+    }, []);
+
+    // Cleanup resources
+    const cleanup = useCallback(() => {
+        if (animationFrameRef.current) {
+            cancelAnimationFrame(animationFrameRef.current);
+        }
+
+        if (codeReaderRef.current) {
             try {
-                const videoDevices = await BrowserMultiFormatReader.listVideoInputDevices();
-                setDevices(videoDevices);
-                const backCam =
-                    videoDevices.find((d) => /back|rear|environment/i.test(d.label)) ||
-                    videoDevices[0];
-                setSelectedDeviceId(backCam?.deviceId);
-            } catch (err) {
-                onError?.("Không thể truy cập camera: " + err.message);
+                codeReaderRef.current.reset();
+            } catch (e) {
+                console.warn("Cleanup warning:", e.message);
             }
-        };
+        }
 
-        getCameras();
-    }, [scanner]);
+        // Stop video tracks
+        if (videoRef.current && videoRef.current.srcObject) {
+            const tracks = videoRef.current.srcObject.getTracks();
+            tracks.forEach(track => {
+                track.stop();
+            });
+            videoRef.current.srcObject = null;
+        }
 
-    // ✅ Bắt đầu quét liên tục
+        // Clear canvas
+        const canvas = canvasRef.current;
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    }, []);
+
+    // Optimized scan handler với requestAnimationFrame
+    const handleScanResult = useCallback((result) => {
+        const now = Date.now();
+
+        // Debounce scan
+        if (now - lastScanTimeRef.current < SCAN_DEBOUNCE_MS) {
+            return;
+        }
+
+        lastScanTimeRef.current = now;
+
+        const text = result.getText();
+        if (text) {
+            // Vẽ overlay trong animation frame
+            animationFrameRef.current = requestAnimationFrame(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                drawOverlay(ctx, result.resultPoints, canvas);
+            });
+
+            // Play beep sound
+            beepRef.current?.play().catch(() => { });
+
+            // Gọi callback
+            onScan?.(text);
+        }
+    }, [onScan, drawOverlay]);
+
+    // Main scanner effect
     useEffect(() => {
-        if (!scanner || !selectedDeviceId) return;
+        if (!isScanning) return;
 
-        let isMounted = true;
+        let active = true;
+        codeReaderRef.current = new BrowserMultiFormatReader();
 
-        const start = async () => {
+        const startScanner = async () => {
             try {
-                await scanner.decodeFromVideoDevice(
-                    selectedDeviceId,
-                    videoRef.current,
+                const devices = await BrowserMultiFormatReader.listVideoInputDevices();
+                const backCamera = devices.find((d) =>
+                    d.label.toLowerCase().includes("back")
+                ) || devices[0];
+
+                if (!backCamera) {
+                    throw new Error("Không tìm thấy camera.");
+                }
+
+                const video = videoRef.current;
+
+                // Event listener hiệu quả hơn
+                const handleLoadedMetadata = () => {
+                    if (active) {
+                        syncCanvasSize();
+                    }
+                };
+
+                video.addEventListener('loadedmetadata', handleLoadedMetadata, { once: true });
+
+                await codeReaderRef.current.decodeFromVideoDevice(
+                    backCamera.deviceId,
+                    video,
                     (result, err) => {
-                        if (result && isMounted) {
-                            const code = result.getText();
-                            successSound.current.play().catch(() => { });
-                            onScan?.(code);
+                        if (!active) return;
+
+                        if (result) {
+                            handleScanResult(result);
+                        } else {
+                            // Chỉ clear canvas khi cần thiết
+                            if (!err || err.name === "NotFoundException") {
+                                animationFrameRef.current = requestAnimationFrame(() => {
+                                    const canvas = canvasRef.current;
+                                    const ctx = canvas.getContext('2d');
+                                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                                });
+                            }
                         }
+
                         if (err && err.name !== "NotFoundException") {
-                            console.warn("Scan error:", err);
+                            console.warn("Lỗi quét:", err);
                         }
                     }
                 );
+
             } catch (err) {
-                onError?.("Không thể khởi động camera: " + err.message);
+                if (active) {
+                    console.error("Lỗi camera:", err);
+                    setError("Không thể truy cập camera.");
+                    onError?.(err);
+                    setIsScanning(false);
+                }
             }
         };
 
-        start();
+        startScanner();
+
         return () => {
-            isMounted = false;
-            scanner.reset();
+            active = false;
+            cleanup();
         };
-    }, [selectedDeviceId, scanner, onScan, onError]);
+    }, [isScanning, onError, handleScanResult, syncCanvasSize, cleanup]);
 
-    // ✅ Đèn flash
-    const toggleTorch = async () => {
-        const track = videoRef.current?.srcObject?.getVideoTracks?.()[0];
-        if (!track) return;
-        const capabilities = track.getCapabilities?.();
-        if (capabilities?.torch) {
-            try {
-                await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
-                setTorchOn(!torchOn);
-            } catch (err) {
-                console.warn("Không thể bật/tắt đèn:", err);
-            }
+    // Xử lý resume/pause scanner
+    const handleToggleScan = useCallback(() => {
+        if (isScanning) {
+            setIsScanning(false);
+            cleanup();
         } else {
-            alert("Thiết bị này không hỗ trợ đèn flash.");
+            setError("");
+            setIsScanning(true);
+            lastScanTimeRef.current = 0;
         }
-    };
+    }, [isScanning, cleanup]);
+
+    // Throttle resize handler
+    useEffect(() => {
+        const handleResize = () => {
+            syncCanvasSize();
+        };
+
+        const throttledResize = () => {
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+            }
+            animationFrameRef.current = requestAnimationFrame(handleResize);
+        };
+
+        window.addEventListener('resize', throttledResize);
+        return () => {
+            window.removeEventListener('resize', throttledResize);
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+            }
+        };
+    }, [syncCanvasSize]);
 
     return (
-        <div className="flex flex-col items-center gap-4 w-full">
-            {/* Camera */}
-            <div className="relative w-full max-w-md aspect-video bg-black rounded-lg overflow-hidden shadow-lg">
+        <div className="relative w-full max-w-md mx-auto">
+            {/* Video Container */}
+            <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-black">
                 <video
                     ref={videoRef}
-                    className="w-full h-full object-cover"
+                    autoPlay
                     playsInline
                     muted
-                    autoPlay
-                ></video>
+                    className="w-full h-full object-cover"
+                />
 
-                {/* Flash button */}
+                {/* Canvas Overlay - chỉ render khi scanning */}
+                {isScanning && (
+                    <canvas
+                        ref={canvasRef}
+                        className="absolute top-0 left-0 w-full h-full pointer-events-none"
+                    />
+                )}
+
+                {/* Static Overlay */}
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-56 h-56 border-2 border-white/30 rounded-lg"></div>
+                </div>
+
+                {/* Scan Status */}
+                <div className="absolute bottom-3 left-0 right-0 text-center text-white text-sm">
+                    {isScanning ? "📸 Căn mã vào khung để quét..." : "⏸️ Scanner đã tạm dừng"}
+                </div>
+
+                {/* Control Button */}
                 <button
-                    onClick={toggleTorch}
-                    className={`absolute top-3 right-3 px-3 py-1 rounded-lg text-white font-medium ${torchOn ? "bg-yellow-500" : "bg-gray-800/70"
-                        }`}
+                    onClick={handleToggleScan}
+                    className="absolute top-3 right-3 px-3 py-2 bg-black/50 text-white rounded-lg text-sm hover:bg-black/70 transition-colors"
                 >
-                    {torchOn ? "Tắt đèn" : "Bật đèn"}
+                    {isScanning ? "⏸️ Dừng" : "▶️ Quét"}
                 </button>
             </div>
 
-            {/* Camera selector (nếu có nhiều) */}
-            {devices.length > 1 && (
-                <select
-                    value={selectedDeviceId || ""}
-                    onChange={(e) => setSelectedDeviceId(e.target.value)}
-                    className="mt-2 p-2 border rounded-md bg-white shadow-sm w-full max-w-md"
-                >
-                    {devices.map((d, i) => (
-                        <option key={d.deviceId} value={d.deviceId}>
-                            {d.label || `Camera ${i + 1}`}
-                        </option>
-                    ))}
-                </select>
+            {/* Beep Sound - preload nhẹ hơn */}
+            <audio
+                ref={beepRef}
+                src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"
+                preload="auto"
+            />
+
+            {/* Error Display */}
+            {error && (
+                <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-center">
+                    <p className="text-red-600 font-semibold">{error}</p>
+                    <button
+                        onClick={handleToggleScan}
+                        className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-sm"
+                    >
+                        Thử lại
+                    </button>
+                </div>
             )}
+
+            {/* Performance Tips */}
+            <div className="mt-2 text-xs text-gray-500 text-center">
+                💡 Mẹo: Giữ máy ổn định để quét nhanh hơn
+            </div>
         </div>
     );
 };
 
-export default QRScanner;
+// Memo để tránh re-render không cần thiết
+export default React.memo(QRScanner);
