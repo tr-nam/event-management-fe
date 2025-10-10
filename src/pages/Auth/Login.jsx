@@ -74,7 +74,11 @@ const LoginPage = () => {
         {/* Logo và tiêu đề */}
         <div className="mb-8 text-center">
           <h1 className="text-4xl font-extrabold text-blue-700 tracking-wider mb-2">
-            ETDC
+                       <img
+                            src="/images/logo.png"
+                            alt="Logo"
+                            className="h-8 sm:h-10 w-auto"
+                        />
           </h1>
           <p className="text-xl font-semibold text-gray-900">
             Hệ thống sự kiện trường học
