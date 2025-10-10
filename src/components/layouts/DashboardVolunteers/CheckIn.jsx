@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import QRScanner from "./QRScanner";
+import QRScanner from "../../common/QRScanner";
 
 const CheckIn = () => {
     const [scanResult, setScanResult] = useState(null);

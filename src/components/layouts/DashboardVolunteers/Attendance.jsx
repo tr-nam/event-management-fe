@@ -22,7 +22,10 @@ const Attendance = () => {
                     >
                         Điểm danh người tham gia
                     </Button>
-                    <Button className="bg-green-600 hover:bg-green-700 text-white py-6">
+                    <Button
+                        className="bg-green-600 hover:bg-green-700 text-white py-6"
+                        onClick={() => navigate('/dashboard/volunteers/checkout')}
+                    >
                         Hiển thị QR Check-out
                     </Button>
                     <Button className="bg-gray-400 hover:bg-gray-500 text-white py-6">
