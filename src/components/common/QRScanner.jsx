@@ -11,42 +11,60 @@ const QRScanner = ({ onScan, onError }) => {
     const lastScanTimeRef = useRef(0);
 
     const [error, setError] = useState("");
-    const [isScanning, setIsScanning] = useState(true);
+    const [isScanning, setIsScanning] = useState(false); // Mặc định là false để tránh lỗi ngay khi mount
     const [scanQuality, setScanQuality] = useState(0);
     const [cameraDevices, setCameraDevices] = useState([]);
     const [selectedDeviceId, setSelectedDeviceId] = useState("");
     const [isMobile, setIsMobile] = useState(false);
     const [showCameraSelector, setShowCameraSelector] = useState(false);
+    const [isInitializing, setIsInitializing] = useState(false);
+    const [hasCameraPermission, setHasCameraPermission] = useState(true);
 
     // Debounce scan để tránh scan liên tục
     const SCAN_DEBOUNCE_MS = 800;
     const MIN_SCAN_QUALITY = 0.7;
 
-    // Detect mobile device
+    // Detect mobile device và check permissions
     useEffect(() => {
-        const checkMobile = () => {
+        const checkMobileAndPermissions = async () => {
             const mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
             setIsMobile(mobile);
-            setShowCameraSelector(!mobile); // Hiển thị selector trên desktop
+            setShowCameraSelector(!mobile);
+
+            // Kiểm tra quyền camera trên mobile
+            if (mobile && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    // Test camera permission
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                    // Dừng stream test ngay lập tức
+                    stream.getTracks().forEach(track => track.stop());
+                    setHasCameraPermission(true);
+                } catch (err) {
+                    console.error("Không có quyền truy cập camera:", err);
+                    setHasCameraPermission(false);
+                    setError("Ứng dụng cần quyền truy cập camera để hoạt động. Vui lòng cấp quyền trong cài đặt.");
+                }
+            }
         };
 
-        checkMobile();
-        window.addEventListener('resize', checkMobile);
-
-        return () => {
-            window.removeEventListener('resize', checkMobile);
-        };
+        checkMobileAndPermissions();
     }, []);
 
-    // Lấy danh sách camera và chọn camera mặc định
+    // Lấy danh sách camera với error handling tốt hơn
     const getCameraDevices = useCallback(async () => {
         try {
+            // Kiểm tra xem browser có hỗ trợ mediaDevices không
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                throw new Error("Trình duyệt không hỗ trợ truy cập camera");
+            }
+
             const devices = await BrowserMultiFormatReader.listVideoInputDevices();
-            setCameraDevices(devices);
 
             if (devices.length === 0) {
-                throw new Error("Không tìm thấy camera nào.");
+                throw new Error("Không tìm thấy camera nào trên thiết bị");
             }
+
+            setCameraDevices(devices);
 
             // Tự động chọn camera dựa trên platform
             let defaultDevice = devices[0];
@@ -56,28 +74,21 @@ const QRScanner = ({ onScan, onError }) => {
                 const backCamera = devices.find(device =>
                     device.label.toLowerCase().includes("back") ||
                     device.label.toLowerCase().includes("rear") ||
-                    (device.label.includes("2") && devices.length > 1) || // Thường camera sau là index 1
-                    device.label.toLowerCase().includes("environment")
+                    device.label.toLowerCase().includes("environment") ||
+                    (devices.length > 1 && !device.label.toLowerCase().includes("front"))
                 );
 
                 if (backCamera) {
                     defaultDevice = backCamera;
                 } else if (devices.length > 1) {
-                    // Nếu không tìm thấy camera sau, thử chọn camera thứ 2
-                    defaultDevice = devices[1];
-                }
-            } else {
-                // Trên desktop: ưu tiên camera có độ phân giải cao hơn
-                // (thường camera chính có label rõ ràng hơn)
-                const hdCamera = devices.find(device =>
-                    device.label.toLowerCase().includes("hd") ||
-                    device.label.toLowerCase().includes("face") ||
-                    device.label.toLowerCase().includes("camera") ||
-                    !device.label.toLowerCase().includes("virtual") // Tránh camera ảo
-                );
-
-                if (hdCamera) {
-                    defaultDevice = hdCamera;
+                    // Thử chọn camera không phải front
+                    const nonFrontCamera = devices.find(device =>
+                        !device.label.toLowerCase().includes("front") &&
+                        !device.label.toLowerCase().includes("face")
+                    );
+                    if (nonFrontCamera) {
+                        defaultDevice = nonFrontCamera;
+                    }
                 }
             }
 
@@ -86,7 +97,21 @@ const QRScanner = ({ onScan, onError }) => {
 
         } catch (err) {
             console.error("Lỗi khi lấy danh sách camera:", err);
-            setError("Không thể truy cập danh sách camera.");
+            let errorMessage = "Không thể truy cập camera: ";
+
+            if (err.name === 'NotAllowedError') {
+                errorMessage += "Bị từ chối quyền truy cập. Vui lòng cho phép sử dụng camera.";
+            } else if (err.name === 'NotFoundError') {
+                errorMessage += "Không tìm thấy camera.";
+            } else if (err.name === 'NotSupportedError') {
+                errorMessage += "Trình duyệt không hỗ trợ camera.";
+            } else if (err.name === 'NotReadableError') {
+                errorMessage += "Camera đang được sử dụng bởi ứng dụng khác.";
+            } else {
+                errorMessage += err.message;
+            }
+
+            setError(errorMessage);
             return [];
         }
     }, [isMobile]);
@@ -117,27 +142,20 @@ const QRScanner = ({ onScan, onError }) => {
 
         ctx.closePath();
         ctx.stroke();
-
-        // Vẽ điểm chất lượng
-        if (quality > 0) {
-            ctx.fillStyle = qualityColor;
-            ctx.font = "14px Arial";
-            ctx.fillText(`Quality: ${Math.round(quality * 100)}%`, points[0].x, points[0].y - 10);
-        }
     }, [MIN_SCAN_QUALITY]);
 
-    const syncCanvasSize = useCallback(() => {
-        const video = videoRef.current;
-        const canvas = canvasRef.current;
-        const captureCanvas = captureCanvasRef.current;
+    // const syncCanvasSize = useCallback(() => {
+    //     const video = videoRef.current;
+    //     const canvas = canvasRef.current;
+    //     const captureCanvas = captureCanvasRef.current;
 
-        if (video && canvas && video.videoWidth > 0 && video.videoHeight > 0) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            captureCanvas.width = video.videoWidth;
-            captureCanvas.height = video.videoHeight;
-        }
-    }, []);
+    //     if (video && canvas && video.videoWidth > 0 && video.videoHeight > 0) {
+    //         canvas.width = video.videoWidth;
+    //         canvas.height = video.videoHeight;
+    //         captureCanvas.width = video.videoWidth;
+    //         captureCanvas.height = video.videoHeight;
+    //     }
+    // }, []);
 
     // Tính toán chất lượng scan
     const calculateScanQuality = useCallback((points, canvas) => {
@@ -281,67 +299,122 @@ const QRScanner = ({ onScan, onError }) => {
         }
     }, [onScan, drawOverlay, calculateScanQuality, captureAndDecode, SCAN_DEBOUNCE_MS, MIN_SCAN_QUALITY]);
 
-    // Main scanner effect
-    useEffect(() => {
-        if (!isScanning || !selectedDeviceId) return;
+    // Khởi tạo scanner với retry logic
+    const initializeScanner = useCallback(async () => {
+        if (!selectedDeviceId || isInitializing) return;
+
+        setIsInitializing(true);
+        setError("");
 
         let active = true;
         codeReaderRef.current = new BrowserMultiFormatReader();
 
-        const startScanner = async () => {
-            try {
-                const video = videoRef.current;
+        try {
+            const video = videoRef.current;
 
-                const handleLoadedMetadata = () => {
-                    if (active) {
-                        syncCanvasSize();
-                    }
-                };
-
-                video.addEventListener('loadedmetadata', handleLoadedMetadata, { once: true });
-
-                await codeReaderRef.current.decodeFromVideoDevice(
-                    selectedDeviceId,
-                    video,
-                    (result, err) => {
-                        if (!active) return;
-
-                        if (result) {
-                            handleScanResult(result);
-                        } else {
-                            if (!err || err.name === "NotFoundException") {
-                                animationFrameRef.current = requestAnimationFrame(() => {
-                                    const canvas = canvasRef.current;
-                                    const ctx = canvas.getContext('2d');
-                                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                                    setScanQuality(0);
-                                });
-                            }
-                        }
-
-                        if (err && err.name !== "NotFoundException") {
-                            console.warn("Lỗi quét:", err);
-                        }
-                    }
-                );
-
-            } catch (err) {
-                if (active) {
-                    console.error("Lỗi camera:", err);
-                    setError("Không thể khởi động camera: " + err.message);
-                    onError?.(err);
-                    setIsScanning(false);
+            // Cấu hình video constraints cho mobile
+            const constraints = {
+                video: {
+                    deviceId: { exact: selectedDeviceId },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 },
+                    frameRate: { ideal: 30 },
+                    aspectRatio: { ideal: isMobile ? 4 / 3 : 16 / 9 }
                 }
-            }
-        };
+            };
 
-        startScanner();
+            // Khởi tạo video stream trước
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+            if (!active) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+
+            video.srcObject = stream;
+
+            // Đợi video ready
+            await new Promise((resolve, reject) => {
+                video.onloadedmetadata = () => resolve();
+                video.onerror = reject;
+                setTimeout(() => resolve(), 1000); // Fallback timeout
+            });
+
+            await video.play();
+
+            // Bắt đầu decode sau khi video đã chạy
+            await codeReaderRef.current.decodeFromVideoDevice(
+                selectedDeviceId,
+                video,
+                (result, err) => {
+                    if (!active) return;
+
+                    if (result) {
+                        handleScanResult(result);
+                    } else {
+                        if (!err || err.name === "NotFoundException") {
+                            animationFrameRef.current = requestAnimationFrame(() => {
+                                const canvas = canvasRef.current;
+                                const ctx = canvas.getContext('2d');
+                                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                                setScanQuality(0);
+                            });
+                        }
+                    }
+
+                    if (err && err.name !== "NotFoundException") {
+                        console.warn("Lỗi quét:", err);
+                    }
+                }
+            );
+
+            setIsScanning(true);
+
+        } catch (err) {
+            if (active) {
+                console.error("Lỗi khởi động camera:", err);
+                let errorMessage = "Không thể khởi động camera: ";
+
+                if (err.name === 'NotAllowedError') {
+                    errorMessage = "❌ Bị từ chối quyền truy cập camera. Vui lòng:\n• Cho phép sử dụng camera trong trình duyệt\n• Kiểm tra cài đặt quyền của website";
+                } else if (err.name === 'NotFoundError') {
+                    errorMessage = "❌ Không tìm thấy camera. Vui lòng kiểm tra thiết bị.";
+                } else if (err.name === 'NotSupportedError') {
+                    errorMessage = "❌ Trình duyệt không hỗ trợ camera.";
+                } else if (err.name === 'NotReadableError') {
+                    errorMessage = "❌ Camera đang được sử dụng bởi ứng dụng khác. Vui lòng đóng các ứng dụng đang dùng camera.";
+                } else if (err.name === 'OverconstrainedError') {
+                    errorMessage = "❌ Camera không hỗ trợ độ phân giải yêu cầu. Đang thử cài đặt khác...";
+                    // Retry với constraints đơn giản hơn
+                    setTimeout(() => initializeScanner(), 500);
+                } else {
+                    errorMessage += err.message;
+                }
+
+                setError(errorMessage);
+                onError?.(err);
+            }
+        } finally {
+            if (active) {
+                setIsInitializing(false);
+            }
+        }
 
         return () => {
             active = false;
-            cleanup();
         };
-    }, [isScanning, selectedDeviceId, onError, handleScanResult, syncCanvasSize, cleanup]);
+    }, [selectedDeviceId, isMobile, handleScanResult, onError, isInitializing]);
+
+    // Main scanner effect
+    useEffect(() => {
+        if (isScanning && selectedDeviceId) {
+            const cleanupFn = initializeScanner();
+            return () => {
+                cleanup();
+                if (cleanupFn) cleanupFn();
+            };
+        }
+    }, [isScanning, selectedDeviceId, initializeScanner, cleanup]);
 
     // Khởi tạo camera devices khi component mount
     useEffect(() => {
@@ -370,13 +443,23 @@ const QRScanner = ({ onScan, onError }) => {
         // Khởi động lại scanner sau khi đổi camera
         setTimeout(() => {
             setIsScanning(true);
-        }, 100);
+        }, 500);
     };
 
     // Toggle camera selector trên mobile
     const toggleCameraSelector = () => {
         setShowCameraSelector(!showCameraSelector);
     };
+
+    // Fix lỗi mobile: Khởi động scanner khi có quyền
+    const handleStartScanner = useCallback(() => {
+        if (hasCameraPermission && selectedDeviceId) {
+            setIsScanning(true);
+        } else {
+            // Request permission again
+            getCameraDevices();
+        }
+    }, [hasCameraPermission, selectedDeviceId, getCameraDevices]);
 
     return (
         <div className="relative w-full max-w-md mx-auto">
@@ -425,46 +508,76 @@ const QRScanner = ({ onScan, onError }) => {
                     className="hidden"
                 />
 
-                {/* Static Overlay với chỉ báo chất lượng */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-56 h-56 border-2 border-white/30 rounded-lg relative">
-                        {scanQuality > 0 && (
-                            <div className="absolute -top-8 left-0 right-0 text-center">
-                                <div className={`text-sm font-semibold ${scanQuality > MIN_SCAN_QUALITY ? 'text-green-400' : 'text-yellow-400'
-                                    }`}>
-                                    {Math.round(scanQuality * 100)}%
-                                </div>
-                            </div>
-                        )}
+                {/* Loading/Initializing State */}
+                {(isInitializing || !isScanning) && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-70">
+                        <div className="text-white text-center">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+                            <p className="text-lg font-semibold">
+                                {isInitializing ? "🔄 Đang khởi động camera..." : "📸 Nhấn 'Bắt đầu' để quét mã"}
+                            </p>
+                            {isMobile && (
+                                <p className="text-sm mt-2 text-yellow-300">
+                                    Đảm bảo bạn đã cho phép sử dụng camera
+                                </p>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
+
+                {/* Static Overlay với chỉ báo chất lượng */}
+                {isScanning && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="w-56 h-56 border-2 border-white/30 rounded-lg relative">
+                            {scanQuality > 0 && (
+                                <div className="absolute -top-8 left-0 right-0 text-center">
+                                    <div className={`text-sm font-semibold ${scanQuality > MIN_SCAN_QUALITY ? 'text-green-400' : 'text-yellow-400'
+                                        }`}>
+                                        {Math.round(scanQuality * 100)}%
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
 
                 {/* Scan Status */}
-                <div className="absolute bottom-3 left-0 right-0 text-center text-white text-sm">
-                    {isScanning ?
-                        (scanQuality > MIN_SCAN_QUALITY ?
+                {isScanning && (
+                    <div className="absolute bottom-3 left-0 right-0 text-center text-white text-sm">
+                        {scanQuality > MIN_SCAN_QUALITY ?
                             "✅ Sẵn sàng quét!" :
-                            "📸 Di chuyển đến vùng sáng hơn...") :
-                        "⏸️ Scanner đã tạm dừng"}
-                </div>
+                            "📸 Di chuyển đến vùng sáng hơn..."}
+                    </div>
+                )}
 
                 {/* Control Buttons */}
                 <div className="absolute top-3 right-3 flex flex-col gap-2">
-                    {/* Toggle Scan Button */}
-                    <button
-                        onClick={handleToggleScan}
-                        className="px-3 py-2 bg-black/50 text-white rounded-lg text-sm hover:bg-black/70 transition-colors"
-                    >
-                        {isScanning ? "⏸️ Dừng" : "▶️ Quét"}
-                    </button>
+                    {/* Start/Stop Scan Button */}
+                    {!isScanning && !isInitializing && (
+                        <button
+                            onClick={handleStartScanner}
+                            className="px-4 py-2 bg-green-500 text-white rounded-lg text-sm hover:bg-green-600 transition-colors font-semibold"
+                        >
+                            🚀 Bắt đầu quét
+                        </button>
+                    )}
+
+                    {isScanning && (
+                        <button
+                            onClick={handleToggleScan}
+                            className="px-3 py-2 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600 transition-colors"
+                        >
+                            ⏸️ Dừng
+                        </button>
+                    )}
 
                     {/* Camera Switch Button (chỉ hiện trên mobile) */}
                     {isMobile && cameraDevices.length > 1 && (
                         <button
                             onClick={toggleCameraSelector}
-                            className="px-3 py-2 bg-black/50 text-white rounded-lg text-sm hover:bg-black/70 transition-colors"
+                            className="px-3 py-2 bg-blue-500 text-white rounded-lg text-sm hover:bg-blue-600 transition-colors"
                         >
-                            {showCameraSelector ? "📷 Ẩn" : "📷 Đổi"}
+                            {showCameraSelector ? "📷 Ẩn" : "📷 Đổi Camera"}
                         </button>
                     )}
                 </div>
@@ -520,22 +633,38 @@ const QRScanner = ({ onScan, onError }) => {
             {/* Error Display */}
             {error && (
                 <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg text-center">
-                    <p className="text-red-600 font-semibold">{error}</p>
-                    <button
-                        onClick={handleToggleScan}
-                        className="mt-2 px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors text-sm"
-                    >
-                        Thử lại
-                    </button>
+                    <p className="text-red-600 font-semibold whitespace-pre-line">{error}</p>
+                    <div className="mt-3 flex gap-2 justify-center">
+                        <button
+                            onClick={handleStartScanner}
+                            className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 transition-colors text-sm"
+                        >
+                            Thử lại
+                        </button>
+                        {isMobile && (
+                            <button
+                                onClick={() => window.location.reload()}
+                                className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-sm"
+                            >
+                                Tải lại trang
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
 
-            {/* Platform-specific Tips */}
-            <div className="mt-2 text-xs text-gray-500 text-center">
-                {isMobile ?
-                    "💡 Mẹo: Dùng camera sau để quét rõ hơn" :
-                    "💡 Mẹo: Chọn camera có chất lượng tốt nhất"}
-            </div>
+            {/* Mobile-specific Instructions */}
+            {isMobile && (
+                <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <h4 className="font-semibold text-yellow-800 mb-2">📱 Hướng dẫn sử dụng trên điện thoại:</h4>
+                    <ul className="text-sm text-yellow-700 list-disc list-inside space-y-1">
+                        <li>Cho phép sử dụng camera khi trình duyệt hỏi</li>
+                        <li>Đảm bảo không có ứng dụng nào khác đang dùng camera</li>
+                        <li>Dùng camera sau để quét cho rõ nét</li>
+                        <li>Giữ máy ổn định, đủ ánh sáng</li>
+                    </ul>
+                </div>
+            )}
         </div>
     );
 };
