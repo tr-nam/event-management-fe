@@ -41,9 +41,9 @@ function App() {
           <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
           <Route path="volunteers" element={<DashboardVolunteers />} />
-          <Route path="volunteers/checkin" element={<CheckIn />} />
-          <Route path="volunteers/checkout" element={<CheckOut />} />
         </Route>
+        <Route path="volunteers/checkin" element={<CheckIn />} />
+        <Route path="volunteers/checkout" element={<CheckOut />} />
 
         {/* Trang Users có Header + Footer */}
         <Route path="/" element={<DefaultLayouts />}>
