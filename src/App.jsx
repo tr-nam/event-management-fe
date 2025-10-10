@@ -53,13 +53,7 @@ function App() {
           <Route path="contact" element={<ContactPage />} />
           <Route path="support" element={<SupportView />} />
           <Route path="profile" element={<UserProfile />} />
-
-
-
-
-
         </Route>
-
 
 
         {/* Trang lỗi 404 */}
