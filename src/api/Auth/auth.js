@@ -1,12 +1,36 @@
-import axios from "axios"
-import API from "../axios"
+import axios from "axios";
 
-export const getCsrfCookie = () => {
-    return axios.get(`${import.meta.env.VITE_API_ORIGIN}/sanctum/csrf-cookie`, {
-        withCredentials: true,
-    });
+const API_URL = "http://localhost:8000/api";
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// Ví dụ hàm login
+async function login({ username, password }) {
+  try {
+    const res = await api.post("/login", { username, password });
+    return res.data;
+  } catch (error) {
+    if (error.response) return error.response.data;
+    return { success: false, message: "Lỗi kết nối server" };
+  }
 }
 
-export const loginApi = (data) => {
-    return API.post("/v1/login", data)
+// Hàm tiện ích
+function getToken() {
+  return localStorage.getItem("authToken");
 }
+
+function isAuthenticated() {
+  return !!getToken();
+}
+
+export default {
+  login,
+  getToken,
+  isAuthenticated,
+};

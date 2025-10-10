@@ -1,5 +1,14 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Login from "./pages/Login";
+import Login from "./pages/Auth/Login";
+import ConfirmPassword from "./pages/Auth/ConfirmPassword";
+import ForgotPassword from "./pages/Auth/ForgotPassword";
+import ChangePassword from "./pages/Auth/ChangePassword";
+
+import AboutView from "./pages/Info/About";
+import ContactPage from "./pages/Info/ContactUs";
+import SupportView from "./pages/Info/FAQ";
+import UserProfile from "./pages/Info/UserProfile";
+
 import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
@@ -14,6 +23,9 @@ function App() {
       <Routes>
         {/* Trang Users không có Header + Footer */}
         <Route path="/login" element={<Login />} />
+        <Route path="/confirm-password" element={<ConfirmPassword />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/change-password" element={<ChangePassword />} />
 
         {/* Trang Dashboard (có Header + Sidebar) */}
         <Route path="/dashboard" element={<DashboardLayout />}>
@@ -27,6 +39,15 @@ function App() {
         {/* Trang Users có Header + Footer */}
         <Route path="/" element={<DefaultLayouts />}>
           <Route index element={<Home />} /> {/* Trang chủ */}
+          <Route path="about" element={<AboutView/>}/>
+          <Route path="contact" element={<ContactPage/>}/>
+          <Route path="support" element={<SupportView/>}/>
+          <Route path="profile" element={<UserProfile/>}/>
+
+
+
+         
+
         </Route>
 
           
