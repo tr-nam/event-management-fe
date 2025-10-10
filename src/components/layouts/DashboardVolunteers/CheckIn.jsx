@@ -2,33 +2,56 @@ import React, { useState } from "react";
 import QRScanner from "../../common/QRScanner";
 
 const CheckIn = () => {
-    const [scanResult, setScanResult] = useState(null);
-    const [error, setError] = useState(null);
+    const [lastScan, setLastScan] = useState(null);
+    const [status, setStatus] = useState(null);
 
-    const handleScan = (qrCode) => {
-        setScanResult(qrCode);
+    const handleScan = (code) => {
+        setLastScan(code);
+
+        // 🔥 Gửi mã check-in lên server
+        fetch(`/api/checkin`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.success) setStatus({ type: "success", message: "✅ Check-in thành công!" });
+                else setStatus({ type: "error", message: "❌ Mã không hợp lệ!" });
+            })
+            .catch(() => {
+                setStatus({ type: "error", message: "⚠️ Lỗi mạng khi gửi dữ liệu!" });
+            });
     };
 
-    const handleError = (err) => {
-        console.error(err);
-        setError(
-            "Không thể truy cập camera. Vui lòng cấp quyền hoặc thử lại trên thiết bị khác."
-        );
+    const handleError = (msg) => {
+        setStatus({ type: "error", message: msg });
     };
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 p-6">
-            <h1 className="text-2xl font-bold mb-4">📸 Quét mã QR Check-in</h1>
+        <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100 px-4 py-8">
+            <h1 className="text-2xl font-bold text-gray-800 mb-4 text-center">
+                📸 Quét mã QR để Check-in
+            </h1>
 
-            {/* ✅ Component QRScanner */}
             <QRScanner onScan={handleScan} onError={handleError} />
 
-            {scanResult && (
-                <p className="mt-4 text-green-600 font-semibold break-all">
-                    ✅ Đã quét: {scanResult}
+            {status && (
+                <div
+                    className={`mt-6 px-6 py-3 rounded-lg text-lg font-semibold text-center ${status.type === "success"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                        }`}
+                >
+                    {status.message}
+                </div>
+            )}
+
+            {lastScan && (
+                <p className="mt-2 text-sm text-gray-600 break-all">
+                    Mã: {lastScan}
                 </p>
             )}
-            {error && <p className="mt-4 text-red-600">{error}</p>}
         </div>
     );
 };
