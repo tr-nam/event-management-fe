@@ -17,6 +17,9 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 import BannerManager from "./pages/BannerManager.jsx";
 import AddBanner from "./pages/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
+import DashboardVolunteers from "./pages/DashboardVolunteers";
+import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
+
 
 function App() {
   return (
@@ -35,6 +38,9 @@ function App() {
           <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
           <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
            <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="loginabc" element={<Login />} />
+          <Route path="volunteers" element={<DashboardVolunteers />} />
+          <Route path="volunteers/checkin" element={<CheckIn />} />
         </Route>
 
         {/* Trang Users có Header + Footer */}
