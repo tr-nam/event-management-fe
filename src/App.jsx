@@ -4,6 +4,11 @@ import ConfirmPassword from "./pages/Auth/ConfirmPassword";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
 import ChangePassword from "./pages/Auth/ChangePassword";
 
+import AboutView from "./pages/Info/About";
+import ContactPage from "./pages/Info/ContactUs";
+import SupportView from "./pages/Info/FAQ";
+import UserProfile from "./pages/Info/UserProfile";
+
 import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
@@ -34,6 +39,10 @@ function App() {
         {/* Trang Users có Header + Footer */}
         <Route path="/" element={<DefaultLayouts />}>
           <Route index element={<Home />} /> {/* Trang chủ */}
+          <Route path="about" element={<AboutView />} /> {/* Trang about */}
+          <Route path="contact" element={<ContactPage />} /> {/* Trang contact */}
+          <Route path="support" element={<SupportView />} /> {/* Trang support */}
+          <Route path="profile" element={<UserProfile />} /> {/* Trang profile */}
         </Route>
 
           
