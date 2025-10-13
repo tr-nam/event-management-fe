@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./pages/Auth/AuthContext.jsx";
 import Login from "./pages/Auth/Login";
 import ConfirmPassword from "./pages/Auth/ConfirmPassword";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
@@ -19,6 +20,7 @@ import NotificationManager from "./pages/NotificationManager.jsx";
 
 function App() {
   return (
+     <AuthProvider>
     <BrowserRouter>
       <Routes>
         {/* Trang Users không có Header + Footer */}
@@ -51,6 +53,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
+    </AuthProvider>
   );
 }
 
