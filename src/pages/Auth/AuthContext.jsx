@@ -1,43 +1,55 @@
-import React, { createContext, useState, useContext } from 'react';
-// Đảm bảo đường dẫn này đúng tới file Auth/auth.js của bạn
-import authService from '../../api/Auth/auth'; 
+import React, { createContext, useState, useContext, useEffect } from 'react';
+import authService from '../../api/Auth/auth';
 
 // 1. Tạo Context
 const AuthContext = createContext(null);
 
-// 2. Tạo Provider Component
+// 2. Provider Component
 export const AuthProvider = ({ children }) => {
   // Lấy trạng thái ban đầu từ localStorage
   const [isLoggedIn, setIsLoggedIn] = useState(authService.isAuthenticated());
 
+  // 🔄 Đồng bộ trạng thái đăng nhập giữa các tab
+  useEffect(() => {
+    const handleStorageChange = (e) => {
+      if (e.key === 'authToken') {
+        const token = authService.getToken();
+        if (!token) {
+          // Token bị xóa từ tab khác → đăng xuất tab hiện tại
+          setIsLoggedIn(false);
+        } else {
+          // Token được thêm từ tab khác → đăng nhập tab hiện tại
+          setIsLoggedIn(true);
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
   const authContextValue = {
     isLoggedIn,
-    // Hàm này cho phép các component khác cập nhật trạng thái
-    setIsLoggedIn, 
-    
-    // Bọc lại hàm login để nó tự động cập nhật trạng thái khi thành công
+    setIsLoggedIn,
+
     login: async ({ username, password }) => {
-        const result = await authService.login({ username, password });
-        if (result?.token) {
-            authService.setToken(result.token);
-            setIsLoggedIn(true); // Cập nhật trạng thái toàn cục
-        }
-        return result;
+      const result = await authService.login({ username, password });
+      if (result?.token) {
+        authService.setToken(result.token);
+        setIsLoggedIn(true);
+      }
+      return result;
     },
-    
-    // Thêm hàm logout
+
     logout: () => {
-        authService.removeToken();
-        setIsLoggedIn(false); // Cập nhật trạng thái toàn cục
+      authService.removeToken();
+      setIsLoggedIn(false);
     },
-    
-    // Cung cấp các hàm tiện ích khác
+
     getToken: authService.getToken,
     isAuthenticated: authService.isAuthenticated,
-    // Hàm setToken (dùng cho trường hợp bên ngoài Context muốn lưu token)
     setToken: (token) => {
-        authService.setToken(token);
-        setIsLoggedIn(true);
+      authService.setToken(token);
+      setIsLoggedIn(true);
     },
   };
 
