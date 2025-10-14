@@ -19,6 +19,21 @@ async function login({ username, password }) {
     return { success: false, message: "Lỗi kết nối server" };
   }
 }
+// Lấy profile người dùng
+async function getProfile() {
+  try {
+    const token = getToken(); // lấy token đã lưu
+    const res = await api.get("/profile", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return res.data;
+  } catch (error) {
+    if (error.response) return error.response.data;
+    return { success: false, message: "Lỗi kết nối server" };
+  }
+}
 
 // === Thêm các hàm tiện ích ===
 function setToken(token) {
@@ -43,4 +58,5 @@ export default {
   getToken,
   removeToken,   
   isAuthenticated,
+  getProfile,
 };
