@@ -15,8 +15,8 @@ import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
-import BannerManager from "./pages/BannerManager.jsx";
-import AddBanner from "./pages/AddBanner.jsx";
+import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
+import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
 
 function App() {
@@ -34,8 +34,8 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
           <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
-          <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
-          <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
+          <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
+          <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
            <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
         </Route>
 

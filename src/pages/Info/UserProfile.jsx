@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input"; 
 import { Button } from "@/components/ui/button";
-import api from "../../api/Auth/auth"; // File api.js của bạn
 
 // --- COMPONENTS CON TÁI SỬ DỤNG ---
 

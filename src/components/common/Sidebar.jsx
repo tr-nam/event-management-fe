@@ -6,7 +6,7 @@ const menuItems = [
   { id: 1, label: "Lịch ca trực", icon: <Calendar />, path: "/lich" },
   { id: 2, label: "Sự kiện", icon: <Building2 />, path: "/sukien" },
   { id: 4, label: "Báo cáo ca trực", icon: <ClipboardPlus />, path: "/baocao" },
-  { id: 5, label: "Banner", icon: <ClipboardPlus />, path: "/dashboard/banner" },
+  { id: 5, label: "Banner", icon: <ClipboardPlus />, path: "/dashboard/banners" },
   { id: 6, label: "Thông báo", icon: <ClipboardPlus />, path: "/dashboard/notification" },
 ];
 const Sidebar = () => {
