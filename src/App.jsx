@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer, toast } from 'react-toastify';
+import { Toaster } from "react-hot-toast";
+
 import { AuthProvider } from "./pages/Auth/AuthContext.jsx";
 import Login from "./pages/Auth/Login";
 import ConfirmPassword from "./pages/Auth/ConfirmPassword";
@@ -53,6 +55,7 @@ function App() {
         {/* Trang lỗi 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+       <Toaster position="top-center" reverseOrder={false} />
     </BrowserRouter>
     </AuthProvider>
   );
