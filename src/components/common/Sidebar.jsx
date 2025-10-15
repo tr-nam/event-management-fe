@@ -1,6 +1,6 @@
-import { Building2, Calendar, ClipboardPlus } from "lucide-react";
-import React from "react";
-import { NavLink } from "react-router-dom";
+import { Building2, Calendar, ClipboardPlus, Users } from 'lucide-react';
+import React from 'react'
+import { NavLink } from 'react-router-dom';
 
 const menuItems = [
   { id: 1, label: "Lịch ca trực", icon: <Calendar />, path: "/lich" },
@@ -8,6 +8,10 @@ const menuItems = [
   { id: 4, label: "Báo cáo ca trực", icon: <ClipboardPlus />, path: "/baocao" },
   { id: 5, label: "Banner", icon: <ClipboardPlus />, path: "/dashboard/banners" },
   { id: 6, label: "Thông báo", icon: <ClipboardPlus />, path: "/dashboard/notification" },
+  { id: 1, label: 'Lịch ca trực', icon: <Calendar />, path: "/lich" },
+  { id: 2, label: 'Sự kiện', icon: <Building2 />, path: "/sukien" },
+  { id: 3, label: 'Báo cáo ca trực', icon: <ClipboardPlus />, path: "/baocao" },
+  { id: 4, label: 'Tình nguyện viên', icon: <Users />, path: "/dashboard/volunteers" },
 ];
 const Sidebar = () => {
   return (
@@ -19,11 +23,10 @@ const Sidebar = () => {
               to={item.path}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-4 py-3 cursor-pointer rounded-r-lg 
-                                ${
-                                  isActive
-                                    ? "bg-blue-100 text-blue-600 font-semibold"
-                                    : "text-gray-600 hover:bg-gray-100"
-                                }`
+                                ${isActive
+                  ? "bg-blue-100 text-blue-600 font-semibold"
+                  : "text-gray-600 hover:bg-gray-100"
+                }`
               }
             >
               <span className="text-lg">{item.icon}</span>
