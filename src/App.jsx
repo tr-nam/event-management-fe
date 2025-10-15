@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Toaster } from "react-hot-toast";
+import { ToastContainer, toast } from 'react-toastify';
+import { AuthProvider } from "./pages/Auth/AuthContext.jsx";
 import Login from "./pages/Auth/Login";
 import ConfirmPassword from "./pages/Auth/ConfirmPassword";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
@@ -14,8 +15,8 @@ import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
-import BannerManager from "./pages/BannerManager.jsx";
-import AddBanner from "./pages/AddBanner.jsx";
+import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
+import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -25,10 +26,11 @@ import EventDetail from "./pages/EventDetail";
 
 function App() {
   return (
+     <AuthProvider>
     <BrowserRouter>
       <Routes>
         {/* Trang Users không có Header + Footer */}
-        <Route path="/login" element={<Login />} />
+         <Route path="/login" element={<Login />} />
         <Route path="/confirm-password" element={<ConfirmPassword />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/change-password" element={<ChangePassword />} />
@@ -48,11 +50,11 @@ function App() {
         {/* Trang Users có Header + Footer */}
         <Route path="/" element={<DefaultLayouts />}>
           <Route index element={<Home />} /> {/* Trang chủ */}
+          <Route path="about" element={<AboutView />} /> {/* Trang about */}
+          <Route path="contact" element={<ContactPage />} /> {/* Trang contact */}
+          <Route path="support" element={<SupportView />} /> {/* Trang support */}
+          <Route path="profile" element={<UserProfile />} /> {/* Trang profile */}
           <Route path="/event/:id" element={<EventDetail />} /> {/* Trang chi tiet sự kiện */}
-          <Route path="about" element={<AboutView />} />
-          <Route path="contact" element={<ContactPage />} />
-          <Route path="support" element={<SupportView />} />
-          <Route path="profile" element={<UserProfile />} />
         </Route>
 
 
@@ -60,6 +62,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
+    </AuthProvider>
   );
 }
 

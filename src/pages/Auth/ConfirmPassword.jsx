@@ -1,118 +1,80 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react'; // ← THÊM IMPORT NÀY
+import React, { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import api from "../../api/Auth/auth";
+import { Eye, EyeOff } from "lucide-react";
 
 const ConfirmPassword = () => {
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [newPassword, setNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const location = useLocation();
   const navigate = useNavigate();
+  const { email, code } = location.state || {};
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      alert('Mật khẩu xác nhận không khớp.');
+    if (!email || !code) {
+      alert("Thiếu thông tin xác thực. Vui lòng quay lại bước trước.");
+      navigate("/forgot-password");
       return;
     }
-    
-    // Gửi dữ liệu mật khẩu mới đến API của bạn tại đây
-    // Ví dụ: axios.post('/api/reset-password', { newPassword });
-    
-    alert('Đã xác nhận mật khẩu mới. Vui lòng đăng nhập lại.');
-    navigate('/login');
+
+    const res = await api.resetPassword({ email, code, new_password: newPassword });
+    alert(res.message);
+    if (res.message.includes("thành công")) navigate("/login");
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
       <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
         <div className="flex justify-between items-start mb-6">
-          <div className="flex flex-col">
-            <h2 className="text-2xl font-bold text-gray-800">Xác nhận mật khẩu</h2>
-            <p className="mt-1 text-sm text-gray-500">Hoàn thành bảo mật nội dung</p>
+          <div>
+            <h2 className="text-2xl font-bold text-gray-800">Đặt lại mật khẩu</h2>
+            <p className="text-sm text-gray-500">Nhập mật khẩu mới của bạn</p>
           </div>
-          <button className="text-gray-400 hover:text-gray-600 transition-colors duration-200">
-            
-             <Link 
-                        to="/" 
-                        className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-6 w-6"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </Link>
-          </button>
+          <Link
+            to="/"
+            className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
+          >
+            ✕
+          </Link>
         </div>
+
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-1">
-              Nhập mật khẩu mới
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Mật khẩu mới
             </label>
             <div className="relative">
               <input
-                type={showPassword ? 'text' : 'password'}
-                id="newPassword"
+                type={showPassword ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="········"
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm pr-10 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md pr-10"
+                placeholder="Nhập mật khẩu mới"
                 required
               />
               <button
                 type="button"
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500"
                 onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
           </div>
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
-              Xác nhận mật khẩu
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                id="confirmPassword"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="········"
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm pr-10 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                required
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
-              >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
-            </div>
-          </div>
-          <div className="flex justify-end">
-            <Link to="/login" className="text-sm text-blue-500 hover:underline">
-              &larr; Quay về
-            </Link>
-          </div>
+
           <button
             type="submit"
-            className="w-full py-2 px-4 bg-blue-600 text-white font-semibold rounded-md shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+            className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
           >
             Xác nhận
           </button>
+
+          <div className="flex justify-end">
+            <Link to="/login" className="text-sm text-blue-500 hover:underline">
+              &larr; Quay lại đăng nhập
+            </Link>
+          </div>
         </form>
       </div>
     </div>
