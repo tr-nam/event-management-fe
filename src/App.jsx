@@ -41,8 +41,8 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
           <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
-          <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
-          <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
+          <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
+          <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
