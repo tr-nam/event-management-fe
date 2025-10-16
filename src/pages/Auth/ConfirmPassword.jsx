@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import api from "../../api/Auth/auth";
 import { Eye, EyeOff } from "lucide-react";
+import { Toaster, toast } from "react-hot-toast"; // ✅ thêm thư viện toast
 
 const ConfirmPassword = () => {
   const [newPassword, setNewPassword] = useState("");
@@ -13,18 +14,29 @@ const ConfirmPassword = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !code) {
-      alert("Thiếu thông tin xác thực. Vui lòng quay lại bước trước.");
+      toast.error("Thiếu thông tin xác thực. Vui lòng quay lại bước trước.");
       navigate("/forgot-password");
       return;
     }
 
-    const res = await api.resetPassword({ email, code, new_password: newPassword });
-    alert(res.message);
-    if (res.message.includes("thành công")) navigate("/login");
+    try {
+      const res = await api.resetPassword({ email, code, new_password: newPassword });
+      if (res.message.includes("thành công")) {
+        toast.success(res.message);
+        setTimeout(() => navigate("/login"), 1200);
+      } else {
+        toast.error(res.message);
+      }
+    } catch (error) {
+      toast.error("Đã xảy ra lỗi khi đặt lại mật khẩu!");
+    }
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
+    
+      
+
       <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
         <div className="flex justify-between items-start mb-6">
           <div>

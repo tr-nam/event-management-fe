@@ -90,7 +90,6 @@ export default function BannerManager() {
                   <input type="checkbox" />
                 </th>
                 <th className="p-3 text-left">Tiêu đề</th>
-                <th className="p-3 text-left">Mô tả</th>
                 <th className="p-3 text-left">Ảnh banner</th>
                 <th className="p-3 text-left">Link</th>
                 <th className="p-3 text-center">Trạng thái</th>
@@ -105,7 +104,6 @@ export default function BannerManager() {
                       <input type="checkbox" />
                     </td>
                     <td className="p-3">{b.title}</td>
-                    <td className="p-3 text-gray-600">{b.desc}</td>
                     <td className="p-3">
                       <img
                           src={b.image}
