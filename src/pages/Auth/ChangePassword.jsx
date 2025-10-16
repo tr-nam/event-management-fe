@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { X, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from "axios";
-import { toast } from "react-hot-toast"; 
+import { toast } from "react-hot-toast";
+
 // --- Component con: Input mật khẩu ---
 const PasswordInput = ({ id, label, placeholder, value, onChange, show, toggleShow }) => {
   return (
@@ -52,26 +53,35 @@ const ChangePassword = () => {
   const primaryColor = 'bg-sky-700 hover:bg-sky-800';
   const linkTextColor = 'text-sky-700 hover:text-sky-600';
 
+  // --- Regex kiểm tra mật khẩu mạnh ---
+  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
+
   // --- Hàm xử lý đổi mật khẩu ---
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     // Kiểm tra xác nhận mật khẩu
     if (newPassword !== confirmPassword) {
-      toast.error(" Mật khẩu mới và xác nhận mật khẩu không khớp!");
+      toast.error("Mật khẩu mới và xác nhận mật khẩu không khớp!");
       return;
     }
 
     // Kiểm tra trùng mật khẩu
     if (newPassword === oldPassword) {
-      toast.error(" Mật khẩu mới không được trùng với mật khẩu cũ!");
+      toast.error("Mật khẩu mới không được trùng với mật khẩu cũ!");
+      return;
+    }
+
+    // Kiểm tra mật khẩu mạnh
+    if (!passwordRegex.test(newPassword)) {
+      toast.error("Mật khẩu phải có ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!");
       return;
     }
 
     try {
       const token = localStorage.getItem("authToken");
       if (!token) {
-        toast.error(" Bạn chưa đăng nhập!");
+        toast.error("Bạn chưa đăng nhập!");
         navigate("/login");
         return;
       }
@@ -86,21 +96,20 @@ const ChangePassword = () => {
         toast.success(res.data.message || "Đổi mật khẩu thành công!");
         setTimeout(() => navigate("/"), 1500);
       } else {
-        toast.error(res.data.message || " Đổi mật khẩu thất bại!");
+        toast.error(res.data.message || "Đổi mật khẩu thất bại!");
       }
 
     } catch (err) {
       console.error("Lỗi đổi mật khẩu:", err);
       const message =
         err.response?.data?.message ||
-        "⚠️ Mật khẩu phải có ít nhất 6 ký tự và khác mật khẩu cũ!";
+        "⚠️ Mật khẩu phải có ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!";
       toast.error(message);
     }
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen w-full p-4 font-sans bg-gray-50">
-
       <div className="w-full max-w-md p-6 sm:p-8 bg-white rounded-xl shadow-2xl relative border-2 border-sky-300/50">
         {/* Nút đóng */}
         <Link
