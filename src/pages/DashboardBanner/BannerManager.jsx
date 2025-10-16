@@ -1,60 +1,60 @@
-import React from "react";
-import { Link, useNavigate } from 'react-router-dom'; // <-- ĐÃ THÊM useNavigate
-import {
-  Search,
-  Bell,
-  Edit2,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Edit2, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button.jsx";
+import BannerApi from "../../api/Banner/banner.js";
 
 export default function BannerManager() {
-  // KHỞI TẠO HOOK ĐIỀU HƯỚNG
-  const navigate = useNavigate();
+  const [banners, setBanners] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // Dữ liệu mẫu (TẠM THÊM ID ĐỂ PHỤC VỤ CHỨC NĂNG SỬA)
-  const banners = [
-    {
-      id: 1, // <-- THÊM ID
-      title: "Banner Khuyến Mãi Tết",
-      desc: "Khuyến mãi đặc biệt dành cho dịp Tết Nguyên Đán...",
-      image: "https://via.placeholder.com/60x40.png?text=Banner1",
-      link: "https://example.com/tet-promotion",
-      status: true,
-      updated: "15/01/2024 10:30 AM",
-    },
-    {
-      id: 2, // <-- THÊM ID
-      title: "Banner Sản Phẩm Mới",
-      desc: "Giới thiệu dòng sản phẩm mới nhất với công nghệ tiên tiến...",
-      image: "https://via.placeholder.com/60x40.png?text=Banner2",
-      link: "https://example.com/new-products",
-      status: false,
-      updated: "12/01/2024 02:45 PM",
-    },
-    {
-      id: 3, // <-- THÊM ID
-      title: "Banner Hội Thảo",
-      desc: "Tham gia hội thảo về xu hướng công nghệ 2024...",
-      image: "https://via.placeholder.com/60x40.png?text=Banner3",
-      link: "https://example.com/conference",
-      status: true,
-      updated: "10/01/2024 08:45 AM",
-    },
-  ];
+  // PHÂN TRANG
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 7;
 
-  // Hàm xử lý khi bấm nút Sửa
-  const handleEdit = (bannerId) => {
-    // Điều hướng đến đường dẫn đã cấu hình: /dashboard/banner/edit/ID
-    navigate(`/dashboard/banners/editbanner/${bannerId}`);
+  const fetchBanners = async () => {
+    try {
+      setLoading(true);
+      const data = await BannerApi.getAll();
+      const formatted = data.map((b) => ({
+        id: b.media_id,
+        title: b.media_title,
+        desc: b.media_detail_link || "Không có mô tả",
+        image: b.media_image_url,
+        link: b.media_detail_link || "#",
+        status: b.media_is_active,
+        updated: new Date(b.updated_at).toLocaleDateString(),
+      }));
+      setBanners(formatted);
+      setLoading(false);
+    } catch (err) {
+      console.error("Lỗi khi lấy banner:", err);
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    fetchBanners();
+  }, []);
+
+  if (loading) {
+    return (
+        <div className="min-h-screen flex items-center justify-center">
+          <p>Đang tải banner...</p>
+        </div>
+    );
+  }
+
+  // Lấy danh sách banner của trang hiện tại
+  const indexOfLast = currentPage * itemsPerPage;
+  const indexOfFirst = indexOfLast - itemsPerPage;
+  const currentBanners = banners.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.ceil(banners.length / itemsPerPage);
 
   return (
       <div className="min-h-screen bg-gray-100 text-gray-800">
-        {/* Main content */}
         <main className="max-w-6xl mx-auto mt-6 bg-white rounded-2xl shadow p-6">
+          {/* Header + nút thêm banner */}
           <div className="flex justify-between items-center mb-4">
             <div>
               <h2 className="text-xl font-semibold">Quản lý banner</h2>
@@ -62,13 +62,9 @@ export default function BannerManager() {
                 Quản lý và theo dõi tất cả banner của hệ thống
               </p>
             </div>
-            <Button>
-              <Link
-                  to="/dashboard/banners/addbanner">
-                + Thêm banner
-              </Link>
-
-            </Button>
+            <Link to="/dashboard/banners/addbanner">
+              <Button>+ Thêm banner</Button>
+            </Link>
           </div>
 
           {/* Search + Filter */}
@@ -94,7 +90,6 @@ export default function BannerManager() {
                   <input type="checkbox" />
                 </th>
                 <th className="p-3 text-left">Tiêu đề</th>
-                <th className="p-3 text-left">Mô tả</th>
                 <th className="p-3 text-left">Ảnh banner</th>
                 <th className="p-3 text-left">Link</th>
                 <th className="p-3 text-center">Trạng thái</th>
@@ -103,13 +98,12 @@ export default function BannerManager() {
               </tr>
               </thead>
               <tbody>
-              {banners.map((b, i) => (
+              {currentBanners.map((b, i) => (
                   <tr key={i} className="border-t hover:bg-gray-50">
                     <td className="p-3">
                       <input type="checkbox" />
                     </td>
                     <td className="p-3">{b.title}</td>
-                    <td className="p-3 text-gray-600">{b.desc}</td>
                     <td className="p-3">
                       <img
                           src={b.image}
@@ -136,11 +130,7 @@ export default function BannerManager() {
                     </td>
                     <td className="p-3 text-center">{b.updated}</td>
                     <td className="p-3 text-center space-x-2">
-                      {/* CẬP NHẬT NÚT SỬA ĐỂ GỌI handleEdit VỚI ID CỦA BANNER */}
-                      <button
-                          onClick={() => handleEdit(b.id)} // Truyền ID của banner vào hàm
-                          className="text-blue-600 hover:text-blue-800"
-                      >
+                      <button className="text-blue-600 hover:text-blue-800">
                         <Edit2 size={16} />
                       </button>
                       <button className="text-red-600 hover:text-red-800">
@@ -155,21 +145,31 @@ export default function BannerManager() {
 
           {/* Pagination */}
           <div className="flex justify-between items-center mt-4 text-sm text-gray-500">
-            <span>Hiển thị 1–3 trong 24 kết quả</span>
+          <span>
+            Hiển thị {indexOfFirst + 1}–{Math.min(indexOfLast, banners.length)} trong {banners.length} kết quả
+          </span>
             <div className="flex items-center space-x-2">
-              <button className="p-2 border rounded hover:bg-gray-100">
+              <button
+                  className="p-2 border rounded hover:bg-gray-100"
+                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              >
                 <ChevronLeft size={16} />
               </button>
-              <button className="px-3 py-1 border rounded bg-indigo-600 text-white">
-                1
-              </button>
-              <button className="px-3 py-1 border rounded hover:bg-gray-100">
-                2
-              </button>
-              <button className="px-3 py-1 border rounded hover:bg-gray-100">
-                3
-              </button>
-              <button className="p-2 border rounded hover:bg-gray-100">
+              {Array.from({ length: totalPages }, (_, i) => (
+                  <button
+                      key={i}
+                      className={`px-3 py-1 border rounded ${
+                          currentPage === i + 1 ? "bg-indigo-600 text-white" : "hover:bg-gray-100"
+                      }`}
+                      onClick={() => setCurrentPage(i + 1)}
+                  >
+                    {i + 1}
+                  </button>
+              ))}
+              <button
+                  className="p-2 border rounded hover:bg-gray-100"
+                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+              >
                 <ChevronRight size={16} />
               </button>
             </div>
