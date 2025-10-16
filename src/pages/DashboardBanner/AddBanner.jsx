@@ -206,10 +206,6 @@ const AddBanner = () => {
               <input type="text" placeholder="Ví dụ: Khuyến mãi Tết 2024" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mô tả Banner *</label>
-              <textarea rows="3" placeholder="Mô tả ngắn gọn..." value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y" />
-            </div>
-            <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Đường dẫn liên kết *</label>
               <input type="url" placeholder="https://example.com" value={link} onChange={(e) => setLink(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
