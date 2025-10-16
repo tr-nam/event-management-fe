@@ -93,7 +93,6 @@ const MessageModal = ({ show, onClose, type, message }) => {
 // --- ADD BANNER COMPONENT ---
 const AddBanner = () => {
   const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
   const [link, setLink] = useState("");
   const [status, setStatus] = useState(true);
   const [image, setImage] = useState(null);
@@ -125,7 +124,7 @@ const AddBanner = () => {
     e.preventDefault();
     if (isLoading) return;
 
-    if (!title || !desc || !link || !image) {
+    if (!title || !link || !image) {
       setModalMessage({ type: 'error', text: "Vui lòng nhập đầy đủ Tiêu đề, Mô tả, Đường dẫn và Ảnh Banner!" });
       setShowModal(true);
       return;
@@ -173,7 +172,7 @@ const AddBanner = () => {
       setShowModal(true);
 
       // Reset form
-      setTitle(""); setDesc(""); setLink(""); setStatus(true); setImage(null);
+      setTitle(""); setLink(""); setStatus(true); setImage(null);
       if (preview) URL.revokeObjectURL(preview); setPreview(null);
 
     } catch (err) {
