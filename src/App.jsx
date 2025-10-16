@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer, toast } from 'react-toastify';
+import { Toaster } from "react-hot-toast";
+
 import { AuthProvider } from "./pages/Auth/AuthContext.jsx";
 import Login from "./pages/Auth/Login";
 import ConfirmPassword from "./pages/Auth/ConfirmPassword";
@@ -18,6 +20,11 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
+import DashboardVolunteers from "./pages/DashboardVolunteers";
+import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
+import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
+import EventDetail from "./pages/EventDetail";
+
 
 function App() {
   return (
@@ -34,9 +41,12 @@ function App() {
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
           <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
-          <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
-          <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
-           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
+          <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
+          <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="volunteers" element={<DashboardVolunteers />} />
+          <Route path="volunteers/checkin" element={<CheckIn />} />
+          <Route path="volunteers/checkout" element={<CheckOut />} />
         </Route>
 
         {/* Trang Users có Header + Footer */}
@@ -46,13 +56,15 @@ function App() {
           <Route path="contact" element={<ContactPage />} /> {/* Trang contact */}
           <Route path="support" element={<SupportView />} /> {/* Trang support */}
           <Route path="profile" element={<UserProfile />} /> {/* Trang profile */}
+          <Route path="/event/:id" element={<EventDetail />} /> {/* Trang chi tiet sự kiện */}
         </Route>
 
-          
 
         {/* Trang lỗi 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="light" />
+       <Toaster position="top-center" reverseOrder={false} />
     </BrowserRouter>
     </AuthProvider>
   );

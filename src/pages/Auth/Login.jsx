@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import authService from '../../api/Auth/auth.js';
 import { useAuth } from './AuthContext.jsx';
 
@@ -11,12 +12,11 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({ username: '', password: '' });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   const primaryColor = 'bg-sky-700 hover:bg-sky-800';
   const primaryTextColor = 'text-sky-700 hover:text-sky-600';
 
-  // ✅ Chỉ redirect nếu chắc chắn đã đăng nhập
+  // ✅ Nếu đã đăng nhập => chuyển hướng
   useEffect(() => {
     const token = authService.getToken();
     if (isAuthenticated && token) {
@@ -27,23 +27,49 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
 
     try {
       const result = await authLogin(formData);
 
       if (result?.token && result?.user) {
         const mustChangePassword = Boolean(result.user.must_change_password);
-        if (mustChangePassword) {
-          navigate('/change-password');
-        } else {
-          navigate('/');
-        }
+
+        toast.success('Đăng nhập thành công 🎉', {
+          style: {
+            borderRadius: '10px',
+            position: 'top-left',
+            background: '#f0f9ff',
+            color: '#0369a1',
+            fontWeight: 600,
+          },
+          iconTheme: {
+            primary: '#0ea5e9',
+            secondary: '#fff',
+          },
+        });
+
+        setTimeout(() => {
+          navigate(mustChangePassword ? '/change-password' : '/');
+        }, 1000);
       } else {
-        setError(result?.message || 'Đăng nhập thất bại, vui lòng thử lại.');
+        toast.error(result?.message || 'Đăng nhập thất bại, vui lòng thử lại.', {
+          style: {
+            borderRadius: '10px',
+            background: '#fee2e2',
+            color: '#991b1b',
+            fontWeight: 600,
+          },
+        });
       }
     } catch (err) {
-      setError(err.message || 'Lỗi đăng nhập, vui lòng thử lại.');
+      toast.error(err.message || 'Lỗi đăng nhập, vui lòng thử lại.', {
+        style: {
+          borderRadius: '10px',
+          background: '#fee2e2',
+          color: '#991b1b',
+          fontWeight: 600,
+        },
+      });
     } finally {
       setLoading(false);
     }
@@ -71,12 +97,6 @@ const LoginPage = () => {
           <p className="text-lg font-semibold text-gray-900">Hệ thống sự kiện trường học</p>
           <p className="text-sm text-gray-500 mt-1">Đăng nhập để tiếp tục</p>
         </div>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-6">
