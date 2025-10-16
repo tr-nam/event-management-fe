@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchFeaturedEvents } from "@/api/events";
+import ImageWithFallback from "@/components/ui/ImageWithFallback";
 
 export default function FeaturedEventsCarousel() {
     const scrollerRef = useRef(null);
@@ -132,11 +133,6 @@ export default function FeaturedEventsCarousel() {
         return () => clearInterval(autoTimer.current);
     }, [events, cardWidth]);
 
-    const onImgError = (e) => {
-        const img = e.currentTarget;
-        img.onerror = null;
-        img.src = "/assets/no-image.svg";
-    };
 
     const extended = [...events, ...events, ...events]; // lặp 3 lần
 
@@ -226,10 +222,9 @@ export default function FeaturedEventsCarousel() {
                                 </div>
                                 <div className="relative z-[1] px-3 pb-6">
                                     <div className="rounded-2xl overflow-hidden aspect-[4/4] w-[92%] mx-auto shadow-sm bg-gray-100">
-                                        <img
+                                        <ImageWithFallback
                                             src={cover}
                                             alt={title}
-                                            onError={onImgError}
                                             className="w-full h-full object-cover"
                                         />
                                     </div>

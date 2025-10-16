@@ -28,19 +28,20 @@ export async function fetchEventDetail(eventId) {
 
 /**
  * Lấy tất cả sự kiện (đúng theo database) với phân trang + lọc cơ bản
- * Endpoint gợi ý: GET /events
- * Query params hỗ trợ (tuỳ backend):
+ * Endpoint: GET /events
+ * Query params hỗ trợ:
  *  - page, per_page: phân trang
  *  - keyword: tìm theo tiêu đề/mã sự kiện
  *  - event_type, event_organizer_id, faculty_id: lọc theo loại, đơn vị, khoa
  *  - start_from, start_to: lọc theo khoảng thời gian bắt đầu
- * Kết quả backend nên trả về dạng { data: [...], meta: { total, per_page, current_page } }
+ *  - order_by, order_dir: sắp xếp
+ * Kết quả backend trả về dạng { success: true, data: [...], meta: { total, per_page, current_page, last_page } }
  * Hàm này sẽ chuẩn hoá trả ra { items, pagination }
  */
 export async function fetchAllEvents(params = {}) {
     const {
         page = 1,
-        per_page = 12,
+        per_page = 6,
         keyword,
         event_type,
         event_organizer_id,
@@ -48,7 +49,7 @@ export async function fetchAllEvents(params = {}) {
         start_from,
         start_to,
         order_by = 'event_start_time',
-        order_dir = 'asc',
+        order_dir = 'desc',
     } = params;
 
     const res = await API.get('/events', {
@@ -66,35 +67,49 @@ export async function fetchAllEvents(params = {}) {
         },
     });
 
-    // Chuẩn hoá dữ liệu trả về
-    const raw = res.data?.data ?? res.data ?? [];
-    const meta = res.data?.meta ?? {};
+    // Xử lý response từ backend mới
+    if (res.data?.success) {
+        const items = res.data.data || [];
+        const meta = res.data.meta || {};
+        
+        const pagination = {
+            total: meta.total || 0,
+            per_page: meta.per_page || per_page,
+            current_page: meta.current_page || page,
+            last_page: meta.last_page || 1,
+        };
 
-    // Map tối thiểu theo schema bảng events
-    const items = (Array.isArray(raw) ? raw : []).map((e) => ({
-        event_id: e.event_id ?? e.id,
-        event_code: e.event_code,
-        event_title: e.event_title ?? e.title,
-        event_description: e.event_description ?? e.description,
-        event_start_time: e.event_start_time,
-        event_end_time: e.event_end_time,
-        event_location: e.event_location,
-        event_max_participants: e.event_max_participants,
-        event_type: e.event_type,
-        event_organizer_id: e.event_organizer_id,
-        faculty_id: e.faculty_id,
-        event_cover_image: e.event_cover_image ?? e.image,
-        organizer_name: e.organizer_name,
-    }));
+        return { items, pagination };
+    } else {
+        // Fallback nếu response không đúng format
+        const raw = res.data?.data ?? res.data ?? [];
+        const meta = res.data?.meta ?? {};
 
-    const pagination = {
-        total: meta.total ?? items.length,
-        per_page: meta.per_page ?? per_page,
-        current_page: meta.current_page ?? page,
-        last_page: meta.last_page,
-    };
+        const items = (Array.isArray(raw) ? raw : []).map((e) => ({
+            event_id: e.event_id ?? e.id,
+            event_code: e.event_code,
+            event_title: e.event_title ?? e.title,
+            event_description: e.event_description ?? e.description,
+            event_start_time: e.event_start_time,
+            event_end_time: e.event_end_time,
+            event_location: e.event_location,
+            event_max_participants: e.event_max_participants,
+            event_type: e.event_type,
+            event_organizer_id: e.event_organizer_id,
+            faculty_id: e.faculty_id,
+            event_cover_image: e.event_cover_image ?? e.image,
+            organizer_name: e.organizer_name,
+        }));
 
-    return { items, pagination };
+        const pagination = {
+            total: meta.total ?? items.length,
+            per_page: meta.per_page ?? per_page,
+            current_page: meta.current_page ?? page,
+            last_page: meta.last_page ?? 1,
+        };
+
+        return { items, pagination };
+    }
 }
 
 
