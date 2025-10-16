@@ -1,22 +1,26 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button"; // Giả sử bạn dùng Shadcn UI hoặc tương tự
+import BannerCarousel from "@/components/layouts/home/BannerCarousel";
+import FeaturedEventsCarousel from "@/components/layouts/home/FeaturedEventsCarousel";
+import AllEvents from "@/components/layouts/home/AllEvents";
 
 function Home() {
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100">
-            <div className="text-center">
-                <h1 className="text-5xl font-bold text-gray-800 mb-4">
-                    Chào mừng đến với ứng dụng Quản lý Sự kiện
-                </h1>
-                <p className="text-lg text-gray-600 mb-8">
-                    Đây là ứng dụng của bạn, nơi bạn có thể đăng nhập để khám phá các tính năng tuyệt vời. Hãy bắt đầu ngay!
-                </p>
-                <Link to="/login">
-                    <Button className="px-6 py-3 text-lg">
-                        Đăng nhập
-                    </Button>
-                </Link>
+        <div className="min-h-screen bg-neutral-50">
+            {/* Banner theo database */}
+            <div className="w-full px-4 md:px-6 py-4 md:py-6 max-w-7xl mx-auto">
+                <BannerCarousel />
             </div>
+
+            <div className="w-full px-4 md:px-6 py-4 md:py-6 max-w-7xl mx-auto">
+                <FeaturedEventsCarousel />
+            </div>
+
+            {/* Tất cả sự kiện */}
+            <div className="w-full px-4 md:px-6 py-4 md:py-6 max-w-7xl mx-auto">
+                <AllEvents />
+            </div>
+
         </div>
     );
 }

@@ -17,9 +17,14 @@ import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
-import BannerManager from "./pages/BannerManager.jsx";
-import AddBanner from "./pages/AddBanner.jsx";
+import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
+import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import NotificationManager from "./pages/NotificationManager.jsx";
+import DashboardVolunteers from "./pages/DashboardVolunteers";
+import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
+import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
+import EventDetail from "./pages/EventDetail";
+
 
 function App() {
   return (
@@ -38,7 +43,10 @@ function App() {
           <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
           <Route path="banner" element={<BannerManager />} /> {/* Trang quản lý banner*/}
           <Route path="addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
-           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="volunteers" element={<DashboardVolunteers />} />
+          <Route path="volunteers/checkin" element={<CheckIn />} />
+          <Route path="volunteers/checkout" element={<CheckOut />} />
         </Route>
 
         {/* Trang Users có Header + Footer */}
@@ -48,14 +56,13 @@ function App() {
           <Route path="contact" element={<ContactPage />} /> {/* Trang contact */}
           <Route path="support" element={<SupportView />} /> {/* Trang support */}
           <Route path="profile" element={<UserProfile />} /> {/* Trang profile */}
+          <Route path="/event/:id" element={<EventDetail />} /> {/* Trang chi tiet sự kiện */}
         </Route>
 
-          
 
         {/* Trang lỗi 404 */}
         <Route path="*" element={<NotFound />} />
       </Routes>
-       <Toaster position="top-center" reverseOrder={false} />
     </BrowserRouter>
     </AuthProvider>
   );

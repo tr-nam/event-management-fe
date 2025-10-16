@@ -12,6 +12,7 @@ const api = axios.create({
 // ===================== AUTH =====================
 
 // Đăng nhập
+// Hàm login
 async function login({ username, password }) {
   try {
     const res = await api.post("/login", { username, password });
