@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Toaster, toast } from "react-hot-toast"; // ✅ import thêm
 import api from "../../api/Auth/auth";
 
 const ForgotPassword = () => {
@@ -9,26 +10,39 @@ const ForgotPassword = () => {
   const navigate = useNavigate();
 
   const handleSendCode = async () => {
-    if (!email) return alert("Vui lòng nhập email!");
-    const res = await api.sendResetCode(email);
-    alert(res.message);
-    if (res.message.includes("Đã gửi")) setIsSent(true);
+    if (!email) return toast.error("Vui lòng nhập email!");
+    try {
+      const res = await api.sendResetCode(email);
+      toast.success(res.message);
+      if (res.message.includes("Đã gửi")) setIsSent(true);
+    } catch (error) {
+      toast.error("Không thể gửi mã, vui lòng thử lại!");
+    }
   };
 
   const handleVerify = async (e) => {
     e.preventDefault();
-    if (!code) return alert("Vui lòng nhập mã xác nhận!");
-    const res = await api.verifyResetCode({ email, code });
-    if (res.message.includes("hợp lệ")) {
-      alert("Mã xác nhận hợp lệ!");
-      navigate("/confirm-password", { state: { email, code } });
-    } else {
-      alert(res.message);
+    if (!code) return toast.error("Vui lòng nhập mã xác nhận!");
+    try {
+      const res = await api.verifyResetCode({ email, code });
+      if (res.message.includes("hợp lệ")) {
+        toast.success("Mã xác nhận hợp lệ!");
+        setTimeout(() => {
+          navigate("/confirm-password", { state: { email, code } });
+        }, 1000);
+      } else {
+        toast.error(res.message);
+      }
+    } catch (error) {
+      toast.error("Đã xảy ra lỗi khi xác nhận!");
     }
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
+      {/* ✅ Toast container */}
+     
+
       <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">Quên mật khẩu</h2>
         <form onSubmit={handleVerify} className="space-y-6">
@@ -67,14 +81,14 @@ const ForgotPassword = () => {
               <button
                 type="button"
                 onClick={handleSendCode}
-                className="px-4 py-2 bg-blue-500 text-white rounded-md"
+                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
               >
                 Gửi mã
               </button>
             ) : (
               <button
                 type="submit"
-                className="px-4 py-2 bg-green-500 text-white rounded-md"
+                className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600"
               >
                 Xác nhận
               </button>

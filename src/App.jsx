@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer, toast } from 'react-toastify';
+import { Toaster } from "react-hot-toast";
+
 import { AuthProvider } from "./pages/Auth/AuthContext.jsx";
 import Login from "./pages/Auth/Login";
 import ConfirmPassword from "./pages/Auth/ConfirmPassword";
@@ -62,6 +64,7 @@ function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
       <ToastContainer position="top-right" autoClose={3000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="light" />
+       <Toaster position="top-center" reverseOrder={false} />
     </BrowserRouter>
     </AuthProvider>
   );
