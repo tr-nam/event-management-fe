@@ -58,11 +58,20 @@ const QRScanner = ({ onScan, onError }) => {
 
     const stopScanner = () => {
         if (codeReaderRef.current) {
-            try {
-                codeReaderRef.current.stop();
-            } catch (e) {
-                console.warn("Không thể stop camera:", e.message);
+            // Lấy stream đang hoạt động từ instance của codeReader
+            const stream = codeReaderRef.current.stream;
+
+            // Kiểm tra xem stream có tồn tại không
+            if (stream) {
+                // Lặp qua tất cả các track (video, audio) và dừng chúng lại
+                stream.getTracks().forEach(track => track.stop());
             }
+
+            // Dọn dẹp thẻ video để chắc chắn nó không còn hiển thị khung hình cuối cùng
+            if (videoRef.current) {
+                videoRef.current.srcObject = null;
+            }
+
             setIsScanning(false);
         }
     };
