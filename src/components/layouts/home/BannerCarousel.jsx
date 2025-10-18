@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchMediaBanners } from "@/api/mediaBanners";
+// import { fetchMediaBanners } from "@/api/Banner/banner.js";
 
 // Hiển thị carousel banner từ bảng media_banners với ảnh và link chi tiết
 export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tansinhvien_tdc_v1.png", fallbackImages = ["/images/banner_tansinhvien_tdc_v1.png", "/images/FPTTele.jpg"], imageFit = "contain" }) {
