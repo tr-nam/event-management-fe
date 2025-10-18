@@ -11,7 +11,12 @@ import ChangePassword from "./pages/Auth/ChangePassword";
 import AboutView from "./pages/Info/About";
 import ContactPage from "./pages/Info/ContactUs";
 import SupportView from "./pages/Info/FAQ";
-import UserProfile from "./pages/Info/UserProfile";
+import Profile from "./pages/Info/Profile.jsx";
+import EventsAttendedTab from "./pages/Info/tabs/EventsAttendedTab";
+import RegisteredEventsTab from "./pages/Info/tabs/RegisteredEventsTab";
+import RewardsTab from "./pages/Info/tabs/RewardsTab";
+import AccountTab from "./pages/Info/tabs/AccountTab";
+
 
 import NotFound from "./pages/NotFound";
 import Home from "./pages/Home";
@@ -55,9 +60,15 @@ function App() {
           <Route path="about" element={<AboutView />} /> {/* Trang about */}
           <Route path="contact" element={<ContactPage />} /> {/* Trang contact */}
           <Route path="support" element={<SupportView />} /> {/* Trang support */}
-          <Route path="profile" element={<UserProfile />} /> {/* Trang profile */}
           <Route path="/event/:id" element={<EventDetail />} /> {/* Trang chi tiet sự kiện */}
         </Route>
+{/* trang profile */}
+        <Route path="/profile" element={<Profile />}>
+          <Route path="events-attended" element={<EventsAttendedTab />} />
+          <Route path="registered-events" element={<RegisteredEventsTab />} />
+          <Route path="rewards" element={<RewardsTab />} />
+          <Route path="account" element={<AccountTab />} />
+          </Route>
 
 
         {/* Trang lỗi 404 */}
