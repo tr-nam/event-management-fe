@@ -2,152 +2,92 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAllEvents } from "@/api/events";
 import { Button } from "@/components/ui/button";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import ImageWithFallback from "@/components/ui/ImageWithFallback";
 
 export default function AllEvents() {
-    // ---- MOCK (XÓA KHI KẾT NỐI BACKEND THẬT) ----
-    const MOCK_EVENTS = [
-        {
-            event_id: 1,
-            event_code: "LEAD2025",
-            event_title: "Diễn đàn chuyển hóa Lãnh Đạo & Tổ Chức 2025",
-            event_description: "Ra quyết định trong thời kỳ bất định",
-            event_start_time: "2025-10-10 08:30:00",
-            event_end_time: "2025-10-10 12:00:00",
-            event_location: "THISKYHALL SALA",
-            event_max_participants: 500,
-            event_type: 1,
-            event_organizer_id: 1,
-            faculty_id: 1,
-            event_cover_image: "/images/banner_tansinhvien_tdc_v1.png",
-            organizer_name: "NEWING COMPANY LIMITED"
-        },
-        {
-            event_id: 2,
-            event_code: "VAAFEST2025",
-            event_title: "Lễ hội Văn hóa VAAFEST 2025",
-            event_description: "Sự kiện văn hóa hàng không lớn nhất năm",
-            event_start_time: "2025-10-12 17:00:00",
-            event_end_time: "2025-10-12 22:00:00",
-            event_location: "Cơ sở 2 – Học viện Hàng không Việt Nam",
-            event_max_participants: 1000,
-            event_type: 2,
-            event_organizer_id: 2,
-            faculty_id: 2,
-            event_cover_image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=1200&auto=format&fit=crop",
-            organizer_name: "Đoàn Thanh Niên - Hội Sinh Viên VAA"
-        },
-        {
-            event_id: 3,
-            event_code: "CLIMATE2025",
-            event_title: "Climate Tech Showcase 2025",
-            event_description: "Triển lãm công nghệ xanh và bền vững",
-            event_start_time: "2025-10-17 09:00:00",
-            event_end_time: "2025-10-17 20:00:00",
-            event_location: "The RMIT University - 702 Nguyen Van Linh",
-            event_max_participants: 300,
-            event_type: 3,
-            event_organizer_id: 3,
-            faculty_id: 3,
-            event_cover_image: "https://images.unsplash.com/photo-1515162305283-9d5e5fcd0a3a?q=80&w=1200&auto=format&fit=crop",
-            organizer_name: "New Energy Nexus Việt Nam"
-        },
-        {
-            event_id: 4,
-            event_code: "TECH2025",
-            event_title: "Tech Meetup: Vanguard Summit 2025",
-            event_description: "Hội nghị công nghệ tiên phong",
-            event_start_time: "2025-10-20 14:00:00",
-            event_end_time: "2025-10-20 18:00:00",
-            event_location: "FPT University - Hà Nội",
-            event_max_participants: 200,
-            event_type: 1,
-            event_organizer_id: 4,
-            faculty_id: 4,
-            event_cover_image: "https://images.unsplash.com/photo-1475724017904-b712052c192a?q=80&w=1200&auto=format&fit=crop",
-            organizer_name: "FPT Technology"
-        },
-        {
-            event_id: 5,
-            event_code: "DESIGN2025",
-            event_title: "Workshop: UI/UX Design Bootcamp",
-            event_description: "Khóa học thiết kế giao diện chuyên sâu",
-            event_start_time: "2025-10-25 09:00:00",
-            event_end_time: "2025-10-25 17:00:00",
-            event_location: "Design Hub - TP.HCM",
-            event_max_participants: 50,
-            event_type: 2,
-            event_organizer_id: 5,
-            faculty_id: 5,
-            event_cover_image: "https://images.unsplash.com/photo-1551650975-87deedd944c3?q=80&w=1200&auto=format&fit=crop",
-            organizer_name: "Design Academy"
-        },
-        {
-            event_id: 6,
-            event_code: "MUSIC2025",
-            event_title: "Concert: A NIGHT OF FAVORITE FILM MUSIC",
-            event_description: "Đêm nhạc phim yêu thích",
-            event_start_time: "2025-10-30 19:30:00",
-            event_end_time: "2025-10-30 22:00:00",
-            event_location: "Nhà hát Thành phố Hồ Chí Minh",
-            event_max_participants: 800,
-            event_type: 3,
-            event_organizer_id: 6,
-            faculty_id: 6,
-            event_cover_image: "/images/FPTTele.jpg",
-            organizer_name: "Music Society"
-        }
-    ];
-
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [page, setPage] = useState(1);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [error, setError] = useState(null);
+    const [offset, setOffset] = useState(0);
     const [hasMore, setHasMore] = useState(true);
-    const PER_PAGE = 6;
+    const INITIAL_LOAD = 6; // Load 6 sự kiện đầu tiên
+    const LOAD_MORE_COUNT = 3; // Load 3 sự kiện mỗi lần "Xem thêm"
 
-    // Gọi API lấy tất cả sự kiện (đúng database) – fallback mock nếu lỗi
+    // Gọi API lấy tất cả sự kiện
     useEffect(() => {
-        (async () => {
-            try {
-                setLoading(true);
-                const { items: fetched, pagination } = await fetchAllEvents({ page: 1, per_page: PER_PAGE, order_by: 'event_start_time', order_dir: 'asc' });
-                if (Array.isArray(fetched) && fetched.length > 0) {
-                    setItems(fetched);
-                    setHasMore(pagination?.current_page < pagination?.last_page || fetched.length === PER_PAGE);
-                    setPage(1);
-                    return;
-                }
-            } catch {}
-            setItems(MOCK_EVENTS.slice(0, PER_PAGE));
-            setHasMore(MOCK_EVENTS.length > PER_PAGE);
-        })().finally(() => setLoading(false));
+        loadEvents();
     }, []);
 
+    const loadEvents = async () => {
+            try {
+                setLoading(true);
+            setError(null);
+            const { items: fetched, pagination } = await fetchAllEvents({ 
+                page: 1, 
+                per_page: INITIAL_LOAD, 
+                order_by: 'event_start_time', 
+                order_dir: 'desc' 
+            });
+            
+            console.log('Initial load - Fetched items:', fetched.length, 'Pagination:', pagination);
+            
+            if (Array.isArray(fetched)) {
+                    setItems(fetched);
+                setHasMore(fetched.length === INITIAL_LOAD);
+                setOffset(INITIAL_LOAD);
+                console.log('Has more pages:', fetched.length === INITIAL_LOAD);
+            } else {
+                setItems([]);
+                setHasMore(false);
+            }
+        } catch (err) {
+            console.error('Lỗi khi tải sự kiện:', err);
+            setError('Không thể tải dữ liệu. Vui lòng thử lại.');
+            setItems([]);
+            setHasMore(false);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const loadMore = async () => {
-        const nextPage = page + 1;
+        if (loadingMore) return;
+        
+        const nextPage = Math.floor(offset / LOAD_MORE_COUNT) + 1;
+        console.log('Loading more events, current offset:', offset, 'next page:', nextPage);
+        
         try {
-            const { items: fetched, pagination } = await fetchAllEvents({ page: nextPage, per_page: PER_PAGE, order_by: 'event_start_time', order_dir: 'asc' });
+            setLoadingMore(true);
+            setError(null);
+            const { items: fetched, pagination } = await fetchAllEvents({ 
+                page: nextPage, 
+                per_page: LOAD_MORE_COUNT, 
+                order_by: 'event_start_time', 
+                order_dir: 'desc' 
+            });
+            
+            console.log('Fetched items:', fetched.length, 'Pagination:', pagination);
+            
             if (Array.isArray(fetched) && fetched.length > 0) {
                 setItems((prev) => {
                     const prevIds = new Set(prev.map((e) => e.event_id));
-                    const merged = [...prev, ...fetched.filter((e) => !prevIds.has(e.event_id))];
-                    return merged;
+                    const newItems = fetched.filter((e) => !prevIds.has(e.event_id));
+                    console.log('Adding new items:', newItems.length);
+                    return [...prev, ...newItems];
                 });
-                setPage(nextPage);
-                setHasMore(pagination?.current_page < pagination?.last_page || fetched.length === PER_PAGE);
-                return;
-            }
-            setHasMore(false);
-        } catch {
-            // Fallback mock: nếu có thêm trong MOCK thì lấy tiếp theo
-            const start = nextPage * PER_PAGE - PER_PAGE;
-            const more = MOCK_EVENTS.slice(start, start + PER_PAGE);
-            if (more.length > 0) {
-                setItems((prev) => [...prev, ...more]);
-                setPage(nextPage);
-                setHasMore(MOCK_EVENTS.length > start + PER_PAGE);
+                setOffset(prev => prev + fetched.length);
+                setHasMore(fetched.length === LOAD_MORE_COUNT);
             } else {
+                console.log('No more items, setting hasMore to false');
                 setHasMore(false);
             }
+        } catch (err) {
+            console.error('Lỗi khi tải thêm sự kiện:', err);
+            setError('Không thể tải thêm dữ liệu. Vui lòng thử lại.');
+        } finally {
+            setLoadingMore(false);
         }
     };
 
@@ -159,18 +99,72 @@ export default function AllEvents() {
             hour12: false 
         });
         const dateStr = date.toLocaleDateString('vi-VN', {
-            weekday: 'long',
             day: '2-digit',
-            month: '2-digit'
+            month: '2-digit',
+            year: 'numeric'
         });
         return { time: timeStr, date: dateStr };
     };
 
     const truncate = (text, max) => (typeof text === "string" && text.length > max ? text.slice(0, max).trimEnd() + "…" : text);
 
+    // Loading state
     if (loading && items.length === 0) {
         return (
-            <section className="w-full py-10 text-center text-gray-500">Đang tải sự kiện...</section>
+            <section className="w-full">
+                <div className="flex items-center justify-start mb-6">
+                    <h2 className="text-xl font-bold text-gray-800">Tất cả sự kiện</h2>
+                </div>
+                <div className="flex justify-center items-center py-12">
+                    <LoadingSpinner size="md" text="Đang tải sự kiện..." />
+                </div>
+            </section>
+        );
+    }
+
+    // Error state
+    if (error && items.length === 0) {
+        return (
+            <section className="w-full">
+                <div className="flex items-center justify-start mb-6">
+                    <h2 className="text-xl font-bold text-gray-800">Tất cả sự kiện</h2>
+                </div>
+                <div className="flex justify-center items-center py-12">
+                    <div className="flex flex-col items-center space-y-4 text-center">
+                        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+                            <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+                            </svg>
+                        </div>
+                        <p className="text-red-600 font-medium">{error}</p>
+                        <Button onClick={loadEvents} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white">
+                            Thử lại
+                        </Button>
+                    </div>
+                </div>
+            </section>
+        );
+    }
+
+    // Empty state
+    if (!loading && items.length === 0) {
+        return (
+            <section className="w-full">
+                <div className="flex items-center justify-start mb-6">
+                    <h2 className="text-xl font-bold text-gray-800">Tất cả sự kiện</h2>
+                </div>
+                <div className="flex justify-center items-center py-12">
+                    <div className="flex flex-col items-center space-y-4 text-center">
+                        <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <p className="text-gray-500 font-medium">Chưa có sự kiện nào sắp diễn ra</p>
+                        <p className="text-gray-400 text-sm">Hãy quay lại sau để xem các sự kiện mới</p>
+                    </div>
+                </div>
+            </section>
         );
     }
 
@@ -188,12 +182,12 @@ export default function AllEvents() {
                         <Link 
                             key={event.event_id} 
                             to={`/event/${event.event_id}`}
-                            className="group"
+                            className="group h-full"
                         >
-                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300 hover:-translate-y-1 h-full flex flex-col">
                                 {/* Ảnh bìa */}
-                                <div className="relative aspect-[16/10] overflow-hidden">
-                                    <img 
+                                <div className="relative aspect-[16/9] overflow-hidden">
+                                    <ImageWithFallback 
                                         src={event.event_cover_image} 
                                         alt={event.event_title}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -203,9 +197,9 @@ export default function AllEvents() {
                                 </div>
 
                                 {/* Nội dung */}
-                                <div className="p-4 space-y-3">
+                                <div className="p-3 space-y-2.5 flex-1 flex flex-col">
                                     {/* Tiêu đề */}
-                                    <h3 className="font-semibold text-gray-800 line-clamp-2 leading-tight">
+                                    <h3 className="font-semibold text-gray-800 line-clamp-2 leading-tight min-h-[40px]">
                                         {truncate(event.event_title, 60)}
                                     </h3>
 
@@ -218,16 +212,16 @@ export default function AllEvents() {
                                     </div>
 
                                     {/* Địa điểm */}
-                                    <div className="flex items-start gap-2 text-sm text-gray-600">
+                                    <div className="flex items-start gap-2 text-sm text-gray-600 min-h-[36px]">
                                         <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
-                                        <span className="line-clamp-2">{truncate(event.event_location, 50)}</span>
+                                        <span className="line-clamp-2 break-words">{event.event_location}</span>
                                     </div>
 
                                     {/* Tổ chức bởi */}
-                                    <div className="flex items-center gap-2 text-sm text-gray-500">
+                                    <div className="flex items-center gap-2 text-sm text-gray-500 min-h-[18px]">
                                         <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                                         </svg>
@@ -235,7 +229,7 @@ export default function AllEvents() {
                                     </div>
 
                                     {/* Số lượng tham gia */}
-                                    <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                                    <div className="mt-auto flex items-center justify-between pt-2 border-top border-gray-100">
                                         <div className="flex items-center gap-1 text-xs text-gray-500">
                                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 0 1 4 0zM7 10a2 2 0 11-4 0 2 2 0 0 1 4 0z" />
@@ -256,9 +250,38 @@ export default function AllEvents() {
             {/* Nút Xem thêm */}
             {hasMore && (
                 <div className="flex justify-center mt-8">
-                    <Button onClick={loadMore} className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white">
-                        Xem thêm
+                    <Button 
+                        onClick={loadMore} 
+                        disabled={loadingMore}
+                        className="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {loadingMore ? (
+                            <div className="flex items-center space-x-2">
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                <span>Đang tải...</span>
+                            </div>
+                        ) : (
+                            'Xem thêm sự kiện'
+                        )}
                     </Button>
+                </div>
+            )}
+
+            {/* Error message for load more */}
+            {error && items.length > 0 && (
+                <div className="flex justify-center mt-4">
+                    <div className="flex items-center space-x-2 text-red-600 text-sm">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+                        </svg>
+                        <span>{error}</span>
+                        <Button 
+                            onClick={loadMore} 
+                            className="px-3 py-1 text-xs bg-red-100 hover:bg-red-200 text-red-700"
+                        >
+                            Thử lại
+                        </Button>
+                    </div>
                 </div>
             )}
         </section>
