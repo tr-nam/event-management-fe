@@ -1,7 +1,7 @@
 // src/pages/Info/Profile.jsx
 import React, { useState, useEffect, useCallback } from "react";
 import { Outlet, useNavigate, NavLink } from "react-router-dom";
-import { User, Calendar, LogOut } from "lucide-react";
+import { User, RefreshCcw, LogOut } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../api/Auth/auth";
 
@@ -34,7 +34,9 @@ const Profile = () => {
     }
   }, []);
 
-  useEffect(() => { fetchProfile(); }, [fetchProfile]);
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
 
   const handleLogout = () => {
     localStorage.removeItem("authToken");
@@ -43,31 +45,41 @@ const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <div className="max-w-6xl mx-auto py-8 sm:py-12 px-4">
+    <div className="min-h-screen flex justify-center">
+      <div className="w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {loading ? (
-          <div className="text-center py-20 text-gray-600">Đang tải thông tin người dùng...</div>
+          <div className="text-center py-20 text-gray-600">
+            Đang tải thông tin người dùng...
+          </div>
         ) : (
           <>
             {/* Header */}
-            <div className="bg-white rounded-lg shadow-md overflow-hidden text-center p-6 sm:p-8">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full mx-auto mb-4 bg-gray-300 flex items-center justify-center text-gray-500 text-2xl">
-                {userData?.full_name?.charAt(0) || "U"}
+            <div className="text-center mb-8">
+              <div className="flex flex-col items-center">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 text-3xl font-semibold mb-4">
+                  {userData?.full_name?.charAt(0) || "U"}
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
+                  {userData?.full_name}
+                </h2>
+                <p className="text-sm sm:text-base text-gray-500">
+                  MSSV: {userData?.student_id || "—"}
+                </p>
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-gray-800">{userData?.full_name}</h2>
-              <p className="text-sm sm:text-base text-gray-500">MSSV: {userData?.student_id || "—"}</p>
             </div>
 
             {/* Tabs */}
-            <div className="bg-white rounded-lg mt-6 shadow-md overflow-hidden">
-              <div className="flex border-b border-gray-200 overflow-x-auto whitespace-nowrap">
+            <div className="relative mb-6">
+              <div className="flex overflow-x-auto scrollbar-hide space-x-4 sm:space-x-6 px-2 sm:px-0 snap-x snap-mandatory">
                 {tabs.map((tab) => (
                   <NavLink
                     key={tab.key}
                     to={tab.key}
                     className={({ isActive }) =>
-                      `flex-shrink-0 px-4 sm:px-6 py-3 font-semibold text-sm sm:text-base transition duration-150 ease-in-out ${
-                        isActive ? "border-b-4 border-blue-600 text-blue-600" : "text-gray-500 hover:text-gray-700"
+                      `flex-shrink-0 px-4 py-2 text-base font-medium snap-center transition-colors duration-150 ${
+                        isActive
+                          ? "text-blue-600 border-b-2 border-blue-600"
+                          : "text-gray-500 hover:text-blue-600"
                       }`
                     }
                   >
@@ -75,29 +87,31 @@ const Profile = () => {
                   </NavLink>
                 ))}
               </div>
+            </div>
 
-              {/* Outlet for nested routes */}
-              <div className="min-h-[320px] p-4 sm:p-6">
-                <Outlet context={{ userData }} />
-              </div>
+            {/* Nội dung trang con */}
+            <div className="min-h-[320px] p-2 sm:p-4">
+              <Outlet context={{ userData }} />
             </div>
 
             {/* Action Bar */}
-            <div className="mt-6 flex justify-between items-center gap-4">
-              <div className="text-sm text-gray-600 flex items-center gap-3">
-                <User size={16} /> <span>{userData?.email}</span>
+            <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+              <div className="text-sm text-gray-600 flex items-center gap-2">
+                <User size={18} className="text-gray-500" />
+                <span>{userData?.email}</span>
               </div>
-              <div className="flex items-center gap-3">
+
+              <div className="flex flex-wrap justify-center sm:justify-end gap-3">
                 <button
-                  onClick={() => navigate("/profile/registered-events")}
-                  className="py-2 px-3 rounded-md bg-sky-600 text-white hover:bg-sky-700 flex items-center gap-2"
+                  onClick={() => navigate("/change-password")}
+                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-sky-600 text-white hover:bg-sky-700 transition"
                 >
-                  <Calendar size={16} /> Lịch sử
+                  <RefreshCcw size={16} /> Đổi mật khẩu
                 </button>
 
                 <button
                   onClick={handleLogout}
-                  className="py-2 px-3 rounded-md bg-red-600 text-white hover:bg-red-700 flex items-center gap-2"
+                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 transition"
                 >
                   <LogOut size={16} /> Đăng xuất
                 </button>
