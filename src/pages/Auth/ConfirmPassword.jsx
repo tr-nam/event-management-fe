@@ -6,7 +6,10 @@ import { toast } from "react-hot-toast";
 
 const ConfirmPassword = () => {
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
   const { email, code } = location.state || {};
@@ -28,6 +31,12 @@ const ConfirmPassword = () => {
       toast.error(
         "Mật khẩu phải có ít nhất 6 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt!"
       );
+      return;
+    }
+
+    // ✅ Kiểm tra trùng xác nhận mật khẩu
+    if (newPassword !== confirmPassword) {
+      toast.error("Mật khẩu xác nhận không trùng khớp!");
       return;
     }
 
@@ -67,6 +76,7 @@ const ConfirmPassword = () => {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Mật khẩu mới */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Mật khẩu mới
@@ -90,7 +100,31 @@ const ConfirmPassword = () => {
             </div>
           </div>
 
-          {/* ✅ Hướng dẫn mật khẩu mạnh */}
+          {/* Xác nhận mật khẩu */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Xác nhận mật khẩu
+            </label>
+            <div className="relative">
+              <input
+                type={showConfirm ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-md pr-10 focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                placeholder="Nhập lại mật khẩu mới"
+                required
+              />
+              <button
+                type="button"
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500"
+                onClick={() => setShowConfirm(!showConfirm)}
+              >
+                {showConfirm ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Hướng dẫn mật khẩu mạnh */}
           <div className="text-sm text-gray-500 bg-sky-50 border border-sky-100 p-3 rounded-md">
             Mật khẩu phải có:
             <ul className="list-disc ml-5 mt-1 space-y-1 text-gray-600">
