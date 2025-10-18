@@ -145,7 +145,7 @@ const AddBanner = () => {
 
       // 2️⃣ Upload ảnh trước (Route này đã là Public và giờ có thể mang Bearer Token)
       const formDataImg = new FormData();
-      formDataImg.append("image", image);
+      formDataImg.append("media_image", image);
 
       const uploadRes = await API.post("/api/banners/upload-image", formDataImg, {
         headers: {
