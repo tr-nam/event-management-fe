@@ -29,7 +29,7 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 // --- Dashboard pages ---
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
-import NotificationManager from "./pages/NotificationManager.jsx";
+import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
