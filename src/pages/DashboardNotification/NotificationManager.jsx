@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Trash2, Pencil, Search, Plus } from "lucide-
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
 import notificationApi from "@/api/Notifications/notifications";
+import { Link } from "react-router-dom";
 
 const NotificationManager = ({ onEdit }) => {
   const [notifications, setNotifications] = useState([]);
@@ -17,7 +18,7 @@ const NotificationManager = ({ onEdit }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
 
-  const typeOptions = ["Tất cả", "system", "event", "maintenance"];
+  const typeOptions = ["Tất cả", "Hệ Thống", "Sự Kiện", "Bảo trì"];
   const statusOptions = ["Tất cả", "Đã duyệt", "Chờ duyệt", "Đã từ chối"];
 
   // Fetch notifications
@@ -124,9 +125,12 @@ const NotificationManager = ({ onEdit }) => {
           <h1 className="text-2xl font-bold text-gray-900">Quản lý thông báo</h1>
           <p className="text-sm text-gray-500">Danh sách thông báo hệ thống</p>
         </div>
-        <Button variant="default" size="default" onClick={() => onEdit(null)}>
-          <Plus size={16} /> Thêm thông báo
-        </Button>
+        <Link to="/dashboard/notification/addnotification">
+  <Button variant="default" size="default">
+    <Plus size={16} /> Thêm thông báo
+  </Button>
+</Link>
+
       </div>
 
       {/* Filters */}

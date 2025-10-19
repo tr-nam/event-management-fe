@@ -30,6 +30,7 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
+import AddNotification from "./pages/DashboardNotification/AddNotification.jsx"
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
@@ -69,6 +70,7 @@ function App() {
           <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
           <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="notification/addnotification" element={<AddNotification />} /> {/* Trang thêm thông báo*/}
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
           <Route path="volunteers/checkout" element={<CheckOut />} />
