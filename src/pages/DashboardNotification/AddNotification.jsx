@@ -8,6 +8,20 @@ import { Textarea } from "@/components/ui/textarea";
 import notificationApi from "@/api/Notifications/notifications";
 import DOMPurify from "dompurify"; // ✅ Đã có
 
+// MAP GIÁ TRỊ HIỂN THỊ THÀNH MÃ BACKEND CHUẨN
+const mapDisplayTypeToApi = (displayType) => {
+    switch (displayType) {
+        case 'Hệ thống':
+            return 'general'; // Mã chuẩn cho Hệ thống
+        case 'Sự kiện':
+            return 'event'; // Mã chuẩn cho Sự kiện
+        case 'Bảo trì':
+            return 'maintenance'; // Mã chuẩn cho Bảo trì
+        default:
+            return 'general';
+    }
+};
+
 const AddNotification = () => {
   const navigate = useNavigate();
 
@@ -15,18 +29,13 @@ const AddNotification = () => {
     notifications_title: "",
     notifications_content: "",
     notifications_type: "Hệ thống",
-    status: 0,
+    status: "0",
     sequence: 0,
     version: 1,
   });
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-
-  // Mapping để gửi loại thông báo chính xác cho API
-  const mapDisplayTypeToApi = (displayType) => {
-    return displayType === 'Hệ thống' ? 'general' : displayType;
-  };
 
   // ------------------- HANDLE CHANGE -------------------
   const handleChange = (e) => {
@@ -67,9 +76,9 @@ const AddNotification = () => {
       newErrors.notifications_type = "Loại thông báo không hợp lệ.";
     }
 
-    // Trạng thái (Dùng giá trị chuỗi cho select, chuyển sang số cho validation)
-    const validStatuses = ["1", "0", "-1"];
-    if (!validStatuses.includes(String(formData.status))) {
+    // Trạng thái
+    const validStatuses = ["1", "0", "3"]; 
+    if (!validStatuses.includes(formData.status)) {
       newErrors.status = "Trạng thái không hợp lệ.";
     }
 
@@ -80,6 +89,7 @@ const AddNotification = () => {
   // ------------------- HANDLE SUBMIT -------------------
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrors({}); // Reset lỗi trước khi gửi
 
     if (!validateForm()) {
       toast.error("Vui lòng kiểm tra lại thông tin!");
@@ -87,28 +97,72 @@ const AddNotification = () => {
     }
 
     setLoading(true);
+    
+    // BƯỚC AN TOÀN: Làm sạch nội dung trước khi gửi lên API
+    const sanitizedContent = DOMPurify.sanitize(formData.notifications_content);
     
-    // ⭐️ BƯỚC AN TOÀN: Làm sạch nội dung trước khi gửi lên API
-    const sanitizedContent = DOMPurify.sanitize(formData.notifications_content);
-    
-    // Chuẩn bị dữ liệu gửi đi (Mapping giá trị UI sang API)
-    const dataToSend = {
-        ...formData,
-        // Dùng nội dung đã làm sạch
-        notifications_content: sanitizedContent, 
-        // Mapping loại thông báo
-        notifications_type: mapDisplayTypeToApi(formData.notifications_type),
-        // Đảm bảo status là số (vì trong form nó là chuỗi)
-        status: Number(formData.status), 
-    }
+    // Chuẩn bị dữ liệu gửi đi (Mapping giá trị UI sang API)
+    const dataToSend = {
+        ...formData,
+        notifications_content: sanitizedContent, 
+        notifications_type: mapDisplayTypeToApi(formData.notifications_type),
+        status: Number(formData.status), 
+    }
 
     try {
-      await notificationApi.createNotification(dataToSend);
-      toast.success("Thêm thông báo thành công!");
-      navigate("/dashboard/notification");
+      const res = await notificationApi.createNotification(dataToSend);
+      
+      // KIỂM TRA CHẮN CHẮN ĐÃ THÀNH CÔNG TRƯỚC KHI BÁO THÀNH CÔNG
+      if (res?.success === true) {
+        toast.success("Thêm thông báo thành công!");
+        navigate("/dashboard/notification");
+      } else {
+          // Xử lý lỗi nếu API trả về { success: false, message: '...' }
+          toast.error(res?.message || "Không thể thêm thông báo!");
+      }
+      
     } catch (error) {
       console.error("Error creating notification:", error);
-      toast.error("Không thể thêm thông báo!");
+      
+      // Đọc lỗi validation từ Backend (422) và hiển thị chi tiết
+      if (error.response?.data?.errors) {
+        
+        const backendErrors = error.response.data.errors;
+        let firstSpecificError = null; // Khởi tạo để tìm lỗi cụ thể
+
+        // Cập nhật state errors để hiển thị bên dưới input và tìm lỗi cụ thể
+        const newErrors = {};
+        for (const field in backendErrors) {
+            // Lấy thông báo lỗi đầu tiên của trường
+            const errorMessage = backendErrors[field][0];
+            
+            // Dịch lỗi tiêu đề trùng lặp sang tiếng Việt
+            if (field === 'notifications_title' && errorMessage.includes("has already been taken")) {
+                newErrors.notifications_title = "Tiêu đề này đã tồn tại trong hệ thống.";
+                firstSpecificError = newErrors.notifications_title;
+            } else {
+                newErrors[field] = errorMessage;
+                // Chỉ lấy lỗi đầu tiên được tìm thấy để hiển thị lên Toast
+                if (!firstSpecificError) {
+                    firstSpecificError = errorMessage;
+                }
+            }
+        }
+
+        setErrors(newErrors);
+
+        // ⭐️ SỬA TOAST: Luôn ưu tiên hiển thị lỗi cụ thể đã được dịch/lỗi chi tiết
+        if (firstSpecificError) {
+             toast.error(`Lỗi: ${firstSpecificError}`);
+        } else {
+             // Nếu không tìm thấy lỗi chi tiết, dùng thông báo lỗi chung từ Backend
+            toast.error(error.response.data.message || "Lỗi dữ liệu đầu vào không xác định!");
+        }
+        
+      } else {
+        toast.error("Không thể thêm thông báo! Vui lòng kiểm tra kết nối.");
+      }
+      
     } finally {
       setLoading(false);
     }
@@ -119,10 +173,10 @@ const AddNotification = () => {
     <div className="max-w-2xl mx-auto p-6 bg-white rounded-2xl shadow">
       <h1 className="text-2xl font-bold text-gray-900 mb-2">
         Thêm thông báo mới
-      </h1>
+        </h1>
       <p className="text-gray-500 mb-6">
         Nhập thông tin cho thông báo hệ thống
-      </p>
+        </p>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Tiêu đề */}
@@ -136,8 +190,10 @@ const AddNotification = () => {
             required
             placeholder="Nhập tiêu đề thông báo"
           />
+          {/* Hiển thị lỗi từ validation Frontend hoặc Backend */}
           {errors.notifications_title && (
             <p className="text-red-500 text-sm mt-1">
+              {/* Lỗi đã được xử lý (dịch sang tiếng Việt nếu cần) trong handleSubmit */}
               {errors.notifications_title}
             </p>
           )}
