@@ -8,27 +8,36 @@ import { Textarea } from "@/components/ui/textarea";
 import notificationApi from "@/api/Notifications/notifications";
 import DOMPurify from "dompurify";
 
-// Hàm ánh xạ giá trị API sang giá trị hiển thị trên UI
+// MAP CÁC MÃ BACKEND THÀNH GIÁ TRỊ HIỂN THỊ
 const mapApiTypeToDisplay = (apiType) => {
-    switch (apiType) {
-        case 'general':
-        case 'system': // Thêm 'system' vào ánh xạ
-            return 'Hệ thống';
-        case 'Sự kiện':
-        case 'update': 
-            return 'Sự kiện';
-        case 'Bảo trì':
-            return 'Bảo trì';
-        default:
-            return 'Hệ thống'; // Mặc định nếu không rõ
-    }
+    switch (apiType?.toLowerCase()) {
+        case 'general':
+        case 'system':
+            return 'Hệ thống';
+        case 'event':
+        case 'update': 
+        case 'sự kiện':
+            return 'Sự kiện';
+        case 'maintenance':
+        case 'bảo trì':
+            return 'Bảo trì';
+        default:
+            return 'Hệ thống';
+    }
 };
 
-// Hàm ánh xạ giá trị UI sang giá trị API khi gửi đi
+// MAP GIÁ TRỊ HIỂN THỊ THÀNH MÃ BACKEND CHUẨN
 const mapDisplayTypeToApi = (displayType) => {
-    // Chúng ta sẽ giả định 'Hệ thống' tương đương với 'general' hoặc 'system'
-    // Để đơn giản, ta dùng 'general' nếu loại API cũ của bạn là 'general' (đã thấy trong code cũ)
-    return displayType === 'Hệ thống' ? 'general' : displayType;
+    switch (displayType) {
+        case 'Hệ thống':
+            return 'general';
+        case 'Sự kiện':
+            return 'event';
+        case 'Bảo trì':
+            return 'maintenance';
+        default:
+            return 'general';
+    }
 };
 
 
@@ -56,13 +65,14 @@ const EditNotification = () => {
         const res = await notificationApi.getNotification(id);
         const data = res.data;
 
-        // ✅ SỬA: Ánh xạ giá trị API sang giá trị hiển thị ngay khi fetch
         const displayType = mapApiTypeToDisplay(data.notifications_type);
+        // ⭐️ BỔ SUNG: Làm sạch nội dung trước khi hiển thị trong form chỉnh sửa
+        const sanitizedContent = DOMPurify.sanitize(data.notifications_content || "");
 
         setFormData({
           notifications_title: data.notifications_title || "",
-          notifications_content: data.notifications_content || "",
-          notifications_type: displayType, // Lưu giá trị hiển thị vào state
+          notifications_content: sanitizedContent, // Lưu nội dung đã làm sạch
+          notifications_type: displayType, 
           status: String(data.status ?? 0), 
           sequence: data.sequence ?? 0,
           version: data.version ?? 1,
@@ -103,19 +113,18 @@ const EditNotification = () => {
     if (!formData.notifications_content.trim()) {
       newErrors.notifications_content = "Nội dung không được để trống.";
     } else {
+      // Sanitize để kiểm tra độ dài nội dung hợp lệ (sau khi loại bỏ mã độc)
       const cleanContent = DOMPurify.sanitize(formData.notifications_content);
       if (cleanContent.length < 10) {
         newErrors.notifications_content = "Nội dung phải có ít nhất 10 ký tự.";
       }
     }
 
-    // ✅ SỬA: Validation chỉ cần kiểm tra các giá trị HIỂN THỊ trên UI
     const validDisplayTypes = ["Hệ thống", "Sự kiện", "Bảo trì"];
     if (!validDisplayTypes.includes(formData.notifications_type)) {
       newErrors.notifications_type = "Loại thông báo không hợp lệ.";
     }
 
-    // Dùng mã trạng thái CHUỖI ("3") cho "Từ chối"
     const validStatuses = ["1", "0", "3"]; 
     if (!validStatuses.includes(formData.status)) { 
       newErrors.status = "Trạng thái không hợp lệ.";
@@ -136,13 +145,16 @@ const EditNotification = () => {
 
     setLoading(true);
 
-    // ✅ SỬA: Ánh xạ giá trị hiển thị thành giá trị API (VD: 'Hệ thống' -> 'general')
+    // BƯỚC AN TOÀN: Làm sạch nội dung lần cuối trước khi gửi lên API
+    const sanitizedContent = DOMPurify.sanitize(formData.notifications_content);
+
     const apiType = mapDisplayTypeToApi(formData.notifications_type);
     
     const dataToSend = {
       ...formData,
-      notifications_type: apiType, // Gửi giá trị API
-      status: Number(formData.status), // Gửi giá trị số
+      notifications_content: sanitizedContent, // Dùng nội dung đã làm sạch
+      notifications_type: apiType, 
+      status: Number(formData.status), 
     };
 
     try {
