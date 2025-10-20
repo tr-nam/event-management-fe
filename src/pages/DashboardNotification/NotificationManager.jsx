@@ -141,22 +141,68 @@ const NotificationManager = () => {
     );
   };
 
+ const handleImport = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("file", file); // ✅ append file vào FormData
+
+  try {
+    toast.loading("Đang nhập dữ liệu...");
+    const res = await notificationApi.importNotifications(formData);
+    toast.dismiss();
+    if (res?.success === false) {
+      toast.error(res.message || "Import thất bại");
+    } else {
+      toast.success("Import thành công!");
+      localStorage.setItem("notifications_updated", Date.now());
+      fetchNotifications();
+    }
+  } catch (err) {
+    toast.dismiss();
+    console.error(err);
+    toast.error("Không thể import file, vui lòng kiểm tra định dạng!");
+  } finally {
+    e.target.value = null; // reset input
+  }
+};
+
+
+
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-8 font-['Inter',sans-serif]">
       {/* Header + Add */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Quản lý thông báo
-          </h1>
-          <p className="text-sm text-gray-500">Danh sách thông báo hệ thống</p>
-        </div>
-        <Link to="/dashboard/notification/addnotification">
-          <Button>
-            <Plus size={16} /> Thêm thông báo
-          </Button>
-        </Link>
-      </div>
+     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+  <div>
+    <h1 className="text-2xl font-bold text-gray-900">Quản lý thông báo</h1>
+    <p className="text-sm text-gray-500">Danh sách thông báo hệ thống</p>
+  </div>
+
+  <div className="flex flex-wrap gap-2">
+    <Link to="/dashboard/notification/addnotification">
+      <Button>
+        <Plus size={16} /> Thêm thông báo
+      </Button>
+    </Link>
+
+    <Button
+      variant="outline"
+      onClick={() => document.getElementById("fileInput").click()}
+    >
+      📤 Import thông báo
+    </Button>
+    <input
+      id="fileInput"
+      type="file"
+      name="file"
+      accept=".xlsx,.xls,.csv"
+      onChange={handleImport}
+      className="hidden"
+    />
+  </div>
+</div>
+
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">

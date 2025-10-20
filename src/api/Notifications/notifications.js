@@ -53,7 +53,6 @@ async function createNotification(data) {
     return handleError(error);
   }
 }
-
 // ✅ Cập nhật thông báo
 async function updateNotification(id, data) {
   try {
@@ -73,6 +72,24 @@ async function deleteNotification(id) {
     return handleError(error);
   }
 }
+// -------------------- IMPORT THÔNG BÁO --------------------
+async function importNotifications(formData) {
+  try {
+    const res = await api.post("/notifications/import", formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return res.data;
+  } catch (error) {
+    // Xử lý lỗi chi tiết hơn
+    if (error.response?.data) {
+      return error.response.data;
+    }
+    return { success: false, message: error.message };
+  }
+}
+
 
 // -------------------- HANDLE ERROR --------------------
 function handleError(error) {
@@ -110,4 +127,5 @@ export default {
   createNotification,
   updateNotification,
   deleteNotification,
+  importNotifications,
 };
