@@ -16,6 +16,7 @@ import ChangePassword from "./pages/Auth/ChangePassword";
 import AboutView from "./pages/Info/About";
 import ContactPage from "./pages/Info/ContactUs";
 import SupportView from "./pages/Info/FAQ";
+import UserNotifications from "./pages/Info/UserNotifications.jsx";
 import Profile from "./pages/Info/Profile.jsx";
 import EventsAttendedTab from "./pages/Info/tabs/EventsAttendedTab";
 import RegisteredEventsTab from "./pages/Info/tabs/RegisteredEventsTab";
@@ -81,7 +82,10 @@ function App() {
               element={<AddNotification />}
             />{" "}
             {/* Trang thêm thông báo*/}
-            <Route path="/dashboard/notification/edit/:id"element={<EditNotification />} />
+            <Route
+              path="/dashboard/notification/edit/:id"
+              element={<EditNotification />}
+            />
             <Route path="volunteers" element={<DashboardVolunteers />} />
             <Route path="volunteers/checkin" element={<CheckIn />} />
             <Route path="volunteers/checkout" element={<CheckOut />} />
@@ -114,14 +118,7 @@ function App() {
           </Route>
 
           {/* ----------- PROFILE (PROTECTED) ----------- */}
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          >
+          <Route path="/profile" element={ <ProtectedRoute><Profile /></ProtectedRoute>}>
             {/* 👉 Redirect mặc định sang tab đầu tiên */}
             <Route index element={<Navigate to="events-attended" replace />} />
             <Route path="events-attended" element={<EventsAttendedTab />} />
@@ -130,9 +127,12 @@ function App() {
             <Route path="account" element={<AccountTab />} />
           </Route>
 
+
+                    <Route path="/notifications" element={<UserNotifications />} />
+
+
           {/* ----------- 404 PAGE ----------- */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+          <Route path="*" element={<NotFound />} /></Routes>
 
         {/* ----------- TOAST ----------- */}
         <ToastContainer

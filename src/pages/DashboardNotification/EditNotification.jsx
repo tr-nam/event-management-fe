@@ -8,6 +8,30 @@ import { Textarea } from "@/components/ui/textarea";
 import notificationApi from "@/api/Notifications/notifications";
 import DOMPurify from "dompurify";
 
+// Hàm ánh xạ giá trị API sang giá trị hiển thị trên UI
+const mapApiTypeToDisplay = (apiType) => {
+    switch (apiType) {
+        case 'general':
+        case 'system': // Thêm 'system' vào ánh xạ
+            return 'Hệ thống';
+        case 'Sự kiện':
+        case 'update': 
+            return 'Sự kiện';
+        case 'Bảo trì':
+            return 'Bảo trì';
+        default:
+            return 'Hệ thống'; // Mặc định nếu không rõ
+    }
+};
+
+// Hàm ánh xạ giá trị UI sang giá trị API khi gửi đi
+const mapDisplayTypeToApi = (displayType) => {
+    // Chúng ta sẽ giả định 'Hệ thống' tương đương với 'general' hoặc 'system'
+    // Để đơn giản, ta dùng 'general' nếu loại API cũ của bạn là 'general' (đã thấy trong code cũ)
+    return displayType === 'Hệ thống' ? 'general' : displayType;
+};
+
+
 const EditNotification = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -15,7 +39,7 @@ const EditNotification = () => {
   const [formData, setFormData] = useState({
     notifications_title: "",
     notifications_content: "",
-    notifications_type: "Hệ thống",
+    notifications_type: "Hệ thống", // Giá trị hiển thị
     status: "0", 
     sequence: 0,
     version: 1,
@@ -32,14 +56,13 @@ const EditNotification = () => {
         const res = await notificationApi.getNotification(id);
         const data = res.data;
 
-        // Kiểm tra nếu notifications_type là 'general', hiển thị mặc định là 'Hệ thống'
-        const displayType = data.notifications_type === 'general' ? "Hệ thống" : data.notifications_type;
+        // ✅ SỬA: Ánh xạ giá trị API sang giá trị hiển thị ngay khi fetch
+        const displayType = mapApiTypeToDisplay(data.notifications_type);
 
         setFormData({
           notifications_title: data.notifications_title || "",
           notifications_content: data.notifications_content || "",
-          notifications_type: displayType || "Hệ thống",
-          // ✅ ÉP KIỂU status thành CHUỖI ("1", "0", "3")
+          notifications_type: displayType, // Lưu giá trị hiển thị vào state
           status: String(data.status ?? 0), 
           sequence: data.sequence ?? 0,
           version: data.version ?? 1,
@@ -86,13 +109,13 @@ const EditNotification = () => {
       }
     }
 
-    // Nếu data.notifications_type là 'general' thì chấp nhận cả 'Hệ thống' vì đã được ánh xạ ở useEffect
-    const validTypes = ["Hệ thống", "Sự kiện", "Bảo trì", "general"];
-    if (!validTypes.includes(formData.notifications_type)) {
+    // ✅ SỬA: Validation chỉ cần kiểm tra các giá trị HIỂN THỊ trên UI
+    const validDisplayTypes = ["Hệ thống", "Sự kiện", "Bảo trì"];
+    if (!validDisplayTypes.includes(formData.notifications_type)) {
       newErrors.notifications_type = "Loại thông báo không hợp lệ.";
     }
 
-    // ✅ SỬA: Dùng mã trạng thái CHUỖI ("3") cho "Từ chối"
+    // Dùng mã trạng thái CHUỖI ("3") cho "Từ chối"
     const validStatuses = ["1", "0", "3"]; 
     if (!validStatuses.includes(formData.status)) { 
       newErrors.status = "Trạng thái không hợp lệ.";
@@ -113,14 +136,13 @@ const EditNotification = () => {
 
     setLoading(true);
 
-    // Chuẩn bị dữ liệu: Chuyển đổi status từ CHUỖI sang SỐ trước khi gửi lên API
-    // Và chuyển Loại thông báo về 'general' nếu người dùng không đổi
-    const apiType = formData.notifications_type === "Hệ thống" ? "general" : formData.notifications_type;
+    // ✅ SỬA: Ánh xạ giá trị hiển thị thành giá trị API (VD: 'Hệ thống' -> 'general')
+    const apiType = mapDisplayTypeToApi(formData.notifications_type);
     
     const dataToSend = {
       ...formData,
-      notifications_type: apiType,
-      status: Number(formData.status),
+      notifications_type: apiType, // Gửi giá trị API
+      status: Number(formData.status), // Gửi giá trị số
     };
 
     try {
@@ -128,7 +150,7 @@ const EditNotification = () => {
       toast.success("Cập nhật thông báo thành công!");
       navigate("/dashboard/notification");
     } catch (error) {
-      console. error("Error updating notification:", error);
+      console.error("Error updating notification:", error);
 
       if (error.response?.data?.errors) {
         setErrors(error.response.data.errors);
@@ -231,7 +253,7 @@ const EditNotification = () => {
           >
             <option value="1">Đã duyệt</option>
             <option value="0">Chờ duyệt</option>
-            <option value="3">Từ chối</option> {/* ✅ SỬA: Dùng status=3 */}
+            <option value="3">Từ chối</option>
           </select>
           {errors.status && (
             <p className="text-red-500 text-sm mt-1">{errors.status}</p>
