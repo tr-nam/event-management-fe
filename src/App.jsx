@@ -31,7 +31,6 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
-import NotificationManager from "./pages/NotificationManager.jsx";
 import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
 import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
 import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
