@@ -35,7 +35,7 @@ const NotificationManager = () => {
   const [sendType, setSendType] = useState("all"); // 'all' hoặc 'group'
   const [studentListInput, setStudentListInput] = useState("");
 
-  const typeOptions = ["Tất cả", "Hệ Thống", "Sự Kiện", "Bảo trì"];
+  const typeOptions = ["Tất cả", "Hệ thống", "Sự kiện", "Bảo trì"];
   const statusOptions = ["Tất cả", "Đã duyệt", "Chờ duyệt", "Đã từ chối"];
 
   // Fetch notifications
@@ -184,16 +184,30 @@ const NotificationManager = () => {
     }
   };
 
-  // ⭐️ Hàm mở Modal (Thay đổi)
   const handleSendSelected = () => {
-    if (selectedIds.length === 0) {
-      toast.error("Vui lòng chọn ít nhất một thông báo để gửi!");
-      return;
+    // 1. Lấy danh sách các thông báo đã được chọn
+    const selectedNotifications = notifications.filter(n => selectedIds.includes(n.notification_id));
+
+    // 2. Lọc ra các thông báo hợp lệ (status === 1)
+    const validIds = selectedNotifications.filter(n => n.status === 1).map(n => n.notification_id);
+
+    if (validIds.length === 0) {
+        toast.error("Vui lòng chọn ít nhất một thông báo đang ở trạng thái 'Đã duyệt' để gửi!");
+        return;
     }
+
+    const invalidCount = selectedIds.length - validIds.length;
+    if (invalidCount > 0) {
+        toast.error(`Đã bỏ qua ${invalidCount} thông báo không ở trạng thái 'Đã duyệt'.`);
+    }
+
+    // Cập nhật lại selectedIds chỉ với các ID hợp lệ để modal hiển thị số lượng đúng
+    setSelectedIds(validIds); 
+
     setSendType("all"); // Reset về mặc định
     setStudentListInput(""); // Reset input
     setIsSendModalOpen(true);
-  };
+};
 
   // ⭐️ Hàm Gửi Chính Thức (Mới)
   const handleConfirmSend = async () => {
@@ -230,7 +244,7 @@ const NotificationManager = () => {
       toast.success(`Đã gửi thành công ${successCount} thông báo!`);
       setSelectedIds([]);
       // Tùy chọn: gọi lại fetchNotifications nếu trạng thái thông báo thay đổi sau khi gửi
-      // fetchNotifications(); 
+      // fetchNotifications();
     } catch (err) {
       toast.dismiss();
       console.error(err);
@@ -299,7 +313,8 @@ const NotificationManager = () => {
             className="bg-indigo-600 hover:bg-indigo-700"
             onClick={handleSendSelected}
           >
-            <Send size={16} className="mr-2" /> Gửi đã chọn ({selectedIds.length})
+            <Send size={16} className="mr-2" /> Gửi đã chọn (
+            {selectedIds.length})
           </Button>
         </div>
       </div>
@@ -407,8 +422,12 @@ const NotificationManager = () => {
                     />
                   </td>
                   <td className="px-4 py-2">{item.notification_id}</td>
-                  <td className="px-4 py-2 truncate max-w-xs">{item.notifications_title}</td>
-                  <td className="px-4 py-2 truncate max-w-sm">{item.notifications_content}</td>
+                  <td className="px-4 py-2 truncate max-w-xs">
+                    {item.notifications_title}
+                  </td>
+                  <td className="px-4 py-2 truncate max-w-sm">
+                    {item.notifications_content}
+                  </td>
                   <td className="px-4 py-2">{item.notifications_type}</td>
                   <td className="px-4 py-2">
                     {item.status === 0
@@ -433,14 +452,18 @@ const NotificationManager = () => {
                     >
                       <Trash2 size={16} />
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      title="Thu hồi thông báo"
-                      onClick={() => handleRevoke(item.notification_id)}
-                    >
-                      <RotateCcw size={16} />
-                    </Button>
+
+                   
+                    {item.status === 1 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title="Thu hồi thông báo"
+                        onClick={() => handleRevoke(item.notification_id)}
+                      >
+                        <RotateCcw size={16} />
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))
@@ -490,13 +513,17 @@ const NotificationManager = () => {
         <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex justify-between items-start mb-4">
-                <h2 className="text-xl font-bold text-gray-900 flex items-center">
-                    <Send size={20} className="mr-2 text-indigo-600" />
-                    Gửi Thông báo ({selectedIds.length} mục)
-                </h2>
-                <Button variant="ghost" size="icon" onClick={() => setIsSendModalOpen(false)}>
-                    <X size={20} />
-                </Button>
+              <h2 className="text-xl font-bold text-gray-900 flex items-center">
+                <Send size={20} className="mr-2 text-indigo-600" />
+                Gửi Thông báo ({selectedIds.length} mục)
+              </h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsSendModalOpen(false)}
+              >
+                <X size={20} />
+              </Button>
             </div>
 
             <div className="space-y-4 mb-6">
@@ -548,7 +575,8 @@ const NotificationManager = () => {
                   className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 mt-1"
                 ></textarea>
                 <p className="text-xs text-gray-500 mt-1">
-                  Hệ thống sẽ kiểm tra và chỉ gửi cho các mã số sinh viên hợp lệ tồn tại trong hệ thống.
+                  Hệ thống sẽ kiểm tra và chỉ gửi cho các mã số sinh viên hợp lệ
+                  tồn tại trong hệ thống.
                 </p>
               </div>
             )}
