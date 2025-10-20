@@ -30,6 +30,8 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 // --- Dashboard pages ---
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
+import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
+import NotificationManager from "./pages/NotificationManager.jsx";
 import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
 import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
 import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
@@ -66,6 +68,18 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/change-password" element={<ChangePassword />} />
 
+        {/* Trang Dashboard (có Header + Sidebar) */}
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+          <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
+          <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
+          <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
+          <Route path="banners/editbanner/:id" element={<EditBanner />} /> {/* Trang chỉnh sửa banner*/}
+          <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="volunteers" element={<DashboardVolunteers />} />
+          <Route path="volunteers/checkin" element={<CheckIn />} />
+          <Route path="volunteers/checkout" element={<CheckOut />} />
+        </Route>
           {/* Trang Dashboard (có Header + Sidebar) */}
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
