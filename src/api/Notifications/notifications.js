@@ -10,14 +10,14 @@ const api = axios.create({
 
 // -------------------- INTERCEPTORS --------------------
 
-// Gắn token vào mọi request
+// Gắn token tự động
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("authToken");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// Xử lý lỗi toàn cục (ví dụ token hết hạn)
+// Kiểm tra token hết hạn
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -30,21 +30,29 @@ api.interceptors.response.use(
   }
 );
 
-// -------------------- CRUD --------------------
+// -------------------- CRUD THÔNG BÁO --------------------
 
-// ✅ Lấy tất cả thông báo
+// Lấy danh sách thông báo
 async function getAllNotifications() {
-  const res = await api.get("/notifications/all");
-  return res.data;
+  try {
+    const res = await api.get("/notifications/all");
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
-// ✅ Lấy chi tiết 1 thông báo
+// Lấy chi tiết thông báo
 async function getNotification(id) {
-  const res = await api.get(`/notifications/${id}`);
-  return res.data;
+  try {
+    const res = await api.get(`/notifications/${id}`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
-// ✅ Tạo thông báo mới
+// Tạo thông báo
 async function createNotification(data) {
   try {
     const res = await api.post("/notifications", data);
@@ -53,7 +61,8 @@ async function createNotification(data) {
     return handleError(error);
   }
 }
-// ✅ Cập nhật thông báo
+
+// Cập nhật thông báo
 async function updateNotification(id, data) {
   try {
     const res = await api.put(`/notifications/${id}`, data);
@@ -63,7 +72,7 @@ async function updateNotification(id, data) {
   }
 }
 
-// ✅ Xóa thông báo
+// Xóa thông báo
 async function deleteNotification(id) {
   try {
     const res = await api.delete(`/notifications/${id}`);
@@ -72,31 +81,123 @@ async function deleteNotification(id) {
     return handleError(error);
   }
 }
-// -------------------- IMPORT THÔNG BÁO --------------------
+
+// Import thông báo (Excel/CSV)
 async function importNotifications(formData) {
   try {
     const res = await api.post("/notifications/import", formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
+      headers: { "Content-Type": "multipart/form-data" },
     });
     return res.data;
   } catch (error) {
-    // Xử lý lỗi chi tiết hơn
-    if (error.response?.data) {
-      return error.response.data;
-    }
+    if (error.response?.data) return error.response.data;
     return { success: false, message: error.message };
   }
 }
 
+// Thu hồi thông báo (admin)
+async function revokeNotification(id) {
+  try {
+    const res = await api.post(`/notifications/${id}/revoke`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
 
-// -------------------- HANDLE ERROR --------------------
+// -------------------- USER NOTIFICATIONS --------------------
+
+// Lấy danh sách thông báo của user
+async function getUserNotifications(user_id) {
+  try {
+    const res = await api.get(`/user-notifications/user/${user_id}`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// Lấy thông báo chưa đọc
+async function getUnreadNotifications(user_id) {
+  try {
+    const res = await api.get(`/user-notifications/user/${user_id}/unread`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// Đánh dấu 1 thông báo đã đọc
+async function markAsRead(userNotificationId) {
+  try {
+    const res = await api.patch(`/user-notifications/${userNotificationId}/read`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// Đánh dấu tất cả là đã đọc
+async function markAllAsRead(user_id) {
+  try {
+    const res = await api.patch(`/user-notifications/user/${user_id}/read-all`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// Đếm số thông báo chưa đọc
+async function countUnread(user_id) {
+  try {
+    const res = await api.get(`/user-notifications/user/${user_id}/count-unread`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// -------------------- GỬI THÔNG BÁO --------------------
+
+// Gửi thông báo cho 1, nhiều user hoặc tất cả
+async function sendNotification(notification_id, user_ids = [], send_to_all = false) {
+  try {
+    const res = await api.post("/user-notifications/send", {
+      notification_id,
+      user_ids,
+      send_to_all,
+    });
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// Tạo thông báo và gửi ngay (cho nhóm hoặc tất cả)
+async function createAndSendNotification(data, user_ids = [], send_to_all = false) {
+  const createRes = await createNotification(data);
+  if (createRes.success) {
+    const notificationId = createRes.data.notifications_id;
+    return await sendNotification(notificationId, user_ids, send_to_all);
+  } else {
+    return createRes;
+  }
+}
+
+async function checkStudentIds(student_ids) {
+  try {
+    const res = await api.post("/user-notifications/check-students", { student_ids });
+    return res.data;
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+// -------------------- XỬ LÝ LỖI --------------------
 function handleError(error) {
   if (error.response) {
     const { status, data } = error.response;
 
-    // 422 — Validation lỗi (trả về dạng bạn mong muốn)
     if (status === 422) {
       return {
         success: false,
@@ -105,7 +206,6 @@ function handleError(error) {
       };
     }
 
-    // Lỗi khác từ server
     return {
       success: false,
       message: data?.message || "Đã xảy ra lỗi máy chủ",
@@ -113,7 +213,6 @@ function handleError(error) {
     };
   }
 
-  // Lỗi kết nối
   return {
     success: false,
     message: "Không thể kết nối đến máy chủ. Kiểm tra lại mạng.",
@@ -122,10 +221,24 @@ function handleError(error) {
 
 // -------------------- EXPORT --------------------
 export default {
+  // CRUD
   getAllNotifications,
   getNotification,
   createNotification,
   updateNotification,
   deleteNotification,
   importNotifications,
+  revokeNotification,
+
+  // User notifications
+  getUserNotifications,
+  getUnreadNotifications,
+  markAsRead,
+  markAllAsRead,
+  countUnread,
+  checkStudentIds,
+
+  // Gửi thông báo
+  sendNotification,
+  createAndSendNotification,
 };
