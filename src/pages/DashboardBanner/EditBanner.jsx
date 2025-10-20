@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import BannerApi from "../../api/Banner/banner.js";
 
+// Nút đơn giản
 const SimpleButton = ({ children, onClick, variant = "default", type = "button", className = "" }) => {
     let baseClasses = "inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none px-4 py-2";
     let variantClasses = "";
@@ -27,6 +28,7 @@ const SimpleButton = ({ children, onClick, variant = "default", type = "button",
     );
 };
 
+// Modal thông báo
 const MessageModal = ({ show, onClose, type, message }) => {
     if (!show) return null;
     const isSuccess = type === 'success';
@@ -56,6 +58,7 @@ const MessageModal = ({ show, onClose, type, message }) => {
     );
 };
 
+// Trang chỉnh sửa banner
 const EditBanner = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -64,25 +67,25 @@ const EditBanner = () => {
     const [link, setLink] = useState("");
     const [status, setStatus] = useState(false);
     const [currentImageUrl, setCurrentImageUrl] = useState(null);
-
     const [newImage, setNewImage] = useState(null);
     const [preview, setPreview] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
-
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState({ type: 'success', text: '' });
 
+    // Lấy dữ liệu banner theo ID
     useEffect(() => {
         setIsLoading(true);
         BannerApi.getById(id)
             .then(data => {
                 if (!data) throw new Error("Không lấy được banner từ server");
-                setTitle(data.media_title);          // ✅ đúng key
-                setLink(data.media_detail_link);     // ✅ đúng key
-                setStatus(data.media_is_active);     // ✅ đúng key
-                setCurrentImageUrl(data.media_image_url.startsWith("http")
-                    ? data.media_image_url
-                    : `http://localhost:8000${data.media_image_url}`
+                setTitle(data.media_title);
+                setLink(data.media_detail_link);
+                setStatus(Boolean(data.media_is_active));
+                setCurrentImageUrl(
+                    data.media_image_url?.startsWith("http")
+                        ? data.media_image_url
+                        : `http://localhost:8000${data.media_image_url}`
                 );
             })
             .catch(err => {
@@ -97,6 +100,7 @@ const EditBanner = () => {
         };
     }, [id]);
 
+    // Khi chọn ảnh mới
     const handleImageChange = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -116,6 +120,7 @@ const EditBanner = () => {
         }
     };
 
+    // Gửi form cập nhật
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -126,30 +131,28 @@ const EditBanner = () => {
         }
 
         try {
-            let imageUrl = currentImageUrl;
+            const formData = new FormData();
+            formData.append("media_title", title);
+            formData.append("media_detail_link", link);
+            formData.append("media_is_active", status ? 1 : 0);
 
             if (newImage) {
-                const uploadRes = await BannerApi.uploadImage(newImage);
-                if (!uploadRes || !uploadRes.url) {
-                    throw new Error("Upload ảnh thất bại");
-                }
-                imageUrl = uploadRes.url.startsWith("http") ? uploadRes.url : `http://localhost:8000${uploadRes.url}`;
+                formData.append("media_image", newImage);
             }
 
-            await BannerApi.update(id, {
-                media_title: title,
-                media_detail_link: link,
-                media_is_active: status,
-                media_image_url: imageUrl
-            });
+            await BannerApi.update(id, formData);
 
             setModalMessage({ type: 'success', text: "Cập nhật banner thành công!" });
             setShowModal(true);
+            setTimeout(() => {
+                navigate("/dashboard/banners");
+            }, 1000);
+            if (preview) {
+                setCurrentImageUrl(preview);
 
-            setCurrentImageUrl(imageUrl);
+            }
             setNewImage(null);
             setPreview(null);
-
         } catch (err) {
             console.error(err.response ? err.response.data : err.message);
             setModalMessage({ type: 'error', text: "Cập nhật banner thất bại!" });
@@ -168,21 +171,21 @@ const EditBanner = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8 font-['Inter', sans-serif]">
+        <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8 font-['Inter',sans-serif]">
             <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-8">
                 <div className="mb-8">
                     <h2 className="text-2xl font-bold text-gray-800 mb-1">
                         Chỉnh sửa banner (ID: {id})
                     </h2>
-                    <p className="text-sm text-gray-500">
-                        Chỉnh sửa thông tin banner hiện tại và cập nhật.
-                    </p>
+                    <p className="text-sm text-gray-500">Chỉnh sửa thông tin banner hiện tại và cập nhật.</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Tiêu đề */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Tiêu đề Banner <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Tiêu đề Banner <span className="text-red-500">*</span>
+                        </label>
                         <input
                             type="text"
                             value={title}
@@ -193,7 +196,9 @@ const EditBanner = () => {
 
                     {/* Link */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Đường dẫn liên kết <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Đường dẫn liên kết <span className="text-red-500">*</span>
+                        </label>
                         <input
                             type="url"
                             value={link}
@@ -217,7 +222,9 @@ const EditBanner = () => {
                                     <p className="text-xs text-gray-400 mt-2">{preview ? "Đã chọn ảnh mới" : "Bấm để đổi ảnh khác"}</p>
                                 </div>
                             ) : (
-                                <p className="text-sm text-gray-500 font-semibold">Nhấn để tải lên ảnh mới (PNG, JPG, JPEG • Tối đa 5MB)</p>
+                                <p className="text-sm text-gray-500 font-semibold">
+                                    Nhấn để tải lên ảnh mới (PNG, JPG, JPEG • Tối đa 5MB)
+                                </p>
                             )}
                             <input
                                 type="file"
@@ -230,9 +237,7 @@ const EditBanner = () => {
 
                     {/* Toggle hiển thị */}
                     <div className="flex items-center justify-between pt-4">
-                        <div className="flex flex-col">
-                            <label className="text-sm font-medium text-gray-700">Hiển thị Banner</label>
-                        </div>
+                        <label className="text-sm font-medium text-gray-700">Hiển thị Banner</label>
                         <label className="flex items-center cursor-pointer">
                             <input
                                 type="checkbox"

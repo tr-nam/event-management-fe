@@ -75,7 +75,27 @@ const BannerApi = {
     // =======================
     update: async (id, banner) => {
         try {
-            const res = await axios.put(`${API_BASE}/${id}`, banner, BannerApi.getConfig());
+            const token = localStorage.getItem("authToken");
+
+            // Nếu có ảnh (file), gửi dưới dạng FormData
+            let dataToSend;
+            let headers;
+
+            if (banner instanceof FormData) {
+                dataToSend = banner;
+                headers = {
+                    Authorization: token ? `Bearer ${token}` : "",
+                    "Content-Type": "multipart/form-data",
+                };
+            } else {
+                dataToSend = banner;
+                headers = {
+                    Authorization: token ? `Bearer ${token}` : "",
+                    "Content-Type": "application/json",
+                };
+            }
+
+            const res = await axios.post(`${API_BASE}/${id}?_method=PUT`, dataToSend, { headers });
             return res.data;
         } catch (err) {
             console.error(`❌ Lỗi update(${id}):`, err);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react"; // Thêm useEffect
 import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
 // ⚠️⚠️ BƯỚC QUAN TRỌNG NHẤT: THAY ĐỔI ĐỊA CHỈ NÀY ⚠️⚠️
 const BASE_API_URL = "http://localhost:8000";
@@ -94,6 +95,7 @@ const MessageModal = ({ show, onClose, type, message }) => {
 const AddBanner = () => {
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
+  const navigate = useNavigate();
   const [status, setStatus] = useState(true);
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -170,7 +172,9 @@ const AddBanner = () => {
 
       setModalMessage({ type: 'success', text: `Banner "${title}" đã được lưu thành công!` });
       setShowModal(true);
-
+      setTimeout(() => {
+        navigate("/dashboard/banners");
+      }, 1000);
       // Reset form
       setTitle(""); setLink(""); setStatus(true); setImage(null);
       if (preview) URL.revokeObjectURL(preview); setPreview(null);
