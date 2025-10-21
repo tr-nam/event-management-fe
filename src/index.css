@@ -9,6 +9,22 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+  
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Shake attention animation for CTA buttons */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    50% { transform: translateX(2px); }
+    75% { transform: translateX(-2px); }
+  }
+  .animate-shake { animation: shake 0.8s ease-in-out infinite; }
 }
 
 @custom-variant dark (&:is(.dark *));
