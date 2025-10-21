@@ -1,8 +1,11 @@
 import axios from "axios"
 import Cookies from 'js-cookie';
 
+const fallbackBaseURL = "http://localhost:8000/api";
+const baseURL = (import.meta.env && import.meta.env.VITE_API_URL) ? import.meta.env.VITE_API_URL : fallbackBaseURL;
+
 const API = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "",
+    baseURL,
     withCredentials: true,
     headers: {
         'Accept': 'application/json',
