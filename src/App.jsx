@@ -16,6 +16,7 @@ import ChangePassword from "./pages/Auth/ChangePassword";
 import AboutView from "./pages/Info/About";
 import ContactPage from "./pages/Info/ContactUs";
 import SupportView from "./pages/Info/FAQ";
+import UserNotifications from "./pages/Info/UserNotifications.jsx";
 import Profile from "./pages/Info/Profile.jsx";
 import EventsAttendedTab from "./pages/Info/tabs/EventsAttendedTab";
 import RegisteredEventsTab from "./pages/Info/tabs/RegisteredEventsTab";
@@ -32,7 +33,10 @@ import AddEvent from  "./pages/DashboardEvent/AddEvent.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
-import NotificationManager from "./pages/NotificationManager.jsx";
+import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
+import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
+import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
+
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
@@ -79,6 +83,30 @@ function App() {
           <Route path="volunteers/checkin" element={<CheckIn />} />
           <Route path="volunteers/checkout" element={<CheckOut />} />
         </Route>
+          {/* Trang Dashboard (có Header + Sidebar) */}
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+            <Route path="loginabc" element={<Login />} />{" "}
+            {/* Trang quản lý admin */}
+            <Route path="banners" element={<BannerManager />} />{" "}
+            {/* Trang quản lý banner*/}
+            <Route path="banners/addbanner" element={<AddBanner />} />{" "}
+            {/* Trang thêm banner*/}
+            <Route path="notification" element={<NotificationManager />} />{" "}
+            {/* Trang quản lý thong báo*/}
+            <Route
+              path="notification/addnotification"
+              element={<AddNotification />}
+            />{" "}
+            {/* Trang thêm thông báo*/}
+            <Route
+              path="/dashboard/notification/edit/:id"
+              element={<EditNotification />}
+            />
+            <Route path="volunteers" element={<DashboardVolunteers />} />
+            <Route path="volunteers/checkin" element={<CheckIn />} />
+            <Route path="volunteers/checkout" element={<CheckOut />} />
+          </Route>
           {/* ----------- DASHBOARD (PROTECTED) ----------- */}
           <Route
             path="/dashboard"
@@ -107,14 +135,7 @@ function App() {
           </Route>
 
           {/* ----------- PROFILE (PROTECTED) ----------- */}
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          >
+          <Route path="/profile" element={ <ProtectedRoute><Profile /></ProtectedRoute>}>
             {/* 👉 Redirect mặc định sang tab đầu tiên */}
             <Route index element={<Navigate to="events-attended" replace />} />
             <Route path="events-attended" element={<EventsAttendedTab />} />
@@ -123,9 +144,12 @@ function App() {
             <Route path="account" element={<AccountTab />} />
           </Route>
 
+
+                    <Route path="/notifications" element={<UserNotifications />} />
+
+
           {/* ----------- 404 PAGE ----------- */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+          <Route path="*" element={<NotFound />} /></Routes>
 
         {/* ----------- TOAST ----------- */}
         <ToastContainer

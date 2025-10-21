@@ -141,27 +141,17 @@ const LoginPage = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between mb-8">
-            <label className="flex items-center">
-              <input
-                id="remember-me"
-                name="remember-me"
-                type="checkbox"
-                className="h-4 w-4 text-sky-600 border-gray-300 rounded"
-                disabled={loading}
-              />
-              <span className="ml-2 text-sm text-gray-900 select-none">Ghi nhớ đăng nhập</span>
-            </label>
+          <div className="flex items-right justify-right mb-8">
+  <Link
+    to="/forgot-password"
+    className={`text-sm font-medium ${primaryTextColor} ${
+      loading ? 'pointer-events-none opacity-50' : ''
+    }`}
+  >
+    Quên mật khẩu?
+  </Link>
+</div>
 
-            <Link
-              to="/forgot-password"
-              className={`text-sm font-medium ${primaryTextColor} ${
-                loading ? 'pointer-events-none opacity-50' : ''
-              }`}
-            >
-              Quên mật khẩu?
-            </Link>
-          </div>
 
           <button
             type="submit"
