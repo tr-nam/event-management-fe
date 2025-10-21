@@ -1,9 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Button } from "../ui/button.jsx";
+import { Button } from "@/components/ui/button.jsx";
 
-// ✅ DỌN DẸP: Gộp các import bị lặp lại
-import { Bell, Search, QrCode, CalendarDays } from "lucide-react";
+// ✅ THÊM ICONS CHO DROPDOWN MENU
+import {
+  Bell,
+  Search,
+  QrCode,
+  CalendarDays,
+  User,
+  ClipboardList,
+  Award,
+  LogOut,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -19,7 +28,7 @@ import authApi from "@/api/Auth/auth";
 // Constants
 const NOTIFICATION_REFRESH_INTERVAL = 60000; // 60 giây
 
-// ✅ CẬP NHẬT: Bỏ icon "Quét QR" khỏi danh sách
+// Danh sách icon bên phải (đã bỏ Quét QR)
 const navItems = [
   { label: "Tìm kiếm", icon: <Search className="w-6 h-6" />, path: "/search" },
   { label: "Lịch sự kiện", icon: <CalendarDays className="w-6 h-6" />, path: "/lich" },
@@ -27,7 +36,6 @@ const navItems = [
 ];
 
 const Header = () => {
-  // ✅ TỐI ƯU: Gộp các state và useEffect bị lặp lại
   const { isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -36,16 +44,16 @@ const Header = () => {
     let intervalId;
 
     const fetchUnreadCount = async (id) => {
-        if (!id) return;
-        try {
-          const res = await userNotificationApi.countUnread(id);
-          if (res?.count !== undefined) {
-            setUnreadCount(res.count);
-          }
-        } catch (error) {
-          console.error("Không thể tải số lượng thông báo chưa đọc:", error);
+      if (!id) return;
+      try {
+        const res = await userNotificationApi.countUnread(id);
+        if (res?.count !== undefined) {
+          setUnreadCount(res.count);
         }
-      };
+      } catch (error) {
+        console.error("Không thể tải số lượng thông báo chưa đọc:", error);
+      }
+    };
 
     const initialize = async () => {
       if (!isLoggedIn) {
@@ -57,29 +65,29 @@ const Header = () => {
         if (profileRes.success && profileRes.data.user_id) {
           const id = profileRes.data.user_id;
           fetchUnreadCount(id); // Gọi lần đầu
-          // Lặp lại sau mỗi 60 giây
-          intervalId = setInterval(() => fetchUnreadCount(id), NOTIFICATION_REFRESH_INTERVAL);
+          intervalId = setInterval(
+            () => fetchUnreadCount(id),
+            NOTIFICATION_REFRESH_INTERVAL
+          );
         } else {
           setUnreadCount(0);
         }
       } catch (error) {
-          console.error("Lỗi khi lấy profile:", error);
-          setUnreadCount(0);
+        console.error("Lỗi khi lấy profile:", error);
+        setUnreadCount(0);
       }
     };
 
     initialize();
 
-    // Dọn dẹp interval khi component unmount hoặc khi logout
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
   }, [isLoggedIn]);
 
-  // ✅ SỬA LỖI: Gộp 2 hàm logout thành 1
   const handleLogout = () => {
     logout();
-    setUnreadCount(0); // Reset số thông báo khi logout
+    setUnreadCount(0);
     navigate("/");
   };
 
@@ -90,10 +98,12 @@ const Header = () => {
           {/* Logo và Mã điểm danh */}
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center space-x-2">
-              <img src="/images/logo.png" alt="Logo" className="h-8 sm:h-10 w-auto" />
+              <img
+                src="/images/logo.png"
+                alt="Logo"
+                className="h-8 sm:h-10 w-auto"
+              />
             </Link>
-
-            {/* Mã điểm danh (chỉ hiện khi đã login trên màn hình lớn) */}
             {isLoggedIn && (
               <Link
                 to="/profile/registered-events"
@@ -108,7 +118,6 @@ const Header = () => {
           {/* Menu bên phải */}
           {isLoggedIn ? (
             <div className="flex items-center space-x-2 sm:space-x-4">
-              {/* Icons */}
               {navItems.map((item, index) => (
                 <Link key={index} to={item.path}>
                   <Button
@@ -121,7 +130,7 @@ const Header = () => {
                       <span className="absolute top-0 right-0 flex h-4 w-4">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 text-white text-[10px] items-center justify-center font-bold">
-                          {unreadCount > 9 ? '9+' : unreadCount}
+                          {unreadCount > 9 ? "9+" : unreadCount}
                         </span>
                       </span>
                     )}
@@ -142,7 +151,8 @@ const Header = () => {
                       alt="Ảnh đại diện"
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src = "https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT";
+                        e.target.src =
+                          "https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT";
                       }}
                     />
                   </Button>
@@ -150,27 +160,40 @@ const Header = () => {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
                   <DropdownMenuSeparator />
+
+                  {/* ======================= BẮT ĐẦU THAY ĐỔI ======================= */}
                   <DropdownMenuItem asChild>
-                    <Link to="/profile/account">👤 Thông tin cá nhân</Link>
+                    <Link to="/profile/account" className="flex items-center gap-2 w-full cursor-pointer">
+                        <User className="w-4 h-4" />
+                        <span>Thông tin cá nhân</span>
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link to="/profile/registered-events">📝 Sự kiện đã đăng ký</Link>
+                    <Link to="/profile/registered-events" className="flex items-center gap-2 w-full cursor-pointer">
+                        <ClipboardList className="w-4 h-4" />
+                        <span>Sự kiện đã đăng ký</span>
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link to="/profile/rewards">🏆 Điểm thưởng & Quà</Link>
+                    <Link to="/profile/rewards" className="flex items-center gap-2 w-full cursor-pointer">
+                        <Award className="w-4 h-4" />
+                        <span>Điểm thưởng & Quà</span>
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className="text-red-600 cursor-pointer"
+                    className="flex items-center gap-2 text-red-600 cursor-pointer w-full focus:bg-red-50 focus:text-red-700"
                     onClick={handleLogout}
                   >
-                    🚪 Đăng xuất
+                    <LogOut className="w-4 h-4" />
+                    <span>Đăng xuất</span>
                   </DropdownMenuItem>
+                  {/* ======================= KẾT THÚC THAY ĐỔI ======================= */}
+                  
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           ) : (
-            // Chưa đăng nhập
             <div className="flex items-center space-x-4">
               <Button
                 variant="ghost"
