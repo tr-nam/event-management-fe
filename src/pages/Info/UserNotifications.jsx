@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-hot-toast";
 import { Clock, Mail, CheckCircle, XOctagon, ChevronLeft, ChevronRight, Bell, Zap, Settings, Shield, Home, ChevronDown, ChevronUp } from "lucide-react";
-import userNotificationApi from "@/api/Notifications/usernotifications"; 
+import userNotificationApi from "@/api/Notifications/userNotifications"; 
 import authApi from "@/api/Auth/auth"; 
 import { useNavigate } from "react-router-dom"; // Giả định dùng react-router-dom
 
