@@ -64,6 +64,13 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
 
     const currentBanner = useMemo(() => displayBanners[current] || null, [displayBanners, current]);
 
+    // Tạo href ưu tiên: media_detail_link -> /event/<id> nếu có event_id liên quan
+    const getBannerHref = (b) => {
+        if (!b) return undefined;
+        if (b.media_detail_link) return b.media_detail_link;
+        const possibleId = b.event_id || b.media_event_id || b.media_link_event_id || b.media_id;
+        return possibleId ? `/event/${possibleId}` : undefined;
+    };
 
     const href = getBannerHref(currentBanner);
 
