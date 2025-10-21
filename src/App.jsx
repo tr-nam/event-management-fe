@@ -17,6 +17,7 @@ import AboutView from "./pages/Info/About";
 import ContactPage from "./pages/Info/ContactUs";
 import SupportView from "./pages/Info/FAQ";
 import UserNotifications from "./pages/Info/UserNotifications.jsx";
+import Lich from "./pages/lich.jsx";
 import Profile from "./pages/Info/Profile.jsx";
 import EventsAttendedTab from "./pages/Info/tabs/EventsAttendedTab";
 import RegisteredEventsTab from "./pages/Info/tabs/RegisteredEventsTab";
@@ -142,6 +143,8 @@ function App() {
 
 
                     <Route path="/notifications" element={<UserNotifications />} />
+                    <Route path="/lich" element={<Lich />} />
+
 
 
           {/* ----------- 404 PAGE ----------- */}
