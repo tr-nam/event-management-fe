@@ -1,7 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
-import { Toaster } from "react-hot-toast";
+// import { Toaster } from "react-hot-toast"; // ⛔️ XÓA BỎ, vì đã dùng ToastContainer
 import { useEffect } from "react";
+import "react-toastify/dist/ReactToastify.css"; // ✅ Thêm import CSS cho toastify
 
 import { AuthProvider } from "./pages/Auth/AuthContext.jsx";
 import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
@@ -36,6 +37,7 @@ import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
 import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
 import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
 import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
+import DashboardStatistics from "./pages/DashboardStatistics/statistics.jsx";
 
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -47,7 +49,7 @@ import EventDetail from "./pages/EventDetail";
 import NotFound from "./pages/NotFound";
 
 function App() {
-  // 🔒 Chặn quay lại sau khi đăng xuất
+  // 🔒 Chặn quay lại sau khi đăng xuất (Giữ nguyên logic của bạn)
   useEffect(() => {
     const handleBackButton = () => {
       if (!localStorage.getItem("authToken")) {
@@ -63,7 +65,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* ----------- AUTH ROUTES ----------- */}
+          {/* ----------- AUTH ROUTES (Không có layout) ----------- */}
           <Route path="/login" element={<Login />} />
           <Route path="/confirm-password" element={<ConfirmPassword />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -108,6 +110,8 @@ function App() {
             <Route path="volunteers/checkout" element={<CheckOut />} />
           </Route>
           {/* ----------- DASHBOARD (PROTECTED) ----------- */}
+          {/* ----------- DASHBOARD (Layout riêng & Bảo vệ) ----------- */}
+          {/* ✅ GỘP 3 KHỐI DASHBOARD LẠI LÀM 1 */}
           <Route
             path="/dashboard"
             element={
@@ -116,40 +120,64 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Home />} />
-            <Route path="banner" element={<BannerManager />} />
-            <Route path="addbanner" element={<AddBanner />} />
+            {/* Trang mặc định của dashboard */}
+            <Route index element={<Navigate to="statistics" replace />} />
+            <Route path="statistics" element={<DashboardStatistics />} /> {/* Sửa path */}
+
+            {/* Quản lý Banner */}
+            <Route path="banners" element={<BannerManager />} />
+            <Route path="banners/addbanner" element={<AddBanner />} />
+            <Route path="banners/editbanner/:id" element={<EditBanner />} />
+
+            {/* Quản lý Thông báo */}
             <Route path="notification" element={<NotificationManager />} />
+            <Route path="notification/addnotification" element={<AddNotification />} />
+            <Route path="notification/edit/:id" element={<EditNotification />} /> {/* Sửa path */}
+
+            {/* Quản lý Volunteers */}
             <Route path="volunteers" element={<DashboardVolunteers />} />
             <Route path="volunteers/checkin" element={<CheckIn />} />
             <Route path="volunteers/checkout" element={<CheckOut />} />
+            
+            {/* Route loginabc cũ của bạn (nếu vẫn cần) */}
+            <Route path="loginabc" element={<Login />} />
           </Route>
 
-          {/* ----------- PUBLIC ROUTES ----------- */}
+          {/* ----------- PUBLIC & PROFILE (Layout chung Header/Footer) ----------- */}
           <Route path="/" element={<DefaultLayouts />}>
+            {/* --- Các trang public --- */}
             <Route index element={<Home />} />
             <Route path="about" element={<AboutView />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="support" element={<SupportView />} />
             <Route path="event/:id" element={<EventDetail />} />
+
+            {/* --- Trang thông báo (cũng dùng layout chung) --- */}
+            <Route path="notifications" element={<UserNotifications />} /> {/* ✅ DI CHUYỂN VÀO */}
+            
+            {/* --- Trang Profile (cũng dùng layout chung & Bảo vệ) --- */}
+            {/* ✅ DI CHUYỂN VÀO */}
+            <Route
+              path="profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            >
+              {/* 👉 Redirect mặc định sang tab đầu tiên */}
+              <Route index element={<Navigate to="events-attended" replace />} />
+              <Route path="events-attended" element={<EventsAttendedTab />} />
+              <Route path="registered-events" element={<RegisteredEventsTab />} />
+              <Route path="rewards" element={<RewardsTab />} />
+              <Route path="account" element={<AccountTab />} />
+            </Route>
+            
           </Route>
-
-          {/* ----------- PROFILE (PROTECTED) ----------- */}
-          <Route path="/profile" element={ <ProtectedRoute><Profile /></ProtectedRoute>}>
-            {/* 👉 Redirect mặc định sang tab đầu tiên */}
-            <Route index element={<Navigate to="events-attended" replace />} />
-            <Route path="events-attended" element={<EventsAttendedTab />} />
-            <Route path="registered-events" element={<RegisteredEventsTab />} />
-            <Route path="rewards" element={<RewardsTab />} />
-            <Route path="account" element={<AccountTab />} />
-          </Route>
-
-
-                    <Route path="/notifications" element={<UserNotifications />} />
-
 
           {/* ----------- 404 PAGE ----------- */}
-          <Route path="*" element={<NotFound />} /></Routes>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
 
         {/* ----------- TOAST ----------- */}
         <ToastContainer
@@ -164,7 +192,7 @@ function App() {
           pauseOnHover
           theme="light"
         />
-        <Toaster position="top-center" reverseOrder={false} />
+        {/* <Toaster position="top-center" reverseOrder={false} /> ⛔️ XÓA BỎ */}
       </BrowserRouter>
     </AuthProvider>
   );

@@ -9,6 +9,12 @@ const menuItems = [
   { id: 5, label: "Banner", icon: <ClipboardPlus />, path: "/dashboard/banners" },
   { id: 6, label: "Thông báo", icon: <ClipboardPlus />, path: "/dashboard/notification" },
   { id: 4, label: 'Tình nguyện viên', icon: <Users />, path: "/dashboard/volunteers" },
+  { id: 4, label: "Banner", icon: <ClipboardPlus />, path: "/dashboard/banners" },
+  { id: 5, label: "Thông báo", icon: <ClipboardPlus />, path: "/dashboard/notification" },
+  { id: 6, label: "Tình nguyện viên", icon: <Users />, path: "/dashboard/volunteers" },
+  { id: 7, label: "Thống kê", icon: <ClipboardPlus />, path: "/dashboard/statistics" }
+
+  
 ];
 
 const Sidebar = () => {
