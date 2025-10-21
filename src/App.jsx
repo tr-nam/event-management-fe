@@ -27,7 +27,9 @@ import AccountTab from "./pages/Info/tabs/AccountTab";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
 
-// --- Dashboard pages ---
+// --- Dashboard pages
+import EventManager from "./pages/DashboardEvent/EventManager.jsx";
+import AddEvent from  "./pages/DashboardEvent/AddEvent.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
@@ -74,6 +76,8 @@ function App() {
           <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
           <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
           <Route path="banners/editbanner/:id" element={<EditBanner />} /> {/* Trang chỉnh sửa banner*/}
+          <Route path="events" element={<EventManager/>} /> {/* Trang quản lý sự kiện*/}
+          <Route path="events/addevent" element={<AddEvent/>} /> {/* Trang thêm event*/}
           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
