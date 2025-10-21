@@ -113,6 +113,17 @@ async function getPoints(user_id) {
   }
 }
 
+// -------------------- USER REGISTERED EVENTS --------------------
+async function getRegisteredEvents(user_id) {
+  try {
+    const res = await api.get(`/registrations/user/${user_id}`);
+    return res.data; // { success: true, data: [...] }
+  } catch (err) {
+    if (err.response) return err.response.data;
+    return { success: false, message: "Không thể lấy danh sách sự kiện đã đăng ký" };
+  }
+}
+
 
 
 // -------------------- EXPORT --------------------
@@ -135,5 +146,8 @@ export default {
 
   // user points
   getPoints,
+
+  // user registered events
+  getRegisteredEvents,
 
 };
