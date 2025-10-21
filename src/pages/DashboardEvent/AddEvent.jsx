@@ -276,17 +276,16 @@ export default function AddEventForm() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Địa điểm *</label>
-                            <select
+                            <input
+                                type="text"
                                 value={location}
                                 onChange={(e) => setLocation(e.target.value)}
                                 className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500"
+                                placeholder="Nhập địa điểm"
                                 required
-                            >
-                                <option value="">Chọn địa điểm</option>
-                                <option value="Hội trường A">Hội trường A</option>
-                                <option value="Hội trường B">Hội trường B</option>
-                            </select>
+                            />
                         </div>
+
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-1">Khoa quản lý *</label>
                             <select
