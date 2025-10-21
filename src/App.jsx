@@ -34,6 +34,7 @@ import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
 import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
 import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
 import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
+import DashboardStatistics from "./pages/DashboardStatistics/statistics.jsx";
 
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -67,18 +68,27 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/change-password" element={<ChangePassword />} />
 
-        {/* Trang Dashboard (có Header + Sidebar) */}
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
-          <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
-          <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
-          <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
-          <Route path="banners/editbanner/:id" element={<EditBanner />} /> {/* Trang chỉnh sửa banner*/}
-          <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
-          <Route path="volunteers" element={<DashboardVolunteers />} />
-          <Route path="volunteers/checkin" element={<CheckIn />} />
-          <Route path="volunteers/checkout" element={<CheckOut />} />
-        </Route>
+          {/* Trang Dashboard (có Header + Sidebar) */}
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+            <Route path="loginabc" element={<Login />} />{" "}
+            {/* Trang quản lý admin */}
+            <Route path="banners" element={<BannerManager />} />{" "}
+            {/* Trang quản lý banner*/}
+            <Route path="banners/addbanner" element={<AddBanner />} />{" "}
+            {/* Trang thêm banner*/}
+            <Route
+              path="banners/editbanner/:id"
+              element={<EditBanner />}
+            />{" "}
+            {/* Trang chỉnh sửa banner*/}
+            <Route path="notification" element={<NotificationManager />} />{" "}
+            {/* Trang quản lý thong báo*/}
+            <Route path="volunteers" element={<DashboardVolunteers />} />
+            <Route path="volunteers/checkin" element={<CheckIn />} />
+            <Route path="volunteers/checkout" element={<CheckOut />} />
+          </Route>
+
           {/* Trang Dashboard (có Header + Sidebar) */}
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
@@ -90,15 +100,12 @@ function App() {
             {/* Trang thêm banner*/}
             <Route path="notification" element={<NotificationManager />} />{" "}
             {/* Trang quản lý thong báo*/}
-            <Route
-              path="notification/addnotification"
-              element={<AddNotification />}
-            />{" "}
+            <Route path="notification/addnotification" element={<AddNotification />} />{" "}
             {/* Trang thêm thông báo*/}
-            <Route
-              path="/dashboard/notification/edit/:id"
-              element={<EditNotification />}
-            />
+            <Route path="/dashboard/notification/edit/:id"element={<EditNotification />} />
+
+            <Route path="/dashboard/statistics"element={<DashboardStatistics />} />
+            
             <Route path="volunteers" element={<DashboardVolunteers />} />
             <Route path="volunteers/checkin" element={<CheckIn />} />
             <Route path="volunteers/checkout" element={<CheckOut />} />
@@ -131,7 +138,14 @@ function App() {
           </Route>
 
           {/* ----------- PROFILE (PROTECTED) ----------- */}
-          <Route path="/profile" element={ <ProtectedRoute><Profile /></ProtectedRoute>}>
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          >
             {/* 👉 Redirect mặc định sang tab đầu tiên */}
             <Route index element={<Navigate to="events-attended" replace />} />
             <Route path="events-attended" element={<EventsAttendedTab />} />
@@ -140,12 +154,14 @@ function App() {
             <Route path="account" element={<AccountTab />} />
           </Route>
 
+          <Route path="/notifications" element={<UserNotifications />} />
 
-                    <Route path="/notifications" element={<UserNotifications />} />
+        
 
 
           {/* ----------- 404 PAGE ----------- */}
-          <Route path="*" element={<NotFound />} /></Routes>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
 
         {/* ----------- TOAST ----------- */}
         <ToastContainer
