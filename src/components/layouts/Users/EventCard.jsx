@@ -1,15 +1,13 @@
 import React from "react";
 import { Calendar, MapPin, Ticket, QrCode, LogOut, User, FileText } from "lucide-react";
 
-const EventCard = ({ event, type, onAction }) => {
-  const { 
-    title = "Chung kết TIẾNG NÓI TRẺ 2025", 
-    dateTime = "14:00-18:30 Chủ Nhật, 30 Th11, 2025", 
-    location = "Hội trường lớn Trường Đại học Khoa học - Đại học Thái Nguyên", 
-    image, 
+const EventCard = ({ event,onAction }) => {
+  const {
+    title = "Chung kết TIẾNG NÓI TRẺ 2025",
+    dateTime = "14:00-18:30 Chủ Nhật, 30 Th11, 2025",
+    location = "Hội trường lớn Trường Đại học Khoa học - Đại học Thái Nguyên",
+    image,
     status,
-    ticketCode = "398869",
-    eventType = "Onsite",
     sessionTitle = "Chung kết TIẾNG NÓI TRẺ 2025", // Tên phiên sự kiện
     description
   } = event || {};
