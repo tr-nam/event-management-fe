@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
+import { Toaster } from "react-hot-toast";
 import { useEffect } from "react";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -89,21 +90,27 @@ function App() {
             <Route path="banners" element={<BannerManager />} />
             <Route path="banners/addbanner" element={<AddBanner />} />
             <Route path="banners/editbanner/:id" element={<EditBanner />} />
-            
+
             {/* ✅ Thêm lại 2 route event bị thiếu */}
-            <Route path="events" element={<EventManager/>} />
-            <Route path="events/addevent" element={<AddEvent/>} />
+            <Route path="events" element={<EventManager />} />
+            <Route path="events/addevent" element={<AddEvent />} />
 
             {/* Quản lý Thông báo */}
             <Route path="notification" element={<NotificationManager />} />
-            <Route path="notification/addnotification" element={<AddNotification />} />
-            <Route path="notification/edit/:id" element={<EditNotification />} />
+            <Route
+              path="notification/addnotification"
+              element={<AddNotification />}
+            />
+            <Route
+              path="notification/edit/:id"
+              element={<EditNotification />}
+            />
 
             {/* Quản lý Volunteers */}
             <Route path="volunteers" element={<DashboardVolunteers />} />
             <Route path="volunteers/checkin" element={<CheckIn />} />
             <Route path="volunteers/checkout" element={<CheckOut />} />
-            
+
             {/* Route loginabc cũ của bạn (nếu vẫn cần) */}
             <Route path="loginabc" element={<Login />} />
           </Route>
@@ -121,7 +128,7 @@ function App() {
             {/* ✅ Chuyển Profile, Lich, Notifications vào đây để có Header/Footer */}
             <Route path="notifications" element={<UserNotifications />} />
             <Route path="lich" element={<Lich />} />
-            
+
             {/* --- Trang Profile (cũng dùng layout chung & Bảo vệ) --- */}
             <Route
               path="profile"
@@ -132,15 +139,20 @@ function App() {
               }
             >
               {/* 👉 Redirect mặc định sang tab đầu tiên */}
-              <Route index element={<Navigate to="events-attended" replace />} />
+              <Route
+                index
+                element={<Navigate to="events-attended" replace />}
+              />
               <Route path="events-attended" element={<EventsAttendedTab />} />
-              <Route path="registered-events" element={<RegisteredEventsTab />} />
+              <Route
+                path="registered-events"
+                element={<RegisteredEventsTab />}
+              />
               <Route path="rewards" element={<RewardsTab />} />
               <Route path="account" element={<AccountTab />} />
             </Route>
-            
           </Route>
-          
+
           {/* ✅ Xóa các route /profile, /lich, /notifications bị lạc ở ngoài */}
 
           {/* ----------- 404 PAGE ----------- */}
@@ -159,6 +171,13 @@ function App() {
           draggable
           pauseOnHover
           theme="light"
+        />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3000,
+            style: { fontSize: "14px" },
+          }}
         />
       </BrowserRouter>
     </AuthProvider>
