@@ -110,6 +110,26 @@ export async function fetchAllEvents(params = {}) {
 
         return { items, pagination };
     }
+    
+}
+export async function exportEventsToPDF(eventIds = []) {
+    if (!Array.isArray(eventIds) || eventIds.length === 0)
+        throw new Error("Cần chọn ít nhất 1 sự kiện để xuất PDF.");
+
+    const res = await API.post(
+        "/events/export-pdf",
+        { event_ids: eventIds },
+        { responseType: "blob" } // nhận file PDF dạng blob
+    );
+
+    // Tạo link tải PDF trực tiếp
+    const blob = new Blob([res.data], { type: "application/pdf" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "danh-sach-su-kien.pdf";
+    link.click();
+
+    return blob;
 }
 
 
