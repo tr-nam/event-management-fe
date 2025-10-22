@@ -1,7 +1,7 @@
 // src/pages/StatisticsPage.jsx
 import React, { useState, useEffect } from "react";
-import { fetchAllEvents } from "@/api/events"; 
-import { getEventStatistics } from "@/api/Statistics/statistics"; 
+import { fetchAllEvents } from "@/api/events";
+import { getEventStatistics } from "@/api/Statistics/statistics";
 
 function StatisticsPage() {
   const [events, setEvents] = useState([]);
@@ -41,7 +41,7 @@ function StatisticsPage() {
       setIsLoadingStats(true);
       try {
         const res = await getEventStatistics(selectedEventId);
-        if (res && typeof res === "object" && res.hasOwnProperty("total_registered")) {
+        if (res && res.success) {
           setData(res);
         } else {
           console.error("Lỗi dữ liệu thống kê không hợp lệ:", res);
@@ -69,10 +69,7 @@ function StatisticsPage() {
 
       {/* --- Dropdown chọn sự kiện --- */}
       <div className="mb-6 max-w-md">
-        <label
-          htmlFor="event-select"
-          className="block text-sm font-medium text-gray-700 mb-2"
-        >
+        <label htmlFor="event-select" className="block text-sm font-medium text-gray-700 mb-2">
           Chọn sự kiện để xem thống kê:
         </label>
         <select
@@ -113,16 +110,16 @@ function StatisticsPage() {
           </div>
         )}
 
-        {selectedEventId && !isLoadingStats && data && (
+        {selectedEventId && !isLoadingStats && data && data.success && (
           <div className="p-4 border rounded-xl shadow-sm bg-white w-64">
             <h2 className="font-bold text-lg mb-2 text-blue-600">Thống kê sự kiện</h2>
-            <p>📋 Đăng ký: <b>{data.total_registered}</b></p>
-            <p>✅ Tham gia: <b>{data.total_checked_in}</b></p>
+            <p>📋 Đăng ký: <b>{data.total_registrations}</b></p>
+            <p>✅ Tham gia: <b>{data.total_participants}</b></p>
             <p>🎯 Hoàn thành: <b>{data.completion_rate}%</b></p>
           </div>
         )}
 
-        {selectedEventId && !isLoadingStats && !data && (
+        {selectedEventId && !isLoadingStats && (!data || !data.success) && (
           <div className="p-4 border rounded-xl shadow-sm bg-white w-64 text-red-600">
             <p>Lỗi: Không thể tải dữ liệu thống kê cho sự kiện này.</p>
           </div>
@@ -132,4 +129,4 @@ function StatisticsPage() {
   );
 }
 
-export default StatisticsPage;
+export default StatisticsPage;   
