@@ -30,6 +30,7 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 // --- Dashboard pages
 import EventManager from "./pages/DashboardEvent/EventManager.jsx";
 import AddEvent from  "./pages/DashboardEvent/AddEvent.jsx";
+import EventView from  "./pages/DashboardEvent/EventView.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
@@ -78,6 +79,7 @@ function App() {
           <Route path="banners/editbanner/:id" element={<EditBanner />} /> {/* Trang chỉnh sửa banner*/}
           <Route path="events" element={<EventManager/>} /> {/* Trang quản lý sự kiện*/}
           <Route path="events/addevent" element={<AddEvent/>} /> {/* Trang thêm event*/}
+          <Route path="events/view/:id" element={<EventView/>} /> {/* Trang hien thi chi tiet event*/}
           <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
           <Route path="volunteers" element={<DashboardVolunteers />} />
           <Route path="volunteers/checkin" element={<CheckIn />} />
