@@ -29,9 +29,10 @@ import AccountTab from "./pages/Info/tabs/AccountTab";
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
 
-// --- Dashboard pages
+// --- Dashboard pages ---
 import EventManager from "./pages/DashboardEvent/EventManager.jsx";
 import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
+import EventView from "./pages/DashboardEvent/EventView.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
@@ -39,7 +40,6 @@ import NotificationManager from "./pages/DashboardNotification/NotificationManag
 import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
 import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
 import DashboardStatistics from "./pages/DashboardStatistics/statistics.jsx";
-
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
@@ -72,8 +72,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/change-password" element={<ChangePassword />} />
 
-          {/* ----------- DASHBOARD (Layout riêng & Bảo vệ) ----------- */}
-          {/* ✅ GỘP 3 KHỐI DASHBOARD LẠI LÀM 1 VÀ BẢO VỆ */}
+          {/* ----------- DASHBOARD (Protected + Layout riêng) ----------- */}
           <Route
             path="/dashboard"
             element={
@@ -86,50 +85,38 @@ function App() {
             <Route index element={<Navigate to="statistics" replace />} />
             <Route path="statistics" element={<DashboardStatistics />} />
 
+            {/* Quản lý Sự kiện */}
+            <Route path="events" element={<EventManager />} />
+            <Route path="events/addevent" element={<AddEvent />} />
+            <Route path="events/view/:id" element={<EventView />} />
+
             {/* Quản lý Banner */}
             <Route path="banners" element={<BannerManager />} />
             <Route path="banners/addbanner" element={<AddBanner />} />
             <Route path="banners/editbanner/:id" element={<EditBanner />} />
 
-            {/* ✅ Thêm lại 2 route event bị thiếu */}
-            <Route path="events" element={<EventManager />} />
-            <Route path="events/addevent" element={<AddEvent />} />
-
             {/* Quản lý Thông báo */}
             <Route path="notification" element={<NotificationManager />} />
-            <Route
-              path="notification/addnotification"
-              element={<AddNotification />}
-            />
-            <Route
-              path="notification/edit/:id"
-              element={<EditNotification />}
-            />
+            <Route path="notification/addnotification" element={<AddNotification />} />
+            <Route path="notification/edit/:id" element={<EditNotification />} />
 
             {/* Quản lý Volunteers */}
             <Route path="volunteers" element={<DashboardVolunteers />} />
             <Route path="volunteers/checkin" element={<CheckIn />} />
             <Route path="volunteers/checkout" element={<CheckOut />} />
-
-            {/* Route loginabc cũ của bạn (nếu vẫn cần) */}
-            <Route path="loginabc" element={<Login />} />
           </Route>
 
-          {/* ----------- PUBLIC & PROFILE (Layout chung Header/Footer) ----------- */}
-          {/* ✅ LAYOUT CHUNG (HEADER/FOOTER) CHO TRANG PUBLIC */}
+          {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
           <Route path="/" element={<DefaultLayouts />}>
-            {/* --- Các trang public --- */}
             <Route index element={<Home />} />
             <Route path="about" element={<AboutView />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="support" element={<SupportView />} />
             <Route path="event/:id" element={<EventDetail />} />
-
-            {/* ✅ Chuyển Profile, Lich, Notifications vào đây để có Header/Footer */}
             <Route path="notifications" element={<UserNotifications />} />
             <Route path="lich" element={<Lich />} />
 
-            {/* --- Trang Profile (cũng dùng layout chung & Bảo vệ) --- */}
+            {/* Profile (Protected) */}
             <Route
               path="profile"
               element={
@@ -138,22 +125,13 @@ function App() {
                 </ProtectedRoute>
               }
             >
-              {/* 👉 Redirect mặc định sang tab đầu tiên */}
-              <Route
-                index
-                element={<Navigate to="events-attended" replace />}
-              />
+              <Route index element={<Navigate to="events-attended" replace />} />
               <Route path="events-attended" element={<EventsAttendedTab />} />
-              <Route
-                path="registered-events"
-                element={<RegisteredEventsTab />}
-              />
+              <Route path="registered-events" element={<RegisteredEventsTab />} />
               <Route path="rewards" element={<RewardsTab />} />
               <Route path="account" element={<AccountTab />} />
             </Route>
           </Route>
-
-          {/* ✅ Xóa các route /profile, /lich, /notifications bị lạc ở ngoài */}
 
           {/* ----------- 404 PAGE ----------- */}
           <Route path="*" element={<NotFound />} />
