@@ -151,32 +151,62 @@ export async function fetchEventSessions(eventId) {
 }
 
 /**
- * Đăng ký tham gia sự kiện (tạm thời sử dụng API hiện có)
- * @param {string|number} eventId - ID sự kiện muốn đăng ký
+ * Đăng ký tham gia các phiên sự kiện cụ thể
+ * @param {Array} sessionIds - Danh sách ID các phiên muốn đăng ký
+ * @param {number} eventId - ID sự kiện
  * @returns {Promise<Object>} Kết quả đăng ký
  */
-export async function registerEventSessions(eventId) {
+export async function registerEventSessions(sessionIds, eventId) {
+    if (!sessionIds || !Array.isArray(sessionIds) || sessionIds.length === 0) {
+        throw new Error("Danh sách phiên sự kiện là bắt buộc");
+    }
+
+    if (!eventId) {
+        throw new Error("ID sự kiện là bắt buộc");
+    }
+
+    try {
+        // Lấy thông tin user hiện tại từ token
+        const userResponse = await API.get('/user');
+        const userId = userResponse.data?.user_id || userResponse.data?.id;
+
+        if (!userId) {
+            throw new Error("Không thể lấy thông tin người dùng");
+        }
+
+        // Gọi API đăng ký với event_id và session_ids
+        const response = await API.post('/registrations/register-session', {
+            event_id: eventId,
+            user_id: userId,
+            session_ids: sessionIds
+        });
+        
+        return {
+            success: true,
+            message: `Đăng ký thành công ${sessionIds.length} phiên sự kiện`,
+            data: response.data
+        };
+    } catch (error) {
+        console.error('Lỗi khi đăng ký phiên sự kiện:', error);
+        throw error;
+    }
+}
+
+/**
+ * Lấy thông tin đăng ký của user cho một event
+ * @param {string|number} eventId - ID sự kiện
+ * @returns {Promise<Object>} Thông tin đăng ký
+ */
+export async function fetchUserEventRegistration(eventId) {
     if (!eventId) {
         throw new Error("eventId là bắt buộc");
     }
     
     try {
-        // Lấy thông tin user hiện tại từ token
-        const userResponse = await API.get('/user');
-        const userId = userResponse.data?.user_id || userResponse.data?.id;
-        
-        if (!userId) {
-            throw new Error("Không thể lấy thông tin người dùng");
-        }
-        
-        const response = await API.post('/registrations/register', {
-            event_id: eventId,
-            user_id: userId
-        });
-        
+        const response = await API.get(`/registrations/user-event/${eventId}`);
         return response.data;
     } catch (error) {
-        console.error('Lỗi khi đăng ký sự kiện:', error);
+        console.error('Lỗi khi lấy thông tin đăng ký:', error);
         throw error;
     }
 }

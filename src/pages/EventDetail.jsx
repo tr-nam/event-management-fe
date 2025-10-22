@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import Toast from '@/components/ui/Toast';
 import { 
     fetchEventDetail, 
     fetchEventSessions, 
     registerEventSessions, 
     cancelEventRegistration, 
-    checkInEventSession 
+    checkInEventSession,
+    fetchUserEventRegistration
 } from '@/api/events';
 
 // Import các component layout
@@ -16,23 +18,82 @@ import EventHeader from '@/components/layouts/EventDetail/EventHeader';
 import EventInfo from '@/components/layouts/EventDetail/EventInfo';
 import EventSessions from '@/components/layouts/EventDetail/EventSessions';
 import EventDescription from '@/components/layouts/EventDetail/EventDescription';
-import RegistrationModal from '@/components/layouts/EventDetail/RegistrationModal';
 
+/**
+ * Format thời gian theo kiểu Việt Nam
+ * @param {string} startTime - Thời gian bắt đầu
+ * @param {string} endTime - Thời gian kết thúc
+ * @returns {string} - Thời gian đã format
+ */
+function formatVietnameseDateTime(startTime, endTime) {
+    try {
+        const start = new Date(startTime);
+        const end = new Date(endTime);
+        
+        // Format ngày theo kiểu Việt Nam
+        const startDate = start.toLocaleDateString('vi-VN', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        });
+        
+        const endDate = end.toLocaleDateString('vi-VN', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+        });
+        
+        // Format giờ theo kiểu Việt Nam
+        const startTimeStr = start.toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+        
+        const endTimeStr = end.toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+        
+        // Nếu cùng ngày, chỉ hiển thị 1 ngày
+        if (startDate === endDate) {
+            return `${startDate} ${startTimeStr} - ${endTimeStr}`;
+        } else {
+            return `${startDate} ${startTimeStr} - ${endDate} ${endTimeStr}`;
+        }
+    } catch (error) {
+        console.error('Lỗi format thời gian:', error);
+        return 'Chưa xác định';
+    }
+}
 
 function EventDetail() {
     const { id } = useParams();
+    const navigate = useNavigate();
     const [event, setEvent] = useState(null);
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [eventData, setEventData] = useState(null); // Thêm state để lưu eventData
 
-    // Trạng thái modal đăng ký phiên sự kiện
-    const [openRegister, setOpenRegister] = useState(false);
+    // Trạng thái chọn hoạt động
     const [selectedSessionIds, setSelectedSessionIds] = useState([]);
-    const [submitting, setSubmitting] = useState(false);
 
     // Danh sách các phiên đã đăng ký (để hiển thị trạng thái Check-in/Hủy)
     const [registeredSessionIds, setRegisteredSessionIds] = useState([]);
+
+    // Toast state
+    const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
+
+    // Helper functions
+    const showToast = (message, type = 'info') => {
+        setToast({ show: true, message, type });
+    };
+
+    const hideToast = () => {
+        setToast({ show: false, message: '', type: 'info' });
+    };
 
     // Tải thông tin chi tiết sự kiện và danh sách phiên từ API
     useEffect(() => {
@@ -43,56 +104,94 @@ function EventDetail() {
                 setLoading(true);
                 setError(null);
 
-                // Gọi song song API lấy thông tin sự kiện và danh sách phiên
-                const [eventData, sessionsData] = await Promise.all([
+                // Gọi song song API lấy thông tin sự kiện, danh sách phiên và thông tin đăng ký
+                const [rawEventData, sessionsData, registrationData] = await Promise.all([
                     fetchEventDetail(id),
-                    fetchEventSessions(id)
+                    fetchEventSessions(id),
+                    fetchUserEventRegistration(id).catch(() => null) // Không báo lỗi nếu chưa đăng ký
                 ]);
 
                 if (!mounted) return;
 
+                // Lưu eventData vào state để sử dụng trong handleOpenRegister
+                setEventData(rawEventData);
+
                 // Chuyển đổi dữ liệu sự kiện từ API sang format hiển thị
                 const formattedEventData = {
-                    id: eventData.event_id ?? eventData.id ?? id,
-                    title: eventData.event_title ?? eventData.title,
-                    image: eventData.event_cover_image ?? eventData.image,
-                    date: new Date(eventData.event_start_time).toLocaleDateString('vi-VN', {
+                    id: rawEventData.event_id ?? rawEventData.id ?? id,
+                    title: rawEventData.event_title ?? rawEventData.title,
+                    image: rawEventData.event_cover_image ?? rawEventData.image,
+                    date: new Date(rawEventData.event_start_time).toLocaleDateString('vi-VN', {
                         weekday: 'long',
                         day: '2-digit',
                         month: '2-digit'
                     }),
-                    time: `${new Date(eventData.event_start_time).toLocaleTimeString('vi-VN', { 
+                    time: `${new Date(rawEventData.event_start_time).toLocaleTimeString('vi-VN', { 
                         hour: '2-digit', 
                         minute: '2-digit', 
                         hour12: false 
-                    })}-${new Date(eventData.event_end_time).toLocaleTimeString('vi-VN', { 
+                    })}-${new Date(rawEventData.event_end_time).toLocaleTimeString('vi-VN', { 
                         hour: '2-digit', 
                         minute: '2-digit', 
                         hour12: false 
                     })}`,
-                    location: eventData.event_location,
+                    location: rawEventData.event_location,
                     // Lấy tên organizer với fallback theo thứ tự ưu tiên
-                    organizer: eventData.organizer?.full_name ||
-                              eventData.organizer?.name ||
-                              eventData.organizer_name ||
+                    organizer: rawEventData.organizer?.full_name ||
+                              rawEventData.organizer?.name ||
+                              rawEventData.organizer_name ||
                               'Đơn vị tổ chức',
                     // Lấy mô tả sự kiện với fallback
-                    description: eventData.event_description ||
-                               eventData.description ||
+                    description: rawEventData.event_description ||
+                               rawEventData.description ||
                                'Sự kiện do đơn vị tổ chức thực hiện.',
                 };
 
                 setEvent(formattedEventData);
 
                 // Xử lý danh sách phiên sự kiện từ API
-                const formattedSessionsData = Array.isArray(sessionsData)
-                    ? sessionsData.map((session, index) => ({
-                        id: session.id ?? `session-${index}`,
-                        title: session.title ?? session.session_title,
-                        desc: session.description ?? session.session_description,
-                        time: session.time ?? `${session.start_time} - ${session.end_time}`,
-                    }))
-                    : [];
+                
+                let formattedSessionsData = [];
+                
+                if (Array.isArray(sessionsData) && sessionsData.length > 0) {
+                    formattedSessionsData = sessionsData.map((session, index) => {
+                        
+                        return {
+                            id: session.sess_id ?? session.id ?? session.session_id ?? `session-${index}`,
+                            sess_id: session.sess_id ?? session.id ?? session.session_id ?? `session-${index}`,
+                            title: session.title ?? 
+                                   session.session_title ?? 
+                                   session.sess_name ?? 
+                                   `Hoạt động ${index + 1}`,
+                            desc: session.description ?? 
+                                  session.session_description ?? 
+                                  session.sess_description ?? 
+                                  'Mô tả hoạt động',
+                            time: session.time ?? 
+                                  (session.start_time && session.end_time ? 
+                                   formatVietnameseDateTime(session.start_time, session.end_time) : 
+                                   session.sess_start_time && session.sess_end_time ?
+                                   formatVietnameseDateTime(session.sess_start_time, session.sess_end_time) :
+                                   'Chưa xác định'),
+                            location: session.location ?? 
+                                     session.session_location ?? 
+                                     session.sess_location ?? 
+                                     session.venue ?? 
+                                     'Chưa xác định',
+                        };
+                    });
+                } else {
+                    // Không có sessions từ API
+                    formattedSessionsData = [];
+                }
+
+                // Xử lý thông tin đăng ký
+                if (registrationData && registrationData.data) {
+                    const registeredIds = registrationData.data.registered_session_ids || [];
+                    setRegisteredSessionIds(registeredIds);
+                } else {
+                    setRegisteredSessionIds([]);
+                }
 
                 setSessions(formattedSessionsData);
 
@@ -115,44 +214,37 @@ function EventDetail() {
         };
     }, [id]);
 
-    // Mở modal đăng ký và reset danh sách đã chọn
+    // Chuyển đổi trạng thái chọn/bỏ chọn một phiên
+    const toggleSelect = (sessionId) => {
+        setSelectedSessionIds((prev) => 
+            prev.includes(sessionId) 
+                ? prev.filter((id) => id !== sessionId) 
+                : [...prev, sessionId]
+        );
+    };
+
+    // Chuyển đến trang đăng ký
     const handleOpenRegister = () => {
-        setSelectedSessionIds([]);
-        setOpenRegister(true);
-    };
-
-
-    // Xử lý đăng ký tham gia sự kiện
-    const handleSubmitRegister = async () => {
-        if (!event?.id) return;
-
-        try {
-            setSubmitting(true);
-
-            // Gọi API đăng ký tham gia sự kiện
-            const response = await registerEventSessions(event.id);
-
-            if (response.message && response.message.includes('thành công')) {
-                // Cập nhật state local - đánh dấu tất cả phiên là đã đăng ký
-                setRegisteredSessionIds(sessions.map(session => session.id));
-
-            setOpenRegister(false);
-            setSelectedSessionIds([]);
-
-                // TODO: Thay thế alert bằng toast notification
-                alert('Đăng ký thành công! Chờ duyệt từ ban tổ chức.');
-            } else {
-                throw new Error(response.message || 'Đăng ký thất bại');
-            }
-
-        } catch (error) {
-            console.error('Lỗi khi đăng ký:', error);
-            // TODO: Hiển thị thông báo lỗi cho người dùng
-            alert(error.message || 'Có lỗi xảy ra khi đăng ký. Vui lòng thử lại.');
-        } finally {
-            setSubmitting(false);
+        if (selectedSessionIds.length === 0) {
+            alert('Vui lòng chọn ít nhất một hoạt động để đăng ký!');
+            return;
         }
+        
+        // Lấy các hoạt động đã chọn
+        const selectedSessions = sessions.filter(session => 
+            selectedSessionIds.includes(session.id)
+        );
+        
+        // Chuyển đến trang đăng ký với dữ liệu
+        navigate(`/event/${id}/register`, {
+            state: {
+                event: event || eventData, // Fallback to eventData if event is null
+                selectedSessions: selectedSessions
+            }
+        });
     };
+
+
 
     // Hủy đăng ký tham gia một phiên
     const handleCancelRegistration = async (sessionId) => {
@@ -164,15 +256,14 @@ function EventDetail() {
                 // Cập nhật state local
                 setRegisteredSessionIds((prev) => prev.filter((id) => id !== sessionId));
 
-                // TODO: Hiển thị thông báo thành công
-                alert('Hủy đăng ký thành công!');
+                showToast('Hủy đăng ký thành công!', 'success');
             } else {
                 throw new Error(response.message || 'Hủy đăng ký thất bại');
             }
 
         } catch (error) {
             console.error('Lỗi khi hủy đăng ký:', error);
-            alert(error.message || 'Có lỗi xảy ra khi hủy đăng ký. Vui lòng thử lại.');
+            showToast(error.message || 'Có lỗi xảy ra khi hủy đăng ký. Vui lòng thử lại.', 'error');
         }
     };
 
@@ -183,15 +274,14 @@ function EventDetail() {
             const response = await checkInEventSession(sessionId);
 
             if (response.success) {
-                // TODO: Hiển thị thông báo thành công
-                alert(`Check-in thành công cho phiên: ${sessionId}`);
+                showToast(`Check-in thành công cho phiên!`, 'success');
             } else {
                 throw new Error(response.message || 'Check-in thất bại');
             }
 
         } catch (error) {
             console.error('Lỗi khi check-in:', error);
-            alert(error.message || 'Có lỗi xảy ra khi check-in. Vui lòng thử lại.');
+            showToast(error.message || 'Có lỗi xảy ra khi check-in. Vui lòng thử lại.', 'error');
         }
     };
 
@@ -214,7 +304,7 @@ function EventDetail() {
                     <div className="lg:col-span-1">
                         <EventImage event={event} />
                         <EventHeader event={event} />
-                    </div>
+                        </div>
 
                     {/* Cột phải: Thông tin chi tiết sự kiện */}
                     <div className="lg:col-span-1 space-y-6">
@@ -229,22 +319,24 @@ function EventDetail() {
                         <EventSessions 
                             sessions={sessions}
                             registeredSessionIds={registeredSessionIds}
+                            selectedSessionIds={selectedSessionIds}
+                            onToggleSelect={toggleSelect}
                             onOpenRegister={handleOpenRegister}
                         />
                         <EventDescription event={event} />
-                    </div>
-                </div>
-            </div>
+                                </div>
+                            </div>
+                        </div>
 
-            {/* Modal đăng ký tham gia các phiên sự kiện */}
-            <RegistrationModal
-                isOpen={openRegister}
-                onClose={() => setOpenRegister(false)}
-                event={event}
-                sessions={sessions}
-                onSubmit={handleSubmitRegister}
-                submitting={submitting}
+            {/* Toast Notification */}
+            <Toast
+                message={toast.message}
+                type={toast.type}
+                isVisible={toast.show}
+                onClose={hideToast}
+                duration={5000}
             />
+
         </div>
     );
 }
