@@ -30,7 +30,6 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 
 // --- Dashboard pages
 import EventManager from "./pages/DashboardEvent/EventManager.jsx";
-import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
 import AddEvent from  "./pages/DashboardEvent/AddEvent.jsx";
 import EventView from  "./pages/DashboardEvent/EventView.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
