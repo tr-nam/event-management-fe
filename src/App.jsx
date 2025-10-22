@@ -31,6 +31,8 @@ import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx"
 // --- Dashboard pages
 import EventManager from "./pages/DashboardEvent/EventManager.jsx";
 import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
+import AddEvent from  "./pages/DashboardEvent/AddEvent.jsx";
+import EventView from  "./pages/DashboardEvent/EventView.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
@@ -71,8 +73,49 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/change-password" element={<ChangePassword />} />
 
+
           {/* ----------- DASHBOARD (Layout riêng & Bảo vệ) ----------- */}
           {/* ✅ GỘP 3 KHỐI DASHBOARD LẠI LÀM 1 VÀ BẢO VỆ */}
+        {/* Trang Dashboard (có Header + Sidebar) */}
+        <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+          <Route path="loginabc" element={<Login />} /> {/* Trang quản lý admin */}
+          <Route path="banners" element={<BannerManager />} /> {/* Trang quản lý banner*/}
+          <Route path="banners/addbanner" element={<AddBanner />} /> {/* Trang thêm banner*/}
+          <Route path="banners/editbanner/:id" element={<EditBanner />} /> {/* Trang chỉnh sửa banner*/}
+          <Route path="events" element={<EventManager/>} /> {/* Trang quản lý sự kiện*/}
+          <Route path="events/addevent" element={<AddEvent/>} /> {/* Trang thêm event*/}
+          <Route path="events/view/:id" element={<EventView/>} /> {/* Trang hien thi chi tiet event*/}
+          <Route path="notification" element={<NotificationManager />} /> {/* Trang quản lý thong báo*/}
+          <Route path="volunteers" element={<DashboardVolunteers />} />
+          <Route path="volunteers/checkin" element={<CheckIn />} />
+          <Route path="volunteers/checkout" element={<CheckOut />} />
+        </Route>
+          {/* Trang Dashboard (có Header + Sidebar) */}
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Home />} /> {/* Trang dashboard mặc định */}
+            <Route path="loginabc" element={<Login />} />{" "}
+            {/* Trang quản lý admin */}
+            <Route path="banners" element={<BannerManager />} />{" "}
+            {/* Trang quản lý banner*/}
+            <Route path="banners/addbanner" element={<AddBanner />} />{" "}
+            {/* Trang thêm banner*/}
+            <Route path="notification" element={<NotificationManager />} />{" "}
+            {/* Trang quản lý thong báo*/}
+            <Route
+              path="notification/addnotification"
+              element={<AddNotification />}
+            />{" "}
+            {/* Trang thêm thông báo*/}
+            <Route
+              path="/dashboard/notification/edit/:id"
+              element={<EditNotification />}
+            />
+            <Route path="volunteers" element={<DashboardVolunteers />} />
+            <Route path="volunteers/checkin" element={<CheckIn />} />
+            <Route path="volunteers/checkout" element={<CheckOut />} />
+          </Route>
+          {/* ----------- DASHBOARD (PROTECTED) ----------- */}
           <Route
             path="/dashboard"
             element={
@@ -164,5 +207,4 @@ function App() {
     </AuthProvider>
   );
 }
-
 export default App;
