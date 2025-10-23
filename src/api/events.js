@@ -132,4 +132,190 @@ export async function exportEventsToPDF(eventIds = []) {
     return blob;
 }
 
+/**
+ * Lấy danh sách phiên sự kiện theo ID sự kiện
+ * @param {string|number} eventId - ID của sự kiện
+ * @returns {Promise<Array>} Mảng các phiên sự kiện
+ */
+export async function fetchEventSessions(eventId) {
+    if (!eventId) throw new Error("eventId là bắt buộc");
+    
+    try {
+        const response = await API.get(`/event-sessions/by-event/${eventId}`);
+        const data = response.data?.data ?? response.data;
+        return Array.isArray(data) ? data : [];
+    } catch (error) {
+        console.error('Lỗi khi lấy danh sách phiên sự kiện:', error);
+        throw error;
+    }
+}
+
+/**
+ * Đăng ký tham gia các phiên sự kiện cụ thể
+ * @param {Array} sessionIds - Danh sách ID các phiên muốn đăng ký
+ * @param {number} eventId - ID sự kiện
+ * @returns {Promise<Object>} Kết quả đăng ký
+ */
+export async function registerEventSessions(sessionIds, eventId) {
+    if (!sessionIds || !Array.isArray(sessionIds) || sessionIds.length === 0) {
+        throw new Error("Danh sách phiên sự kiện là bắt buộc");
+    }
+
+    if (!eventId) {
+        throw new Error("ID sự kiện là bắt buộc");
+    }
+
+    try {
+        // Lấy thông tin user hiện tại từ token
+        const userResponse = await API.get('/user');
+        const userId = userResponse.data?.user_id || userResponse.data?.id;
+
+        if (!userId) {
+            throw new Error("Không thể lấy thông tin người dùng");
+        }
+
+        // Gọi API đăng ký với event_id và session_ids
+        const response = await API.post('/registrations/register-session', {
+            event_id: eventId,
+            user_id: userId,
+            session_ids: sessionIds
+        });
+        
+        return {
+            success: true,
+            message: `Đăng ký thành công ${sessionIds.length} phiên sự kiện`,
+            data: response.data
+        };
+    } catch (error) {
+        console.error('Lỗi khi đăng ký phiên sự kiện:', error);
+        throw error;
+    }
+}
+
+/**
+ * Lấy thông tin đăng ký của user cho một event
+ * @param {string|number} eventId - ID sự kiện
+ * @returns {Promise<Object>} Thông tin đăng ký
+ */
+export async function fetchUserEventRegistration(eventId) {
+    if (!eventId) {
+        throw new Error("eventId là bắt buộc");
+    }
+    
+    try {
+        const response = await API.get(`/registrations/user-event/${eventId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Lỗi khi lấy thông tin đăng ký:', error);
+        throw error;
+    }
+}
+
+/**
+ * Hủy đăng ký tham gia một phiên sự kiện
+ * @param {string|number} registrationId - ID đăng ký cần hủy
+ * @returns {Promise<Object>} Kết quả hủy đăng ký
+ */
+export async function cancelEventRegistration(registrationId) {
+    if (!registrationId) {
+        throw new Error("registrationId là bắt buộc");
+    }
+    
+    try {
+        const response = await API.delete(`/event-registrations/${registrationId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Lỗi khi hủy đăng ký:', error);
+        throw error;
+    }
+}
+
+/**
+ * Check-in tham gia phiên sự kiện
+ * @param {string|number} sessionId - ID phiên sự kiện
+ * @returns {Promise<Object>} Kết quả check-in
+ */
+export async function checkInEventSession(sessionId) {
+    if (!sessionId) {
+        throw new Error("sessionId là bắt buộc");
+    }
+    
+    try {
+        const response = await API.post(`/event-sessions/${sessionId}/check-in`);
+        return response.data;
+    } catch (error) {
+        console.error('Lỗi khi check-in:', error);
+        throw error;
+    }
+}
+
+/**
+ * Lấy danh sách đăng ký của người dùng hiện tại
+ * @param {Object} params - Tham số lọc (page, per_page, event_id, status)
+ * @returns {Promise<Object>} Danh sách đăng ký với phân trang
+ */
+export async function fetchUserRegistrations(params = {}) {
+    const {
+        page = 1,
+        per_page = 10,
+        event_id,
+        status
+    } = params;
+    
+    try {
+        const response = await API.get('/user/event-registrations', {
+            params: {
+                page,
+                per_page,
+                event_id,
+                status
+            }
+        });
+        
+        const data = response.data?.data ?? response.data;
+        const meta = response.data?.meta ?? {};
+        
+        return {
+            items: Array.isArray(data) ? data : [],
+            pagination: {
+                total: meta.total || 0,
+                per_page: meta.per_page || per_page,
+                current_page: meta.current_page || page,
+                last_page: meta.last_page || 1,
+            }
+        };
+    } catch (error) {
+        console.error('Lỗi khi lấy danh sách đăng ký:', error);
+        throw error;
+    }
+}
+
+/**
+ * Lấy thông tin chi tiết sự kiện kèm danh sách phiên
+ * @param {string|number} eventId - ID sự kiện
+ * @returns {Promise<Object>} Thông tin sự kiện và danh sách phiên
+ */
+export async function fetchEventDetailWithSessions(eventId) {
+    if (!eventId) throw new Error("eventId là bắt buộc");
+    
+    try {
+        // Gọi song song để lấy thông tin sự kiện và danh sách phiên
+        const [eventResponse, sessionsResponse] = await Promise.all([
+            API.get(`/events/${eventId}`),
+            API.get(`/events/${eventId}/sessions`)
+        ]);
+        
+        const eventData = eventResponse.data?.data ?? eventResponse.data;
+        const sessionsData = sessionsResponse.data?.data ?? sessionsResponse.data;
+        
+        return {
+            ...eventData,
+            sessions: Array.isArray(sessionsData) ? sessionsData : []
+        };
+    } catch (error) {
+        console.error('Lỗi khi lấy thông tin chi tiết sự kiện:', error);
+        throw error;
+    }
+}
+
 

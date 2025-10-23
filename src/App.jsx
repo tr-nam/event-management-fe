@@ -47,6 +47,7 @@ import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 // --- Others ---
 import Home from "./pages/Home";
 import EventDetail from "./pages/EventDetail";
+import EventRegistration from "./pages/EventRegistration";
 import NotFound from "./pages/NotFound";
 
 function App() {
@@ -113,6 +114,7 @@ function App() {
             <Route path="contact" element={<ContactPage />} />
             <Route path="support" element={<SupportView />} />
             <Route path="event/:id" element={<EventDetail />} />
+            <Route path="event/:id/register" element={<EventRegistration />} />
             <Route path="notifications" element={<UserNotifications />} />
             <Route path="lich" element={<Lich />} />
 

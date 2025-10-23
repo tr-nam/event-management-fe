@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button"; // Giả sử bạn dùng Shadcn UI hoặc tương tự
-import BannerCarousel from "@/components/layouts/home/BannerCarousel";
-import FeaturedEventsCarousel from "@/components/layouts/home/FeaturedEventsCarousel";
-import AllEvents from "@/components/layouts/home/AllEvents";
+import { Button } from "@/components/ui/button";
+import BannerCarousel from "@/components/layouts/Home/BannerCarousel";
+import FeaturedEventsCarousel from "@/components/layouts/Home/FeaturedEventsCarousel";
+import AllEvents from "@/components/layouts/Home/AllEvents";
 
 function Home() {
     return (
