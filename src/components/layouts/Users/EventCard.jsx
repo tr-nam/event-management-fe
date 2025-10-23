@@ -1,15 +1,19 @@
 import React from "react";
 import { Calendar, MapPin, Ticket, QrCode, LogOut, User, FileText } from "lucide-react";
 
-const EventCard = ({ event,onAction }) => {
+const EventCard = ({ event, onAction }) => {
   const {
-    title = "Chung kết TIẾNG NÓI TRẺ 2025",
-    dateTime = "14:00-18:30 Chủ Nhật, 30 Th11, 2025",
-    location = "Hội trường lớn Trường Đại học Khoa học - Đại học Thái Nguyên",
+    title = "Chưa có tiêu đề",
+    dateTime = "Chưa có thời gian",
+    location = "Chưa có địa điểm",
     image,
-    status,
-    sessionTitle = "Chung kết TIẾNG NÓI TRẺ 2025", // Tên phiên sự kiện
-    description
+    status = "Pending",
+    sessionTitle = "Chưa có phiên",
+    ticketCode, // Mã điểm danh
+    registeredSessions = [], // Danh sách sessions đã đăng ký
+    description,
+    qrToken, // QR token
+    qrCode // QR code SVG
   } = event || {};
 
   const hasImage = Boolean(image);
@@ -20,7 +24,10 @@ const EventCard = ({ event,onAction }) => {
   const greenBtn = "bg-green-100 text-green-700 border-green-300";
   const orangeBtn = "bg-orange-100 text-orange-700 border-orange-300";
 
-  const checkInBtnCls = `${baseBtn} ${status === "CheckedIn" ? greenBtn : grayBtn}`;
+  // Kiểm tra xem có mã điểm danh không
+  const hasCheckinCode = Boolean(ticketCode);
+  
+  const checkInBtnCls = `${baseBtn} ${status === "CheckIn" ? greenBtn : grayBtn}`;
   const checkOutBtnCls = `${baseBtn} ${orangeBtn}`; // when visible, always highlight checkout
 
   return (
@@ -32,7 +39,7 @@ const EventCard = ({ event,onAction }) => {
           <div className="w-full h-56 bg-cover bg-center bg-gray-200" style={{ backgroundImage: `url(${image})` }} />
         )}
         {/* Content */}
-        <div className="p-4">
+      <div className="p-4">
 
           {/* Title */}
           <h4 className="font-bold text-lg mb-2 text-gray-900">{title}</h4>
@@ -55,12 +62,27 @@ const EventCard = ({ event,onAction }) => {
             <span className="uppercase line-clamp-1">ĐĂNG KÝ {sessionTitle}</span>
           </div>
 
+          {/* QR Code */}
+          {qrCode && (
+            <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+              <div className="text-xs text-gray-600 mb-2 text-center">Mã QR điểm danh</div>
+              <div className="flex justify-center">
+                <div 
+                  className="w-24 h-24 bg-white rounded border"
+                  dangerouslySetInnerHTML={{ __html: qrCode }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Actions */}
           <div className="flex items-center justify-between">
-            <button onClick={() => onAction?.(event, 'checkin')} className={checkInBtnCls}>
-              <QrCode className="w-4 h-4 mr-2" />{status === 'CheckedIn' ? 'Đã check-in' : 'Check in'}
-            </button>
-            {status === 'CheckedIn' && (
+            {hasCheckinCode && (
+              <button onClick={() => onAction?.(event, 'checkin')} className={checkInBtnCls}>
+                <QrCode className="w-4 h-4 mr-2" />{status === 'CheckIn' ? 'Đã check-in' : 'Check in'}
+              </button>
+            )}
+            {status === 'CheckIn' && hasCheckinCode && (
               <button onClick={() => onAction?.(event, 'checkout')} className={`${checkOutBtnCls} animate-shake`}>
                 <LogOut className="w-4 h-4 mr-2" />Check out
               </button>
@@ -100,24 +122,26 @@ const EventCard = ({ event,onAction }) => {
           </div>
 
           {/* Actions */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => onAction?.(event, 'checkin')}
-              className={checkInBtnCls}
-            >
-              <QrCode className="w-4 h-4 mr-2" />
-              {status === "CheckedIn" ? "Đã check-in" : "Check in"}
-            </button>
-            {status === "CheckedIn" && (
+        <div className="flex gap-2">
+            {hasCheckinCode && (
               <button
-                onClick={() => onAction?.(event, 'checkout')}
-                className={`${checkOutBtnCls} animate-shake`}
+                onClick={() => onAction?.(event, 'checkin')}
+                className={checkInBtnCls}
               >
-                <LogOut className="w-4 h-4 mr-2" />
-                Check out
+                <QrCode className="w-4 h-4 mr-2" />
+                {status === "CheckIn" ? "Đã check-in" : "Check in"}
               </button>
             )}
-          </div>
+            {status === "CheckIn" && hasCheckinCode && (
+          <button
+                onClick={() => onAction?.(event, 'checkout')}
+                className={`${checkOutBtnCls} animate-shake`}
+          >
+                <LogOut className="w-4 h-4 mr-2" />
+                Check out
+          </button>
+            )}
+        </div>
         </div>
 
         {/* Right Side - Poster (only if has image) */}
