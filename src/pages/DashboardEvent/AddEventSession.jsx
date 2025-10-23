@@ -1,5 +1,8 @@
-import React, { useState } from "react";
+import React, { useState,useEffect,useRef} from "react";
+import {useNavigate} from "react-router-dom";
+import axios from "axios";
 
+const API_EVENTSES_URL = "http://localhost:8000/api/"
 export default function AddSessionForm() {
     const [formData, setFormData] = useState({
         sessionName: "",
@@ -14,7 +17,7 @@ export default function AddSessionForm() {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
     };
-
+    const navigate = useNavigate();
     const handleSubmit = (e) => {
         e.preventDefault();
         console.log(formData);
@@ -26,7 +29,6 @@ export default function AddSessionForm() {
             <p className="text-gray-500 mb-6">
                 Vui lòng điền đầy đủ thông tin bắt buộc
             </p>
-
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Tên phiên và Thứ tự */}
                 <div className="grid md:grid-cols-2 gap-4">
@@ -136,12 +138,6 @@ export default function AddSessionForm() {
                         className="border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-100"
                     >
                         Hủy bỏ
-                    </button>
-                    <button
-                        type="button"
-                        className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300"
-                    >
-                        Lưu nháp
                     </button>
                     <button
                         type="submit"
