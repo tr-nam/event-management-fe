@@ -1,7 +1,24 @@
-import React from "react";
-import { Calendar, MapPin, Ticket, QrCode, LogOut, User, FileText } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Calendar, MapPin, Ticket, QrCode, LogOut, User, FileText, X, CheckCircle } from "lucide-react";
+import QRCode from 'react-qr-code';
 
 const EventCard = ({ event, onAction }) => {
+  const [showQR, setShowQR] = useState(false);
+  
+  // Ngăn cuộn trang khi modal hiển thị
+  useEffect(() => {
+    if (showQR) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    
+    // Cleanup khi component unmount
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [showQR]);
+  
   const {
     title = "Chưa có tiêu đề",
     dateTime = "Chưa có thời gian",
@@ -13,22 +30,19 @@ const EventCard = ({ event, onAction }) => {
     registeredSessions = [], // Danh sách sessions đã đăng ký
     description,
     qrToken, // QR token
-    qrCode // QR code SVG
+    qrCode, // QR code SVG
+    qr_code // QR code từ API mới
   } = event || {};
 
   const hasImage = Boolean(image);
 
-  // Button styles by status
-  const baseBtn = "flex items-center rounded-lg font-medium border hover:opacity-95 px-3 py-1.5 text-xs md:px-4 md:py-2 md:text-sm";
-  const grayBtn = "bg-gray-100 text-gray-700 border-gray-300";
-  const greenBtn = "bg-green-100 text-green-700 border-green-300";
-  const orangeBtn = "bg-orange-100 text-orange-700 border-orange-300";
+  // Button styles by status - màu xám không viền
+  const baseBtn = "flex items-center rounded-lg font-medium hover:opacity-95 px-3 py-1.5 text-xs md:px-4 md:py-2 md:text-sm transition-colors";
+  const grayBtn = "bg-gray-100 text-gray-700 hover:bg-gray-200";
+  const grayBtnActive = "bg-gray-200 text-gray-700 hover:bg-gray-300";
 
-  // Kiểm tra xem có mã điểm danh không
-  const hasCheckinCode = Boolean(ticketCode);
-  
-  const checkInBtnCls = `${baseBtn} ${status === "CheckIn" ? greenBtn : grayBtn}`;
-  const checkOutBtnCls = `${baseBtn} ${orangeBtn}`; // when visible, always highlight checkout
+  // Kiểm tra xem có mã điểm danh không (QR token)
+  const hasCheckinCode = Boolean(qr_code?.qr_token);
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden md:h-72">
@@ -62,30 +76,60 @@ const EventCard = ({ event, onAction }) => {
             <span className="uppercase line-clamp-1">ĐĂNG KÝ {sessionTitle}</span>
           </div>
 
-          {/* QR Code */}
-          {qrCode && (
-            <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-              <div className="text-xs text-gray-600 mb-2 text-center">Mã QR điểm danh</div>
-              <div className="flex justify-center">
-                <div 
-                  className="w-24 h-24 bg-white rounded border"
-                  dangerouslySetInnerHTML={{ __html: qrCode }}
-                />
+          {/* QR Code Modal */}
+          {qr_code?.qr_token && (
+            <>
+              <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+                <div className="text-xs text-gray-600 mb-2 text-center">Mã QR điểm danh</div>
+                <div className="flex justify-center">
+                  {qr_code.qr_image_url ? (
+                    <img 
+                      src={qr_code.qr_image_url} 
+                      alt="QR Code" 
+                      className="w-24 h-24 bg-white rounded border"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 bg-white rounded border flex items-center justify-center">
+                      <div className="text-center">
+                        <QrCode className="w-8 h-8 mx-auto text-gray-400 mb-1" />
+                        <div className="text-xs text-gray-500">Token: {qr_code.qr_token.substring(0, 8)}...</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="text-xs text-gray-500 text-center mt-2">
+                  Hiệu lực đến: {new Date(qr_code.valid_to).toLocaleString('vi-VN')}
+                </div>
               </div>
-            </div>
+            </>
           )}
 
           {/* Actions */}
           <div className="flex items-center justify-between">
-            {hasCheckinCode && (
-              <button onClick={() => onAction?.(event, 'checkin')} className={checkInBtnCls}>
-                <QrCode className="w-4 h-4 mr-2" />{status === 'CheckIn' ? 'Đã check-in' : 'Check in'}
+            {/* Button Check-in (hiển thị QR khi click) */}
+            {status === 'Pending' && hasCheckinCode && (
+              <button 
+                onClick={() => setShowQR(!showQR)} 
+                className={`${baseBtn} ${grayBtnActive}`}
+              >
+                <QrCode className="w-4 h-4 mr-2" />
+                {showQR ? 'Ẩn QR' : 'Check in'}
               </button>
             )}
+            
+            {/* Button Check-out (chỉ hiển thị khi đã check-in) */}
             {status === 'CheckIn' && hasCheckinCode && (
-              <button onClick={() => onAction?.(event, 'checkout')} className={`${checkOutBtnCls} animate-shake`}>
+              <button onClick={() => onAction?.(event, 'checkout')} className={`${baseBtn} ${grayBtnActive}`}>
                 <LogOut className="w-4 h-4 mr-2" />Check out
               </button>
+            )}
+            
+            {/* Hiển thị trạng thái đã hoàn thành */}
+            {status === 'CheckOut' && (
+              <div className={`${baseBtn} ${grayBtn}`}>
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Đã điểm danh
+              </div>
             )}
           </div>
         </div>
@@ -123,23 +167,34 @@ const EventCard = ({ event, onAction }) => {
 
           {/* Actions */}
         <div className="flex gap-2">
-            {hasCheckinCode && (
+            {/* Button Check-in (hiển thị QR khi click) */}
+            {status === 'Pending' && hasCheckinCode && (
               <button
-                onClick={() => onAction?.(event, 'checkin')}
-                className={checkInBtnCls}
+                onClick={() => setShowQR(!showQR)}
+                className={`${baseBtn} ${grayBtnActive}`}
               >
                 <QrCode className="w-4 h-4 mr-2" />
-                {status === "CheckIn" ? "Đã check-in" : "Check in"}
+                {showQR ? 'Ẩn QR' : 'Check in'}
               </button>
             )}
-            {status === "CheckIn" && hasCheckinCode && (
-          <button
+            
+            {/* Button Check-out (chỉ hiển thị khi đã check-in) */}
+            {status === 'CheckIn' && hasCheckinCode && (
+              <button
                 onClick={() => onAction?.(event, 'checkout')}
-                className={`${checkOutBtnCls} animate-shake`}
-          >
+                className={`${baseBtn} ${grayBtnActive}`}
+              >
                 <LogOut className="w-4 h-4 mr-2" />
                 Check out
-          </button>
+              </button>
+            )}
+            
+            {/* Hiển thị trạng thái đã hoàn thành */}
+            {status === 'CheckOut' && (
+              <div className={`${baseBtn} ${grayBtn}`}>
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Đã điểm danh
+              </div>
             )}
         </div>
         </div>
@@ -151,6 +206,48 @@ const EventCard = ({ event, onAction }) => {
           </div>
         )}
       </div>
+
+      {/* Modal hiển thị QR code lớn */}
+      {showQR && qr_code?.qr_token && (
+        <div 
+          className="fixed inset-0 bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          style={{ overflow: 'hidden' }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowQR(false);
+            }
+          }}
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+            {/* Header */}
+            <div className="text-center mb-1">
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">Mã QR điểm danh</h3>
+            </div>
+            
+            {/* QR Code */}
+            <div className="text-center mb-6">
+              <div className="w-48 h-48 mx-auto bg-white rounded p-4">
+                <QRCode
+                  value={qr_code.qr_token}
+                  size={192}
+                  style={{ height: "auto", maxWidth: "100%", width: "100%" }}
+                />
+              </div>
+              <p className="text-sm text-gray-600 mt-2">{sessionTitle}</p>
+            </div>
+            
+            {/* Close Button */}
+            <div className="text-center">
+              <button
+                onClick={() => setShowQR(false)}
+                className="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-6 rounded-lg transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
