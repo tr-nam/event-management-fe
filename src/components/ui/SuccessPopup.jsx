@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle, Clock, QrCode, MapPin } from 'lucide-react';
+import QRCode from 'react-qr-code';
 
 const SuccessPopup = ({ 
     isOpen, 
@@ -66,12 +67,11 @@ const SuccessPopup = ({
                                 />
                             ) : (
                                 <div className="w-32 h-32 mx-auto bg-white rounded border flex items-center justify-center">
-                                    <div className="text-center">
-                                        <QrCode className="w-12 h-12 mx-auto text-gray-400 mb-2" />
-                                        <div className="text-xs text-gray-500 font-mono">
-                                            {qrCode.qr_token?.substring(0, 16)}...
-                                        </div>
-                                    </div>
+                                    <QRCode 
+                                        value={qrCode.qr_token} 
+                                        size={128} 
+                                        style={{ height: "auto", maxWidth: "100%", width: "100%" }} 
+                                    />
                                 </div>
                             )}
                             <p className="text-sm text-gray-600 mt-3">

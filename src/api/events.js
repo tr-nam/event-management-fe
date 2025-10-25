@@ -318,4 +318,26 @@ export async function fetchEventDetailWithSessions(eventId) {
     }
 }
 
+/**
+ * Xử lý checkout bằng QR token
+ * @param {string} qrToken - QR token từ mã QR checkout
+ * @returns {Promise<Object>} Kết quả checkout
+ */
+export async function processCheckOut(qrToken) {
+    if (!qrToken) throw new Error("qrToken là bắt buộc");
+    
+    try {
+        const response = await API.post('/check-out', {
+            qr_token: qrToken
+        });
+        
+        return response.data;
+    } catch (error) {
+        console.error('Lỗi khi checkout:', error);
+        throw error;
+    }
+}
+
+
+
 
