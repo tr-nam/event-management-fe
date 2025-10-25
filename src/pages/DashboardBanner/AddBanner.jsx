@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react"; // Thêm useEffect
 import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 
-// ⚠️⚠️ BƯỚC QUAN TRỌNG NHẤT: THAY ĐỔI ĐỊA CHỈ NÀY ⚠️⚠️
 const BASE_API_URL = "http://localhost:8000";
 
 // Khởi tạo instance Axios đã cấu hình
@@ -11,7 +11,6 @@ const API = axios.create({
   withCredentials: true, // Vẫn giữ để xử lý CSRF cookie
 });
 
-// 💡💡💡 ĐIỀU CHỈNH AXIOS INTERCEPTOR ĐỂ GỬI TOKEN TỪ LOCAL STORAGE 💡💡💡
 // Hàm này sẽ chạy trước MỌI request
 API.interceptors.request.use(
     (config) => {
@@ -93,8 +92,8 @@ const MessageModal = ({ show, onClose, type, message }) => {
 // --- ADD BANNER COMPONENT ---
 const AddBanner = () => {
   const [title, setTitle] = useState("");
-  const [desc, setDesc] = useState("");
   const [link, setLink] = useState("");
+  const navigate = useNavigate();
   const [status, setStatus] = useState(true);
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -125,7 +124,7 @@ const AddBanner = () => {
     e.preventDefault();
     if (isLoading) return;
 
-    if (!title || !desc || !link || !image) {
+    if (!title || !link || !image) {
       setModalMessage({ type: 'error', text: "Vui lòng nhập đầy đủ Tiêu đề, Mô tả, Đường dẫn và Ảnh Banner!" });
       setShowModal(true);
       return;
@@ -146,7 +145,7 @@ const AddBanner = () => {
 
       // 2️⃣ Upload ảnh trước (Route này đã là Public và giờ có thể mang Bearer Token)
       const formDataImg = new FormData();
-      formDataImg.append("image", image);
+      formDataImg.append("media_image", image);
 
       const uploadRes = await API.post("/api/banners/upload-image", formDataImg, {
         headers: {
@@ -171,9 +170,11 @@ const AddBanner = () => {
 
       setModalMessage({ type: 'success', text: `Banner "${title}" đã được lưu thành công!` });
       setShowModal(true);
-
+      setTimeout(() => {
+        navigate("/dashboard/banners");
+      }, 1000);
       // Reset form
-      setTitle(""); setDesc(""); setLink(""); setStatus(true); setImage(null);
+      setTitle(""); setLink(""); setStatus(true); setImage(null);
       if (preview) URL.revokeObjectURL(preview); setPreview(null);
 
     } catch (err) {
@@ -204,10 +205,6 @@ const AddBanner = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Tiêu đề Banner *</label>
               <input type="text" placeholder="Ví dụ: Khuyến mãi Tết 2024" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Mô tả Banner *</label>
-              <textarea rows="3" placeholder="Mô tả ngắn gọn..." value={desc} onChange={(e) => setDesc(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Đường dẫn liên kết *</label>
