@@ -1,9 +1,35 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import QRScanner from "../../common/QRScanner";
+import { checkinVolunteer } from "@/api/Volunteers/checkin";
 
 const CheckIn = () => {
     const [scanResult, setScanResult] = useState(null);
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [checkinStatus, setCheckinStatus] = useState(null);
+
+    useEffect(() => {
+        const CheckIn = async () => {
+            setLoading(true);
+            try {
+                const response = await checkinVolunteer({
+                    qr_token: scanResult.text,
+                });
+                setCheckinStatus(response.data);
+                console.log("✅ Check-in thành công:", response.data);
+            } catch (err) {
+                console.error("❌ Lỗi khi check-in:", err.message || err);
+                setError("Đã xảy ra lỗi khi check-in. Vui lòng thử lại.");
+            } finally {
+                setLoading(false);
+            }
+        }
+        if (scanResult) {
+            console.log("✅ Quét thành công:", scanResult);
+            CheckIn();
+        }
+    }, [scanResult]);
+
 
     const handleScan = (text, format) => {
         const newResult = {
@@ -41,6 +67,16 @@ const CheckIn = () => {
                     <p className="text-xs text-gray-500 mt-2">
                         ⏰ Thời gian: {scanResult.time}
                     </p>
+                </div>
+            )}
+            {/* Hiển thị trạng thái check-in */}
+            {loading && (
+                <div className="mt-4 text-blue-600 bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm">
+                    ⏳ Đang xử lý check-in...
+                </div>)}
+            {checkinStatus && (
+                <div className="mt-4 text-green-600 bg-green-50 border border-green-200 rounded-lg p-3 text-sm">
+                    🎉 Check-in thành công! Chào mừng bạn, {checkinStatus.name}!
                 </div>
             )}
 
