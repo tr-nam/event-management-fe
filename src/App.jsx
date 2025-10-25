@@ -24,6 +24,7 @@ import EventsAttendedTab from "./pages/Info/tabs/EventsAttendedTab";
 import RegisteredEventsTab from "./pages/Info/tabs/RegisteredEventsTab";
 import RewardsTab from "./pages/Info/tabs/RewardsTab";
 import AccountTab from "./pages/Info/tabs/AccountTab";
+import Search  from "./pages/Info/Search.jsx";
 
 // --- Layouts ---
 import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
@@ -117,6 +118,7 @@ function App() {
             <Route path="event/:id/register" element={<EventRegistration />} />
             <Route path="notifications" element={<UserNotifications />} />
             <Route path="lich" element={<Lich />} />
+            <Route path="search" element={<Search />} />
 
             {/* Profile (Protected) */}
             <Route
