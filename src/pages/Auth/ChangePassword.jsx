@@ -111,15 +111,8 @@ const ChangePassword = () => {
   return (
     <div className="flex items-center justify-center min-h-screen w-full p-4 font-sans bg-gray-50">
       <div className="w-full max-w-md p-6 sm:p-8 bg-white rounded-xl shadow-2xl relative border-2 border-sky-300/50">
-        {/* Nút đóng */}
-        <Link
-          to="/"
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition duration-150"
-          aria-label="Đóng"
-        >
-          <X size={24} />
-        </Link>
 
+        
         {/* Tiêu đề */}
         <div className="mb-8 mt-2">
           <h1 className="text-3xl font-extrabold text-gray-900">Thay đổi mật khẩu</h1>
