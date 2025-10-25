@@ -102,7 +102,7 @@ export default function EventView() {
                         <div className="flex justify-end pt-4">
                             <Button
                                 onClick={() =>
-                                    navigate(`/dashboard/events/${id}/add-session`)
+                                    navigate(`/dashboard/events/${id}/addeventsession`)
                                 }
                                 className="bg-blue-600 text-white hover:bg-blue-700"
                             >
