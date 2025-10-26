@@ -42,6 +42,9 @@ import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
 import NotificationManager from "./pages/DashboardNotification/NotificationManager.jsx";
 import AddNotification from "./pages/DashboardNotification/AddNotification.jsx";
 import EditNotification from "./pages/DashboardNotification/EditNotification.jsx";
+import SemesterManager from "./pages/DashboardSemester/SemesterManager.jsx";
+import AddSemester from "./pages/DashboardSemester/AddSemester.jsx";  
+import EditSemester from "./pages/DashboardSemester/EditSemester.jsx";
 import DashboardStatistics from "./pages/DashboardStatistics/statistics.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -101,25 +104,19 @@ function App() {
             <Route path="events" element={<EventManager />} />
             <Route path="events/addevent" element={<AddEvent />} />
             <Route path="events/view/:id" element={<EventView />} />
-            <Route
-              path="events/:id/addeventsession"
-              element={<AddEventSession />}
-            />
+            <Route path="events/:id/addeventsession"element={<AddEventSession />}/>
             <Route path="banners" element={<BannerManager />} />
             <Route path="banners/addbanner" element={<AddBanner />} />
             <Route path="banners/editbanner/:id" element={<EditBanner />} />
             <Route path="notification" element={<NotificationManager />} />
-            <Route
-              path="notification/addnotification"
-              element={<AddNotification />}
-            />
-            <Route
-              path="notification/edit/:id"
-              element={<EditNotification />}
-            />
+            <Route path="notification/addnotification" element={<AddNotification />} />
+            <Route  path="notification/edit/:id"  element={<EditNotification />} />
             <Route path="volunteers" element={<DashboardVolunteers />} />
             <Route path="volunteers/checkin" element={<CheckIn />} />
             <Route path="volunteers/checkout" element={<CheckOut />} />
+            <Route path="semesters" element={<SemesterManager />} />
+            <Route path="semesters/addsemester" element={<AddSemester />} />
+            <Route path="semesters/editsemester/:id" element={<EditSemester />} />
           </Route>
 
           {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
