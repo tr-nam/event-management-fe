@@ -1,7 +1,8 @@
 // components/common/ProtectedRoute.jsx
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "../../pages/Auth/AuthContext.jsx"; // Đảm bảo đường dẫn đúng
+// Đảm bảo đường dẫn này đúng
+import { useAuth } from "../../pages/Auth/AuthContext.jsx"; 
 
 const ProtectedRoute = ({ children }) => {
   const { isLoggedIn, user } = useAuth();
@@ -27,12 +28,13 @@ const ProtectedRoute = ({ children }) => {
   if (location.pathname === "/login") {
     return <Navigate to="/" replace />;
   }
-  // 3b. Nếu họ cố vào lại /change-password
-  if (location.pathname === "/change-password") {
-     return <Navigate to="/" replace />;
-  }
 
-  // 3c. Cho phép truy cập bình thường
+  /* <<< LỖI ĐÃ ĐƯỢC XÓA BỎ TẠI ĐÂY >>>
+    Tôi đã xóa logic (3b) chặn người dùng bình thường 
+    vào lại trang /change-password.
+  */
+
+  // 3c. (Giờ là 3b) Cho phép truy cập bình thường
   return children;
 };
 
