@@ -5,6 +5,7 @@ import {
   Users,
   Menu,
   X,
+  BookOpen,BarChart2
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
@@ -34,8 +35,14 @@ const menuItems = [
   {
     id: 7,
     label: "Thống kê",
-    icon: <ClipboardPlus />,
+    icon: <BarChart2 />,
     path: "/dashboard/statistics",
+  },
+    {
+    id: 8,
+    label: "Hoc kỳ",
+    icon: <BookOpen />,
+    path: "/dashboard/semesters",
   },
 ];
 
