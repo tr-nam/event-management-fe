@@ -55,7 +55,7 @@ import Home from "./pages/Home";
 import EventDetail from "./pages/EventDetail";
 import EventRegistration from "./pages/EventRegistration";
 import NotFound from "./pages/NotFound";
-
+import DynamicTitle from "./components/common/DynamicTitle.jsx";
 function App() {
   // 🔒 Chặn quay lại sau khi đăng xuất (Giữ nguyên)
   useEffect(() => {
@@ -72,6 +72,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+       <DynamicTitle />
         <Routes>
           {/* ----------- AUTH ROUTES (Không có layout) ----------- */}
           <Route path="/login" element={<Login />} />
