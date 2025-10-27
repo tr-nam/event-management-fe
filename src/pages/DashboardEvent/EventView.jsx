@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, MapPin, Users } from "lucide-react";
 import { toast } from "react-toastify";
 import TabEvent from "@/components/common/TabEvent.jsx";
+import {deleteEventSessions} from "@/api/EventSes/eventsession.jsx";
 export default function EventView() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -40,6 +41,18 @@ export default function EventView() {
             setSessions(res.data.data || []);
         } catch (err) {
             console.error("❌ Lỗi khi lấy danh sách phiên:", err);
+        }
+    };
+    //xoa phien su kien
+    const handleDeleteSession = async (sess_id) =>{
+        if(!window.confirm("Bạn có chắc chắn xóa phiên sự kiện?")) return;
+        try{
+            await deleteEventSessions(sess_id, token);
+            setSessions((prev) => prev.filter((s) => s.sess_id !== sess_id));
+            toast.success("Đã xóa phiên sự kiện thành công!");
+        }catch (err){
+            console.error("Lỗi khi xóa phiên sự kiện:", err)
+            toast.error("Xóa phiên sự kiện thất bại")
         }
     };
 
@@ -128,20 +141,42 @@ export default function EventView() {
                     ) : sessions.length > 0 ? (
                         <ul className="divide-y divide-gray-200">
                             {sessions.map((s) => (
-                                <li key={s.sess_id} className="py-3">
-                                    <div className="font-medium text-gray-800">{s.sess_name}</div>
-                                    <div className="text-sm text-gray-600">
-                                        Bắt đầu: {new Date(s.sess_start_time).toLocaleString()} <br />
-                                        Kết thúc: {new Date(s.sess_end_time).toLocaleString()}
+                                <li
+                                    key={s.sess_id}
+                                    className="py-3 flex justify-between items-start gap-4"
+                                >
+                                    {/* Thông tin bên trái */}
+                                    <div>
+                                        <div className="font-medium text-gray-800">{s.sess_name}</div>
+                                        <div className="text-sm text-gray-600">
+                                            Bắt đầu: {new Date(s.sess_start_time).toLocaleString()} <br />
+                                            Kết thúc: {new Date(s.sess_end_time).toLocaleString()}
+                                        </div>
+                                        {s.sess_description && (
+                                            <p className="text-sm text-gray-500 mt-1">{s.sess_description}</p>
+                                        )}
                                     </div>
-                                    {s.sess_description && (
-                                        <p className="text-sm text-gray-500 mt-1">
-                                            {s.sess_description}
-                                        </p>
-                                    )}
+
+                                    {/* Nút hành động bên phải */}
+                                    <div className="flex gap-2 mt-20">
+                                        <button
+                                            className="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-md text-sm transition"
+                                            onClick={() => handleEditSession(s.sess_id)}
+                                        >
+                                            📝 Chỉnh sửa
+                                        </button>
+
+                                        <button
+                                            className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-md text-sm transition"
+                                            onClick={() => handleDeleteSession(s.sess_id)}
+                                        >
+                                            🗑️ Xóa
+                                        </button>
+                                    </div>
                                 </li>
                             ))}
                         </ul>
+
                     ) : (
                         <p className="text-gray-500">Chưa có phiên sự kiện nào.</p>
                     )}

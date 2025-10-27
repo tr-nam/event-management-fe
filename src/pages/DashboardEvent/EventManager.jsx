@@ -168,7 +168,9 @@ export default function DashboardEvents() {
                                                 <img
                                                     src={
                                                         event.event_cover_image
-                                                            ? `http://localhost:8000${event.event_cover_image}`
+                                                            ? event.event_cover_image.startsWith("http")
+                                                            ? event.event_cover_image
+                                                            :`http://localhost:8000${event.event_cover_image}`
                                                             : "https://via.placeholder.com/100x60?text=No+Image"
                                                     }
                                                     alt={event.event_title}
