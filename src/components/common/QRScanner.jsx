@@ -2,15 +2,19 @@ import React, { useEffect, useRef, useState } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import { NotFoundException } from "@zxing/library";
 
-const QRScanner = ({ onScan, onError }) => {
+const QRScanner = ({ onScan, onError, paused = false }) => {
     const videoRef = useRef(null);
     const codeReaderRef = useRef(null);
+    const lastResultRef = useRef(null);
+    const notFoundTimerRef = useRef(null);
+
     const [devices, setDevices] = useState([]);
     const [selectedDeviceId, setSelectedDeviceId] = useState(null);
     const [isScanning, setIsScanning] = useState(false);
 
     useEffect(() => {
         codeReaderRef.current = new BrowserMultiFormatReader();
+
         const initCameras = async () => {
             try {
                 const videoDevices = await BrowserMultiFormatReader.listVideoInputDevices();
@@ -28,13 +32,15 @@ const QRScanner = ({ onScan, onError }) => {
             }
         };
         initCameras();
+
         return () => stopScanner();
     }, []);
 
     useEffect(() => {
-        if (selectedDeviceId) startScanner();
+        if (selectedDeviceId && !paused) startScanner();
+        else stopScanner();
         return () => stopScanner();
-    }, [selectedDeviceId]);
+    }, [selectedDeviceId, paused]);
 
     const startScanner = async () => {
         stopScanner();
@@ -44,8 +50,16 @@ const QRScanner = ({ onScan, onError }) => {
                 selectedDeviceId,
                 videoRef.current,
                 (result, err) => {
-                    if (result) handleScanResult(result);
-                    if (err && !(err instanceof NotFoundException)) {
+                    if (result) {
+                        handleScanResult(result);
+                    } else if (err instanceof NotFoundException) {
+                        // Khi không thấy mã QR trong khung
+                        clearTimeout(notFoundTimerRef.current);
+                        notFoundTimerRef.current = setTimeout(() => {
+                            // Reset sau khi không thấy mã ~800ms
+                            lastResultRef.current = null;
+                        }, 800);
+                    } else if (err) {
                         console.warn("Decode error:", err.message);
                     }
                 }
@@ -58,30 +72,27 @@ const QRScanner = ({ onScan, onError }) => {
 
     const stopScanner = () => {
         if (codeReaderRef.current) {
-            // Lấy stream đang hoạt động từ instance của codeReader
             const stream = codeReaderRef.current.stream;
-
-            // Kiểm tra xem stream có tồn tại không
             if (stream) {
-                // Lặp qua tất cả các track (video, audio) và dừng chúng lại
-                stream.getTracks().forEach(track => track.stop());
+                stream.getTracks().forEach((track) => track.stop());
             }
-
-            // Dọn dẹp thẻ video để chắc chắn nó không còn hiển thị khung hình cuối cùng
             if (videoRef.current) {
                 videoRef.current.srcObject = null;
             }
-
             setIsScanning(false);
         }
     };
 
     const handleScanResult = (result) => {
         const text = result.getText();
-        if (text) {
-            onScan?.(text);
-            playBeep();
-        }
+        if (!text) return;
+
+        // Ngăn lặp: chỉ xử lý khi khác mã trước đó
+        if (lastResultRef.current === text) return;
+        lastResultRef.current = text;
+
+        onScan?.(text);
+        playBeep();
     };
 
     const playBeep = () => {
