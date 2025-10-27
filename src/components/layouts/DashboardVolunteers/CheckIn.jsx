@@ -28,12 +28,11 @@ const CheckIn = () => {
             const response = await checkinVolunteer({
                 qr_token: qrText,
             });
-            console.log(response);
 
-            const attendee = response.data.attendee;
+            const attendee = response.data.data.attendee;
             setDialogInfo({
                 title: "Điểm danh thành công!",
-                description: `Chào mừng bạn, ${attendee.name}!\nMã sinh viên: ${attendee.student_id}\nThời gian điểm danh: ${response.data.checkin_time}`,
+                description: `Chào mừng bạn, ${attendee.name}!\nMã sinh viên: ${attendee.student_id}\nThời gian điểm danh: ${response.data.data.checkin_time}`,
                 type: "success",
             });
             setOpen(true);
