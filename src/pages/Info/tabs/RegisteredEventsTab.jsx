@@ -65,7 +65,7 @@ const RegisteredEventsTab = () => {
         <div className="space-y-4 sm:space-y-6">
           {events.map((ev) => (
             <EventCard
-              key={ev.id || ev._id}
+              key={ev.unique_id || ev.id || ev._id}
               event={ev}
               type="registered"
               onAction={handleAction}
