@@ -2,11 +2,13 @@ import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+// import "react-toastify/dist/ReactToastify.css"; // Đã comment lại để tránh lỗi build
 import { useNavigate } from "react-router-dom";
 
+// API Endpoints_id
 const API_EVENT_URL = "http://localhost:8000/api/events";
 const API_UNIT_URL = "http://localhost:8000/api/organizing-units";
+const API_SEMESTER_URL = "http://localhost:8000/api/semesters";
 
 export default function AddEventForm() {
     // === State sự kiện ===
@@ -20,29 +22,56 @@ export default function AddEventForm() {
     const [location, setLocation] = useState("");
     const navigate = useNavigate();
 
+    // === State điểm và học kỳ ===
+    const [points_id, setpoints_id] = useState(""); // Lưu giá trị điểm (1-6)
+    const [semesterId, setSemesterId] = useState("");
+
     // === State đơn vị tổ chức ===
     const [units, setUnits] = useState([]);
     const [selectedUnits, setSelectedUnits] = useState([]);
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const dropdownRef = useRef(null);
 
+    // === State học kỳ ===
+    const [semesters, setSemesters] = useState([]);
+
     // === State ảnh ===
     const [coverFile, setCoverFile] = useState(null);
     const [coverURL, setCoverURL] = useState("");
     const [previewImage, setPreviewImage] = useState("");
 
-    // === Lấy danh sách đơn vị ===
+    // === Lấy danh sách đơn vị & học kỳ ===
     useEffect(() => {
-        const fetchUnits = async () => {
+        const fetchData = async () => {
+            const token = localStorage.getItem("authToken");
+            if (!token) {
+                toast.error("Phiên đăng nhập hết hạn, vui lòng đăng nhập lại.");
+                // navigate("/login");
+                return;
+            }
+
+            const authHeaders = {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            };
+
             try {
-                const res = await axios.get(API_UNIT_URL);
-                setUnits(res.data);
+                const [unitRes, semesterRes] = await Promise.all([
+                    axios.get(API_UNIT_URL, authHeaders),
+                    axios.get(API_SEMESTER_URL, authHeaders)
+                ]);
+
+                setUnits(unitRes.data);
+                setSemesters(semesterRes.data || []);
+
             } catch (error) {
-                console.error("Lấy danh sách đơn vị lỗi:", error);
+                console.error("Lỗi tải dữ liệu (đơn vị/học kỳ):", error);
+                toast.error("Không thể tải dữ liệu cần thiết cho form.");
             }
         };
-        fetchUnits();
-    }, []);
+        fetchData();
+    }, [navigate]);
 
     // Đóng dropdown khi click ra ngoài
     useEffect(() => {
@@ -64,13 +93,16 @@ export default function AddEventForm() {
             const reader = new FileReader();
             reader.onload = (e) => setPreviewImage(e.target.result);
             reader.readAsDataURL(file);
+        } else {
+             setPreviewImage(""); // Xóa preview nếu không chọn file
         }
     };
 
     const handleURLChange = (e) => {
-        setCoverURL(e.target.value);
+        const url = e.target.value;
+        setCoverURL(url);
         setCoverFile(null);
-        setPreviewImage(e.target.value);
+        setPreviewImage(url); // Hiển thị URL làm preview
     };
 
     // === Tạo sự kiện ===
@@ -78,12 +110,14 @@ export default function AddEventForm() {
         const token = localStorage.getItem("authToken");
 
         if (!token) return toast.error("Vui lòng đăng nhập!");
-        if (!eventCode || !title || !type || !startTime || !endTime || !location || selectedUnits.length === 0)
-            return toast.error("Vui lòng điền đầy đủ các trường bắt buộc!");
+
+        if (!eventCode || !title || !type || !startTime || !endTime || !location || selectedUnits.length === 0 || !points_id || !semesterId)
+            return toast.error("Vui lòng điền đầy đủ các trường bắt buộc (*)");
 
         if (new Date(startTime) <= new Date()) return toast.error("Thời gian bắt đầu phải sau hiện tại!");
         if (new Date(endTime) <= new Date(startTime)) return toast.error("Thời gian kết thúc phải sau thời gian bắt đầu!");
 
+        // Định dạng lại thời gian trước khi gửi
         const formattedStartTime = startTime.replace("T", " ") + ":00";
         const formattedEndTime = endTime.replace("T", " ") + ":00";
 
@@ -96,16 +130,26 @@ export default function AddEventForm() {
         formData.append("event_start_time", formattedStartTime);
         formData.append("event_end_time", formattedEndTime);
         formData.append("event_location", location);
-        formData.append("faculty_ids", JSON.stringify(selectedUnits));
+        formData.append("faculty_ids", JSON.stringify(selectedUnits)); // Backend cần parse JSON này
 
-        if (coverFile) formData.append("event_cover_image", coverFile);
-        else if (coverURL) formData.append("event_cover_image_url", coverURL);
+        // 🔹 SỬA LỖI: Gửi đúng tên trường 'points_id'
+        formData.append("points_id", points_id);
+        formData.append("semester_id", semesterId);
+
+
+        if (coverFile) {
+            formData.append("event_cover_image", coverFile);
+        } else if (coverURL) {
+            // Nếu backend hỗ trợ URL, gửi key riêng
+            formData.append("event_cover_image_url", coverURL);
+        }
+        // Nếu không có ảnh nào, không cần append gì cả
 
         try {
             const res = await axios.post(API_EVENT_URL, formData, {
                 headers: {
                     Authorization: `Bearer ${token}`,
-                    "Content-Type": "multipart/form-data",
+                    "Content-Type": "multipart/form-data", // Quan trọng khi gửi file
                 },
             });
 
@@ -114,7 +158,8 @@ export default function AddEventForm() {
                 setTimeout(() =>{
                     navigate('/dashboard/events')
                 },1000)
-                // Reset form sự kiện
+
+                // Reset form
                 setEventCode("");
                 setTitle("");
                 setType("");
@@ -127,12 +172,21 @@ export default function AddEventForm() {
                 setCoverFile(null);
                 setCoverURL("");
                 setPreviewImage("");
+                setpoints_id("");
+                setSemesterId("");
             } else {
-                toast.error(res.data.message || "Có lỗi xảy ra!");
+                // Lỗi trả về từ API (validation error, etc.)
+                toast.error(res.data.message || "Có lỗi xảy ra khi tạo sự kiện!");
             }
         } catch (error) {
-            console.error(error);
-            toast.error(error.response?.data?.message || "Lỗi API hoặc dữ liệu gửi không hợp lệ!");
+            console.error("Lỗi khi gọi API tạo sự kiện:", error);
+            // Xử lý lỗi chi tiết hơn (ví dụ: lỗi validation 422)
+            if (error.response && error.response.data && error.response.data.errors) {
+                 const firstError = Object.values(error.response.data.errors)[0][0];
+                 toast.error(firstError || "Dữ liệu không hợp lệ!");
+            } else {
+                 toast.error(error.response?.data?.message || "Lỗi máy chủ hoặc mạng!");
+            }
         }
     };
 
@@ -151,14 +205,14 @@ export default function AddEventForm() {
                             placeholder="Mã sự kiện *"
                             value={eventCode}
                             onChange={(e) => setEventCode(e.target.value)}
-                            className="w-full border rounded-lg p-2"
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
                         />
                         <input
                             type="text"
                             placeholder="Tiêu đề *"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full border rounded-lg p-2"
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
                         />
                     </div>
 
@@ -167,43 +221,77 @@ export default function AddEventForm() {
                         <select
                             value={type}
                             onChange={(e) => setType(e.target.value)}
-                            className="w-full border rounded-lg p-2"
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
                         >
                             <option value="">Loại sự kiện *</option>
                             <option value="1">Công khai</option>
                             <option value="2">Nội bộ</option>
+                            {/* Thêm các loại khác nếu cần */}
                         </select>
                         <input
                             type="number"
-                            placeholder="Số lượng tối đa"
+                            placeholder="Số lượng tối đa (0 nếu không giới hạn)"
                             value={maxParticipants}
                             onChange={(e) => setMaxParticipants(e.target.value)}
-                            className="w-full border rounded-lg p-2"
+                             min="0" // Cho phép nhập 0
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
                         />
+                    </div>
+
+                    {/* Học kỳ & Điểm */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <select
+                            value={semesterId}
+                            onChange={(e) => setSemesterId(e.target.value)}
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+                        >
+                            <option value="">Chọn học kỳ *</option>
+                            {semesters.map((semester) => (
+                                <option key={semester.semester_id} value={semester.semester_id}>
+                                    {semester.semester_name}
+                                </option>
+                            ))}
+                        </select>
+                        <select
+                            value={points_id}
+                            onChange={(e) => setpoints_id(e.target.value)}
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500 text-gray-700"
+                        >
+                            <option value="">Chọn điểm rèn luyện *</option>
+                            {[1, 2, 3, 4, 5, 6].map((p) => (
+                                <option key={p} value={p}>{p} điểm</option>
+                            ))}
+                        </select>
                     </div>
 
                     {/* Mô tả */}
                     <textarea
-                        placeholder="Mô tả"
+                        placeholder="Mô tả sự kiện"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className="w-full border rounded-lg p-2 h-24"
+                        className="w-full border rounded-lg p-2 h-24 focus:ring-blue-500 focus:border-blue-500"
                     />
 
                     {/* Thời gian */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input
-                            type="datetime-local"
-                            value={startTime}
-                            onChange={(e) => setStartTime(e.target.value)}
-                            className="w-full border rounded-lg p-2"
-                        />
-                        <input
-                            type="datetime-local"
-                            value={endTime}
-                            onChange={(e) => setEndTime(e.target.value)}
-                            className="w-full border rounded-lg p-2"
-                        />
+                        <div>
+                             <label className="text-sm text-gray-600 mb-1 block">Thời gian bắt đầu *</label>
+                             <input
+                                type="datetime-local"
+                                value={startTime}
+                                onChange={(e) => setStartTime(e.target.value)}
+                                className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                        </div>
+                       <div>
+                             <label className="text-sm text-gray-600 mb-1 block">Thời gian kết thúc *</label>
+                             <input
+                                type="datetime-local"
+                                value={endTime}
+                                onChange={(e) => setEndTime(e.target.value)}
+                                className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                             />
+                        </div>
                     </div>
 
                     {/* Địa điểm & đơn vị */}
@@ -213,15 +301,16 @@ export default function AddEventForm() {
                             placeholder="Địa điểm *"
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
-                            className="w-full border rounded-lg p-2"
+                            className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
                         />
                         <div className="relative" ref={dropdownRef}>
+                             <label className="text-sm text-gray-600 mb-1 block">Đơn vị tổ chức *</label>
                             <div
-                                className="border rounded-lg p-2 cursor-pointer"
+                                className="border rounded-lg p-2 cursor-pointer bg-white h-10 flex items-center" // Thêm style
                                 onClick={() => setDropdownOpen(!dropdownOpen)}
                             >
                                 {selectedUnits.length === 0
-                                    ? "Chọn đơn vị tổ chức *"
+                                    ? <span className="text-gray-500">Chọn đơn vị</span>
                                     : units
                                         .filter((u) => selectedUnits.includes(u.organizing_id))
                                         .map((u) => u.organizing_name)
@@ -230,9 +319,10 @@ export default function AddEventForm() {
                             {dropdownOpen && (
                                 <div className="absolute z-10 mt-1 w-full border rounded-lg bg-white shadow-lg max-h-60 overflow-y-auto p-2">
                                     {units.map((unit) => (
-                                        <div key={unit.organizing_id} className="flex items-center mb-1">
+                                        <div key={unit.organizing_id} className="flex items-center mb-1 p-1 hover:bg-gray-100 rounded">
                                             <input
                                                 type="checkbox"
+                                                id={`unit-${unit.organizing_id}`} // Thêm id cho label
                                                 value={unit.organizing_id}
                                                 checked={selectedUnits.includes(unit.organizing_id)}
                                                 onChange={(e) => {
@@ -244,9 +334,11 @@ export default function AddEventForm() {
                                                             selectedUnits.filter((uid) => uid !== id)
                                                         );
                                                 }}
-                                                className="mr-2"
+                                                className="mr-2 h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                                             />
-                                            <span>{unit.organizing_name}</span>
+                                            <label htmlFor={`unit-${unit.organizing_id}`} className="text-sm"> {/* Thêm label */}
+                                                 {unit.organizing_name}
+                                            </label>
                                         </div>
                                     ))}
                                 </div>
@@ -255,27 +347,52 @@ export default function AddEventForm() {
                     </div>
 
                     {/* Ảnh */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input type="file" accept="image/*" onChange={handleFileChange} className="w-full" />
-                        <input
-                            type="text"
-                            placeholder="URL ảnh"
-                            value={coverURL}
-                            onChange={handleURLChange}
-                            className="w-full border rounded-lg p-2"
-                        />
+                     <div>
+                        <label className="text-sm text-gray-600 mb-1 block">Ảnh bìa sự kiện</label>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleFileChange}
+                                className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                            />
+                            <div className="relative">
+                                <input
+                                    type="text"
+                                    placeholder="Hoặc dán URL ảnh"
+                                    value={coverURL}
+                                    onChange={handleURLChange}
+                                    className="w-full border rounded-lg p-2 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                {coverURL && !coverFile && ( // Nút xóa URL
+                                    <button
+                                        type="button"
+                                        onClick={() => { setCoverURL(""); setPreviewImage(""); }}
+                                        className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                        aria-label="Xóa URL"
+                                    >
+                                        &times;
+                                    </button>
+                                )}
+                             </div>
+                        </div>
+                         {previewImage && (
+                            <div className="mt-4">
+                                <p className="text-sm text-gray-600 mb-1">Xem trước:</p>
+                                <img
+                                    src={previewImage}
+                                    alt="Xem trước ảnh bìa"
+                                    className="w-full max-w-sm h-40 object-cover rounded border"
+                                    onError={(e) => { e.target.style.display='none'; /* Ẩn nếu URL lỗi */ }}
+                                />
+                            </div>
+                        )}
                     </div>
-                    {previewImage && (
-                        <img
-                            src={previewImage}
-                            alt="Preview"
-                            className="mt-4 w-64 h-40 object-cover rounded"
-                        />
-                    )}
+
 
                     {/* Nút tạo sự kiện */}
-                    <div className="flex justify-end mt-4">
-                        <Button onClick={handleCreateEvent} className="bg-blue-600 hover:bg-blue-700">
+                    <div className="flex justify-end pt-4">
+                        <Button onClick={handleCreateEvent} className="bg-blue-600 hover:bg-blue-700 px-6 py-2">
                             Tạo sự kiện
                         </Button>
                     </div>
@@ -284,3 +401,4 @@ export default function AddEventForm() {
         </div>
     );
 }
+
