@@ -78,7 +78,6 @@ const SessionVolunteers = () => {
     setLoading(true);
     try {
       const response = await volunteerApi.getBySession(selectedSession.sess_id);
-      console.log("Volunteers response:", response);
       
       // Xử lý response data - API trả về object grouped by role
       let allVolunteers = [];
@@ -105,7 +104,6 @@ const SessionVolunteers = () => {
       
       setVolunteers(allVolunteers);
     } catch (error) {
-      console.error("Error loading volunteers:", error);
       toast.error("Không thể tải danh sách tình nguyện viên");
     } finally {
       setLoading(false);
@@ -116,7 +114,6 @@ const SessionVolunteers = () => {
     try {
       // Lấy danh sách tất cả volunteers (từ bảng event_volunteers)
       const response = await volunteerApi.getAll();
-      console.log("All volunteers:", response);
       
       // Xử lý response
       let volunteers = [];
@@ -137,7 +134,6 @@ const SessionVolunteers = () => {
       setAllUsers(uniqueUsers);
       setFilteredUsers(uniqueUsers);
     } catch (error) {
-      console.error("Error loading users:", error);
       toast.error("Không thể tải danh sách người dùng");
     }
   };
@@ -284,8 +280,8 @@ const SessionVolunteers = () => {
                   <span className="font-semibold text-sm">{session.sess_name}</span>
                 </div>
                 <div className="text-sm text-gray-600">
-                  <div>{formatTime(session.sess_start_time)} - {formatTime(session.sess_end_time)}</div>
-                  <div className="text-xs mt-1">{formatDate(session.sess_start_time)}</div>
+                  <div className="font-medium text-gray-800">{formatTime(session.sess_start_time)} - {formatTime(session.sess_end_time)}</div>
+                  <div className="text-xs mt-1 text-gray-500">{formatDate(session.sess_start_time)}</div>
                 </div>
                 {session.sess_location && (
                   <div className="flex items-center mt-2 text-sm text-gray-500">
@@ -326,7 +322,7 @@ const SessionVolunteers = () => {
                     <th className="p-3 text-left text-sm font-medium text-gray-700">Tên</th>
                     <th className="p-3 text-left text-sm font-medium text-gray-700">Email</th>
                     <th className="p-3 text-left text-sm font-medium text-gray-700">Mã SV</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Thời gian phân công</th>
+                    <th className="p-3 text-left text-sm font-medium text-gray-700">Thời gian phiên</th>
                     <th className="p-3 text-left text-sm font-medium text-gray-700">Hành động</th>
                   </tr>
                 </thead>
@@ -348,7 +344,8 @@ const SessionVolunteers = () => {
                       <td className="p-3 text-sm text-gray-600">{volunteer.volunteer?.email}</td>
                       <td className="p-3 text-sm">{volunteer.volunteer?.student_id}</td>
                       <td className="p-3 text-sm text-gray-600">
-                        {new Date(volunteer.vol_assigned_at).toLocaleString("vi-VN")}
+                        <div className="font-medium text-gray-800">{formatTime(selectedSession.sess_start_time)} - {formatTime(selectedSession.sess_end_time)}</div>
+                        <div className="text-xs text-gray-500 mt-1">{formatDate(selectedSession.sess_start_time)}</div>
                       </td>
                       <td className="p-3">
                         <Button
