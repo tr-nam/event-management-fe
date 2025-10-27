@@ -341,3 +341,46 @@ export async function processCheckOut(qrToken) {
 
 
 
+export async function searchEvents(keyword, options = {}) {
+    const {
+        page = 1,
+        per_page = 6,
+        order_by = 'event_start_time',
+        order_dir = 'desc',
+    } = options;
+
+    try {
+        const res = await API.get('/events', {
+            params: {
+                keyword,
+                page,
+                per_page,
+                order_by,
+                order_dir,
+            },
+        });
+
+        // Nếu backend trả về đúng format chuẩn
+        if (res.data?.success) {
+            const items = res.data.data || [];
+            const meta = res.data.meta || {};
+
+            const pagination = {
+                total: meta.total || 0,
+                per_page: meta.per_page || per_page,
+                current_page: meta.current_page || page,
+                last_page: meta.last_page || 1,
+            };
+
+            return { items, pagination };
+        }
+
+        // Fallback nếu không đúng format
+        const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        return { items, pagination: { total: items.length, per_page, current_page: page, last_page: 1 } };
+
+    } catch (error) {
+        console.error('Lỗi khi tìm kiếm sự kiện:', error);
+        throw error;
+    }
+}
