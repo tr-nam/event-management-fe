@@ -3,7 +3,6 @@ import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-// ⚠️⚠️ BƯỚC QUAN TRỌNG NHẤT: THAY ĐỔI ĐỊA CHỈ NÀY ⚠️⚠️
 const BASE_API_URL = "http://localhost:8000";
 
 // Khởi tạo instance Axios đã cấu hình
@@ -12,7 +11,6 @@ const API = axios.create({
   withCredentials: true, // Vẫn giữ để xử lý CSRF cookie
 });
 
-// 💡💡💡 ĐIỀU CHỈNH AXIOS INTERCEPTOR ĐỂ GỬI TOKEN TỪ LOCAL STORAGE 💡💡💡
 // Hàm này sẽ chạy trước MỌI request
 API.interceptors.request.use(
     (config) => {

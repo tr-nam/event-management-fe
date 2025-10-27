@@ -1,6 +1,6 @@
-// src/pages/Info/Profile.jsx
 import React, { useState, useEffect, useCallback } from "react";
-import { Outlet, useNavigate, NavLink } from "react-router-dom";
+// ✅ THÊM useLocation ĐỂ XÁC ĐỊNH TAB HIỆN TẠI
+import { Outlet, useNavigate, NavLink, useLocation } from "react-router-dom";
 import { User, RefreshCcw, LogOut } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../api/Auth/auth";
@@ -14,8 +14,12 @@ const tabs = [
 
 const Profile = () => {
   const navigate = useNavigate();
+  const location = useLocation(); // ✅ LẤY THÔNG TIN ĐƯỜNG DẪN HIỆN TẠI
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // ✅ KIỂM TRA XEM TAB "TÀI KHOẢN" CÓ ĐANG ACTIVE KHÔNG
+  const isAccountTabActive = location.pathname.endsWith("/account");
 
   const fetchProfile = useCallback(async () => {
     setLoading(true);
@@ -94,29 +98,33 @@ const Profile = () => {
               <Outlet context={{ userData }} />
             </div>
 
-            {/* Action Bar */}
-            <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-              <div className="text-sm text-gray-600 flex items-center gap-2">
-                <User size={18} className="text-gray-500" />
-                <span>{userData?.email}</span>
-              </div>
+            {/* ====== ✅ BẮT ĐẦU THAY ĐỔI LOGIC HIỂN THỊ ====== */}
+            {/* Chỉ hiển thị thanh Action Bar khi tab "Tài khoản của tôi" được chọn */}
+            {isAccountTabActive && (
+              <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div className="text-sm text-gray-600 flex items-center gap-2">
+                  <User size={18} className="text-gray-500" />
+                  <span>{userData?.email}</span>
+                </div>
 
-              <div className="flex flex-wrap justify-center sm:justify-end gap-3">
-                <button
-                  onClick={() => navigate("/change-password")}
-                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-sky-600 text-white hover:bg-sky-700 transition"
-                >
-                  <RefreshCcw size={16} /> Đổi mật khẩu
-                </button>
+                <div className="flex flex-wrap justify-center sm:justify-end gap-3">
+                  <button
+                    onClick={() => navigate("/change-password")}
+                    className="flex items-center gap-2 px-4 py-2 rounded-md bg-sky-600 text-white hover:bg-sky-700 transition"
+                  >
+                    <RefreshCcw size={16} /> Đổi mật khẩu
+                  </button>
 
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 transition"
-                >
-                  <LogOut size={16} /> Đăng xuất
-                </button>
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 px-4 py-2 rounded-md bg-red-600 text-white hover:bg-red-700 transition"
+                  >
+                    <LogOut size={16} /> Đăng xuất
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
+            {/* ====== ✅ KẾT THÚC THAY ĐỔI LOGIC HIỂN THỊ ====== */}
           </>
         )}
       </div>
