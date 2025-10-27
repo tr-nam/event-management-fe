@@ -5,145 +5,121 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, MapPin, Users } from "lucide-react";
 import { toast } from "react-toastify";
-import TabEvent from "@/components/common/TabEvent.jsx";
+import { deleteEventSessions } from "@/api/EventSes/eventsession.jsx";
+
 export default function EventView() {
-    const { id } = useParams();
+    const { id } = useParams(); // event ID
     const navigate = useNavigate();
+    const token = localStorage.getItem("authToken");
 
     const [event, setEvent] = useState(null);
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    const token = localStorage.getItem("authToken");
-
-    // ✅ Lấy thông tin sự kiện
     const fetchEvent = async () => {
         try {
             const res = await axios.get(`http://localhost:8000/api/events/${id}`);
             setEvent(res.data.data);
         } catch (err) {
-            console.error("❌ Lỗi khi lấy sự kiện:", err);
             toast.error("Không tìm thấy sự kiện!");
         }
     };
 
-    // ✅ Lấy danh sách phiên sự kiện theo event
     const fetchSessions = async () => {
-        if (!token) return; // chỉ lấy khi đã đăng nhập
+        if (!token) return;
         try {
             const res = await axios.get(
                 `http://localhost:8000/api/event-sessions/by-event/${id}`,
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
+                { headers: { Authorization: `Bearer ${token}` } }
             );
             setSessions(res.data.data || []);
         } catch (err) {
-            console.error("❌ Lỗi khi lấy danh sách phiên:", err);
+            console.error(err);
+        }
+    };
+
+    const handleDeleteSession = async (sess_id) => {
+        if (!window.confirm("Bạn có chắc chắn xóa phiên sự kiện?")) return;
+        try {
+            await deleteEventSessions(sess_id, token);
+            setSessions((prev) => prev.filter((s) => s.sess_id !== sess_id));
+            toast.success("Đã xóa phiên thành công!");
+        } catch (err) {
+            toast.error("Xóa phiên thất bại!");
         }
     };
 
     useEffect(() => {
-        Promise.all([fetchEvent(), fetchSessions()]).finally(() =>
-            setLoading(false)
-        );
+        Promise.all([fetchEvent(), fetchSessions()]).finally(() => setLoading(false));
     }, [id]);
 
-    if (loading)
-        return (
-            <p className="text-center mt-10 text-gray-500">Đang tải dữ liệu...</p>
-        );
-
-    if (!event)
-        return (
-            <p className="text-center mt-10 text-red-500">Không tìm thấy sự kiện</p>
-        );
+    if (loading) return <p className="text-center mt-10">Đang tải...</p>;
+    if (!event) return <p className="text-center mt-10 text-red-500">Không tìm thấy sự kiện</p>;
 
     return (
         <div className="p-6 space-y-6">
-        <TabEvent activeTab="info"/>
             {/* Thông tin sự kiện */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-2xl font-bold text-blue-600">
-                        {event.event_title}
-                    </CardTitle>
+                    <CardTitle className="text-2xl font-bold text-blue-600">{event.event_title}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent>
                     {event.event_cover_image && (
-                        <img
-                            src={`http://localhost:8000${event.event_cover_image}`}
-                            alt="Event cover"
-                            className="w-full h-64 object-cover rounded-xl shadow"
-                        />
+                        <img src={`http://localhost:8000${event.event_cover_image}`} alt="Event" className="w-full h-64 object-cover rounded-xl" />
                     )}
-
-                    <p className="text-gray-700">{event.event_description}</p>
-
-                    <div className="flex items-center gap-2 text-gray-600">
+                    <p className="text-gray-700 mt-2">{event.event_description}</p>
+                    <div className="flex gap-2 mt-2 items-center">
                         <Calendar className="w-4 h-4" />
-                        <span>
-              {new Date(event.event_start_time).toLocaleString()} →{" "}
-                            {new Date(event.event_end_time).toLocaleString()}
-            </span>
+                        <span>{new Date(event.event_start_time).toLocaleString()} → {new Date(event.event_end_time).toLocaleString()}</span>
                     </div>
-
-                    <div className="flex items-center gap-2 text-gray-600">
+                    <div className="flex gap-2 items-center">
                         <MapPin className="w-4 h-4" />
                         <span>{event.event_location}</span>
                     </div>
-
-                    <div className="flex items-center gap-2 text-gray-600">
+                    <div className="flex gap-2 items-center">
                         <Users className="w-4 h-4" />
                         <span>Số lượng tối đa: {event.event_max_participants}</span>
                     </div>
-
                     {token && (
-                        <div className="flex justify-end pt-4">
-                            <Button
-                                onClick={() =>
-                                    navigate(`/dashboard/events/${id}/addeventsession`)
-                                }
-                                className="bg-blue-600 text-white hover:bg-blue-700"
-                            >
-                                + Thêm phiên sự kiện
+                        <div className="mt-4">
+                            <Button onClick={() => navigate(`/dashboard/events/${id}/addeventsession`)}>
+                                + Thêm phiên
                             </Button>
                         </div>
                     )}
                 </CardContent>
             </Card>
 
-            {/* Danh sách phiên sự kiện */}
+            {/* Danh sách phiên */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-lg font-semibold">
-                        Danh sách phiên sự kiện
-                    </CardTitle>
+                    <CardTitle>Danh sách phiên</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    {!token ? (
-                        <p className="text-gray-500 italic">
-                            (Đăng nhập để xem danh sách phiên sự kiện)
-                        </p>
-                    ) : sessions.length > 0 ? (
+                    {sessions.length === 0 ? (
+                        <p>Chưa có phiên nào.</p>
+                    ) : (
                         <ul className="divide-y divide-gray-200">
                             {sessions.map((s) => (
-                                <li key={s.sess_id} className="py-3">
-                                    <div className="font-medium text-gray-800">{s.sess_name}</div>
-                                    <div className="text-sm text-gray-600">
-                                        Bắt đầu: {new Date(s.sess_start_time).toLocaleString()} <br />
-                                        Kết thúc: {new Date(s.sess_end_time).toLocaleString()}
+                                <li key={s.sess_id} className="py-3 flex justify-between items-center">
+                                    <div>
+                                        <div className="font-medium">{s.sess_name}</div>
+                                        <div className="text-sm text-gray-600">
+                                            {new Date(s.sess_start_time).toLocaleString()} → {new Date(s.sess_end_time).toLocaleString()}
+                                        </div>
+                                        <div className="font-light">Mô tả: {s.sess_description}</div>
                                     </div>
-                                    {s.sess_description && (
-                                        <p className="text-sm text-gray-500 mt-1">
-                                            {s.sess_description}
-                                        </p>
-                                    )}
+                                    <div className="flex gap-2">
+                                        <Button onClick={() => navigate(`/dashboard/events/${id}/editeventsession/${s.sess_id}`)} className="bg-indigo-600">
+                                            📝 Chỉnh sửa
+                                        </Button>
+                                        <Button onClick={() => handleDeleteSession(s.sess_id)} className="bg-red-600">
+                                            🗑️ Xóa
+                                        </Button>
+                                    </div>
                                 </li>
                             ))}
                         </ul>
-                    ) : (
-                        <p className="text-gray-500">Chưa có phiên sự kiện nào.</p>
                     )}
                 </CardContent>
             </Card>

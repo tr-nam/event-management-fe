@@ -24,6 +24,16 @@ export const createEventSessions = async (data, token) => {
     return res.data;
 };
 
+// Lấy thông tin chii tiết của phiên sự kiện
+export const getEventSessionById = async (id, token) => {
+    const res = await axios.get(`${API_BASE}/${id}`,{
+        headers: {
+            Authorization: `Bearer ${token}`
+        },
+    });
+    return res.data;
+};
+
 // Lấy danh sách phiên của 1 sự kiện cụ thể
 export const getSessionByEvent = async (eventId, token) => {
     const res = await axios.get(`${API_BASE}/by-event/${eventId}`, {
