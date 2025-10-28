@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { volunteerApi } from "@/api/volunteerApi";
 import { getSessionByEvent } from "@/api/EventSes/eventsession";
+import { getEventStatistics } from "@/api/Statistics/statistics";
+
 import API from "@/api/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,8 @@ const SessionVolunteers = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [loading, setLoading] = useState(false);
   const [conflictWarning, setConflictWarning] = useState(null);
+  const [statistics, setStatistics] = useState(null);
+  const [loadingStats, setLoadingStats] = useState(false);
 
   useEffect(() => {
     loadSessions();
@@ -78,14 +82,14 @@ const SessionVolunteers = () => {
     setLoading(true);
     try {
       const response = await volunteerApi.getBySession(selectedSession.sess_id);
-      
+
       // Xử lý response data - API trả về object grouped by role
       let allVolunteers = [];
       if (Array.isArray(response)) {
         allVolunteers = response;
-      } else if (typeof response === 'object') {
+      } else if (typeof response === "object") {
         // Xử lý khi response là object (grouped by role number như key "9")
-        Object.values(response).forEach(volunteerList => {
+        Object.values(response).forEach((volunteerList) => {
           if (Array.isArray(volunteerList)) {
             allVolunteers.push(...volunteerList);
           }
@@ -93,15 +97,15 @@ const SessionVolunteers = () => {
       } else if (response.data) {
         if (Array.isArray(response.data)) {
           allVolunteers = response.data;
-        } else if (typeof response.data === 'object') {
-          Object.values(response.data).forEach(volunteerList => {
+        } else if (typeof response.data === "object") {
+          Object.values(response.data).forEach((volunteerList) => {
             if (Array.isArray(volunteerList)) {
               allVolunteers.push(...volunteerList);
             }
           });
         }
       }
-      
+
       setVolunteers(allVolunteers);
     } catch (error) {
       toast.error("Không thể tải danh sách tình nguyện viên");
@@ -114,7 +118,7 @@ const SessionVolunteers = () => {
     try {
       // Lấy danh sách tất cả volunteers (từ bảng event_volunteers)
       const response = await volunteerApi.getAll();
-      
+
       // Xử lý response
       let volunteers = [];
       if (Array.isArray(response)) {
@@ -122,15 +126,18 @@ const SessionVolunteers = () => {
       } else if (response.data && Array.isArray(response.data)) {
         volunteers = response.data;
       }
-      
+
       // Lấy danh sách unique users từ volunteers
       const uniqueUsers = volunteers.reduce((acc, vol) => {
-        if (vol.volunteer && !acc.find(u => u.user_id === vol.volunteer.user_id)) {
+        if (
+          vol.volunteer &&
+          !acc.find((u) => u.user_id === vol.volunteer.user_id)
+        ) {
           acc.push(vol.volunteer);
         }
         return acc;
       }, []);
-      
+
       setAllUsers(uniqueUsers);
       setFilteredUsers(uniqueUsers);
     } catch (error) {
@@ -147,7 +154,7 @@ const SessionVolunteers = () => {
         user_id: selectedUser.user_id,
         vol_role: 1,
       });
-      
+
       toast.success("Phân công tình nguyện viên thành công!");
       setIsAssignModalOpen(false);
       setSelectedUser(null);
@@ -156,7 +163,7 @@ const SessionVolunteers = () => {
     } catch (error) {
       if (error.response?.status === 409) {
         const message = error.response?.data?.message;
-        
+
         // Kiểm tra nếu là xung đột thời gian
         if (message?.includes("cùng thời gian")) {
           setConflictWarning({
@@ -210,7 +217,9 @@ const SessionVolunteers = () => {
     <div className="p-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold mb-2">Quản lý Sự kiện</h1>
-        <p className="text-gray-600">Quản lý các thông tin và tình nguyện viên cho sự kiện</p>
+        <p className="text-gray-600">
+          Quản lý các thông tin và tình nguyện viên cho sự kiện
+        </p>
       </div>
 
       {/* Tabs Navigation */}
@@ -247,7 +256,7 @@ const SessionVolunteers = () => {
             Quản lý điểm danh
           </button>
           <button
-            onClick={() => navigate(`/dashboard/volunteers/checkout`)}
+            onClick={() => navigate(`/dashboard/statistics/${eventId}`)}
             className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
               activeTab === "statistics"
                 ? "border-blue-500 text-blue-600"
@@ -277,11 +286,18 @@ const SessionVolunteers = () => {
               >
                 <div className="flex items-center mb-2">
                   <Clock className="w-4 h-4 mr-2 text-gray-500" />
-                  <span className="font-semibold text-sm">{session.sess_name}</span>
+                  <span className="font-semibold text-sm">
+                    {session.sess_name}
+                  </span>
                 </div>
                 <div className="text-sm text-gray-600">
-                  <div className="font-medium text-gray-800">{formatTime(session.sess_start_time)} - {formatTime(session.sess_end_time)}</div>
-                  <div className="text-xs mt-1 text-gray-500">{formatDate(session.sess_start_time)}</div>
+                  <div className="font-medium text-gray-800">
+                    {formatTime(session.sess_start_time)} -{" "}
+                    {formatTime(session.sess_end_time)}
+                  </div>
+                  <div className="text-xs mt-1 text-gray-500">
+                    {formatDate(session.sess_start_time)}
+                  </div>
                 </div>
                 {session.sess_location && (
                   <div className="flex items-center mt-2 text-sm text-gray-500">
@@ -299,76 +315,111 @@ const SessionVolunteers = () => {
           {selectedSession ? (
             <>
               <div className="p-4 border-b flex justify-between items-center">
-                <h2 className="font-semibold text-lg">Danh sách Tình nguyện viên</h2>
-            <Button onClick={() => setIsAssignModalOpen(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Thêm TNV
-            </Button>
-          </div>
+                <h2 className="font-semibold text-lg">
+                  Danh sách Tình nguyện viên
+                </h2>
+                <Button onClick={() => setIsAssignModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Thêm TNV
+                </Button>
+              </div>
 
-          {loading ? (
-            <div className="p-8 text-center">Đang tải...</div>
-          ) : volunteers.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">
-              Chưa có tình nguyện viên nào
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">STT</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Avatar</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Tên</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Email</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Mã SV</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Thời gian phiên</th>
-                    <th className="p-3 text-left text-sm font-medium text-gray-700">Hành động</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {volunteers.map((volunteer, index) => (
-                    <tr key={volunteer.vol_id} className="border-t hover:bg-gray-50">
-                      <td className="p-3">{index + 1}</td>
-                      <td className="p-3">
-                        <img
-                          src={volunteer.volunteer?.avatar_url || "/images/no-image.svg"}
-                          alt={volunteer.volunteer?.full_name || "User"}
-                          className="w-8 h-8 rounded-full object-cover"
-                          onError={(e) => {
-                            e.target.src = "/images/no-image.svg";
-                          }}
-                        />
-                      </td>
-                      <td className="p-3 font-medium">{volunteer.volunteer?.full_name}</td>
-                      <td className="p-3 text-sm text-gray-600">{volunteer.volunteer?.email}</td>
-                      <td className="p-3 text-sm">{volunteer.volunteer?.student_id}</td>
-                      <td className="p-3 text-sm text-gray-600">
-                        <div className="font-medium text-gray-800">{formatTime(selectedSession.sess_start_time)} - {formatTime(selectedSession.sess_end_time)}</div>
-                        <div className="text-xs text-gray-500 mt-1">{formatDate(selectedSession.sess_start_time)}</div>
-                      </td>
-                      <td className="p-3">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteVolunteer(volunteer.vol_id)}
-                          className="text-red-600 hover:text-red-700"
+              {loading ? (
+                <div className="p-8 text-center">Đang tải...</div>
+              ) : volunteers.length === 0 ? (
+                <div className="p-8 text-center text-gray-500">
+                  Chưa có tình nguyện viên nào
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          STT
+                        </th>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          Avatar
+                        </th>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          Tên
+                        </th>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          Email
+                        </th>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          Mã SV
+                        </th>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          Thời gian phiên
+                        </th>
+                        <th className="p-3 text-left text-sm font-medium text-gray-700">
+                          Hành động
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {volunteers.map((volunteer, index) => (
+                        <tr
+                          key={volunteer.vol_id}
+                          className="border-t hover:bg-gray-50"
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          <td className="p-3">{index + 1}</td>
+                          <td className="p-3">
+                            <img
+                              src={
+                                volunteer.volunteer?.avatar_url ||
+                                "/images/no-image.svg"
+                              }
+                              alt={volunteer.volunteer?.full_name || "User"}
+                              className="w-8 h-8 rounded-full object-cover"
+                              onError={(e) => {
+                                e.target.src = "/images/no-image.svg";
+                              }}
+                            />
+                          </td>
+                          <td className="p-3 font-medium">
+                            {volunteer.volunteer?.full_name}
+                          </td>
+                          <td className="p-3 text-sm text-gray-600">
+                            {volunteer.volunteer?.email}
+                          </td>
+                          <td className="p-3 text-sm">
+                            {volunteer.volunteer?.student_id}
+                          </td>
+                          <td className="p-3 text-sm text-gray-600">
+                            <div className="font-medium text-gray-800">
+                              {formatTime(selectedSession.sess_start_time)} -{" "}
+                              {formatTime(selectedSession.sess_end_time)}
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              {formatDate(selectedSession.sess_start_time)}
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                handleDeleteVolunteer(volunteer.vol_id)
+                              }
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="p-8 text-center text-gray-500">
+              Chọn một phiên sự kiện để xem danh sách tình nguyện viên
             </div>
           )}
-              </>
-            ) : (
-              <div className="p-8 text-center text-gray-500">
-                Chọn một phiên sự kiện để xem danh sách tình nguyện viên
-              </div>
-            )}
         </div>
       </div>
 
@@ -390,7 +441,8 @@ const SessionVolunteers = () => {
                       ⚠️ {conflictWarning.message}
                     </p>
                     <p className="text-sm text-red-700 mt-1">
-                      Không thể phân công user này vì đang làm TNV ở phiên khác cùng thời gian.
+                      Không thể phân công user này vì đang làm TNV ở phiên khác
+                      cùng thời gian.
                     </p>
                   </div>
                 </div>
@@ -399,7 +451,9 @@ const SessionVolunteers = () => {
 
             {/* Tìm kiếm User */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">Tìm kiếm User</label>
+              <label className="block text-sm font-medium mb-2">
+                Tìm kiếm User
+              </label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
@@ -414,14 +468,18 @@ const SessionVolunteers = () => {
             {/* Danh sách User */}
             <div className="border rounded-lg max-h-96 overflow-y-auto">
               {filteredUsers.length === 0 ? (
-                <div className="p-8 text-center text-gray-500">Không tìm thấy user nào</div>
+                <div className="p-8 text-center text-gray-500">
+                  Không tìm thấy user nào
+                </div>
               ) : (
                 filteredUsers.map((user) => (
                   <div
                     key={user.user_id}
                     onClick={() => handleUserSelect(user)}
                     className={`p-3 border-b cursor-pointer hover:bg-blue-50 transition-colors ${
-                      selectedUser?.user_id === user.user_id ? "bg-blue-100" : ""
+                      selectedUser?.user_id === user.user_id
+                        ? "bg-blue-100"
+                        : ""
                     }`}
                   >
                     <div className="flex items-center">
@@ -435,9 +493,13 @@ const SessionVolunteers = () => {
                       />
                       <div className="flex-1">
                         <div className="font-medium">{user.full_name}</div>
-                        <div className="text-sm text-gray-600">{user.email}</div>
+                        <div className="text-sm text-gray-600">
+                          {user.email}
+                        </div>
                         {user.student_id && (
-                          <div className="text-xs text-gray-500">Mã SV: {user.student_id}</div>
+                          <div className="text-xs text-gray-500">
+                            Mã SV: {user.student_id}
+                          </div>
                         )}
                       </div>
                       {selectedUser?.user_id === user.user_id && (
@@ -453,11 +515,14 @@ const SessionVolunteers = () => {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setIsAssignModalOpen(false);
-              setSelectedUser(null);
-              setConflictWarning(null);
-            }}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsAssignModalOpen(false);
+                setSelectedUser(null);
+                setConflictWarning(null);
+              }}
+            >
               Hủy
             </Button>
             <Button
@@ -474,4 +539,3 @@ const SessionVolunteers = () => {
 };
 
 export default SessionVolunteers;
-
