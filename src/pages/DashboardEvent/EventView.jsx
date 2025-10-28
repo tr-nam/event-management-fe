@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, MapPin, Users } from "lucide-react";
 import { toast } from "react-toastify";
 import { deleteEventSessions } from "@/api/EventSes/eventsession.jsx";
+import TabEvent from "@/components/common/TabEvent";
+
 
 export default function EventView() {
     const { id } = useParams(); // event ID
@@ -59,6 +61,8 @@ export default function EventView() {
     return (
         <div className="p-6 space-y-6">
             {/* Thông tin sự kiện */}
+            <TabEvent activeTab="info" />
+            
             <Card>
                 <CardHeader>
                     <CardTitle className="text-2xl font-bold text-blue-600">{event.event_title}</CardTitle>
