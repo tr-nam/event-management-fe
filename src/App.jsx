@@ -36,6 +36,7 @@ import EventManager from "./pages/DashboardEvent/EventManager.jsx";
 import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
 import EventView from "./pages/DashboardEvent/EventView.jsx";
 import AddEventSession from "./pages/DashboardEvent/AddEventSession.jsx";
+import SessionVolunteers from "./pages/DashboardEvent/SessionVolunteers.jsx";
 // import EditEventSession from "./pages/DashboardEvent/EditEventSesstion.jsx"
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
@@ -109,6 +110,8 @@ function App() {
             <Route path="events/view/:id" element={<EventView />} />
             <Route path="events/:id/addeventsession" element={<AddEventSession />}/>
             <Route path="events/:id/editeventsession/:sessId" element={<EditEventSession />}/>
+            <Route path="events/:id/addeventsession"element={<AddEventSession />}/>
+            <Route path="events/:eventId/shifts" element={<SessionVolunteers />} />
             <Route path="banners" element={<BannerManager />} />
             <Route path="banners/addbanner" element={<AddBanner />} />
             <Route path="banners/editbanner/:id" element={<EditBanner />} />
