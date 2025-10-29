@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { volunteerApi } from "@/api/volunteerApi";
 import { getSessionByEvent } from "@/api/EventSes/eventsession";
 import API from "@/api/axios";
@@ -14,21 +14,25 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Search, Plus, Trash2, UserCheck, Clock, MapPin } from "lucide-react";
+import TabEvent from "@/components/common/TabEvent.jsx";
+import notificationsApi from "@/api/Notifications/notifications";
 
 const SessionVolunteers = () => {
   const { eventId } = useParams();
-  const navigate = useNavigate();
   const [sessions, setSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(null);
-  const [activeTab, setActiveTab] = useState("shifts");
   const [volunteers, setVolunteers] = useState([]);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [allUsers, setAllUsers] = useState([]);
-  const [filteredUsers, setFilteredUsers] = useState([]);
+  const [foundUser, setFoundUser] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [conflictWarning, setConflictWarning] = useState(null);
+  const isUserAssignedToSession = (userId) => {
+    if (!userId || !Array.isArray(volunteers)) return false;
+    return volunteers.some(v => v.user_id === userId || v.volunteer?.user_id === userId);
+  };
 
   useEffect(() => {
     loadSessions();
@@ -40,25 +44,9 @@ const SessionVolunteers = () => {
     }
   }, [selectedSession]);
 
-  useEffect(() => {
-    if (isAssignModalOpen) {
-      loadAllUsers();
-    }
-  }, [isAssignModalOpen]);
+  // Không load trước danh sách user nữa
 
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = allUsers.filter(
-        (user) =>
-          user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          user.student_id?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredUsers(filtered);
-    } else {
-      setFilteredUsers(allUsers);
-    }
-  }, [searchTerm, allUsers]);
+  // Không còn lọc danh sách local
 
   const loadSessions = async () => {
     try {
@@ -110,36 +98,42 @@ const SessionVolunteers = () => {
     }
   };
 
-  const loadAllUsers = async () => {
+  const handleSearchUser = async () => {
+    if (!searchTerm?.trim()) {
+      toast.error("Nhập mã số sinh viên hoặc mã công tác");
+      return;
+    }
+
     try {
-      // Lấy danh sách tất cả volunteers (từ bảng event_volunteers)
-      const response = await volunteerApi.getAll();
-      
-      // Xử lý response
-      let volunteers = [];
-      if (Array.isArray(response)) {
-        volunteers = response;
-      } else if (response.data && Array.isArray(response.data)) {
-        volunteers = response.data;
+      setSearching(true);
+      setFoundUser(null);
+      setSelectedUser(null);
+      setConflictWarning(null);
+
+      // Tìm theo mã SV trước (API hiện có)
+      const res = await notificationsApi.checkStudentIds([searchTerm.trim()]);
+      const found = Array.isArray(res?.found) ? res.found[0] : null;
+
+      if (!found) {
+        toast.error("Không tìm thấy người dùng phù hợp");
+        return;
       }
-      
-      // Lấy danh sách unique users từ volunteers
-      const uniqueUsers = volunteers.reduce((acc, vol) => {
-        if (vol.volunteer && !acc.find(u => u.user_id === vol.volunteer.user_id)) {
-          acc.push(vol.volunteer);
-        }
-        return acc;
-      }, []);
-      
-      setAllUsers(uniqueUsers);
-      setFilteredUsers(uniqueUsers);
-    } catch (error) {
-      toast.error("Không thể tải danh sách người dùng");
+
+      setFoundUser(found);
+      setSelectedUser(found);
+    } catch (e) {
+      toast.error("Lỗi khi tìm kiếm người dùng");
+    } finally {
+      setSearching(false);
     }
   };
 
   const handleAssignVolunteer = async () => {
     if (!selectedUser || !selectedSession) return;
+    if (isUserAssignedToSession(selectedUser.user_id)) {
+      toast.error("Người dùng này đã được phân trong phiên hiện tại");
+      return;
+    }
 
     try {
       await volunteerApi.assignVolunteer({
@@ -161,7 +155,7 @@ const SessionVolunteers = () => {
         if (message?.includes("cùng thời gian")) {
           setConflictWarning({
             user: selectedUser,
-            message: "User này đang làm TNV ở phiên khác cùng thời gian!",
+            message: "User này đang làm Tình nguyện viên ở phiên khác cùng thời gian!",
           });
         } else {
           toast.error(message || "Không thể phân công");
@@ -187,6 +181,7 @@ const SessionVolunteers = () => {
   };
 
   const handleUserSelect = (user) => {
+    if (isUserAssignedToSession(user?.user_id)) return;
     setSelectedUser(user);
     setConflictWarning(null);
   };
@@ -213,50 +208,10 @@ const SessionVolunteers = () => {
         <p className="text-gray-600">Quản lý các thông tin và tình nguyện viên cho sự kiện</p>
       </div>
 
-      {/* Tabs Navigation */}
+      {/* Tabs Navigation */
+      }
       <div className="mb-6 border-b">
-        <nav className="flex space-x-8">
-          <button
-            onClick={() => navigate(`/dashboard/events/view/${eventId}`)}
-            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === "info"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Thông tin sự kiện
-          </button>
-          <button
-            onClick={() => setActiveTab("shifts")}
-            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === "shifts"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Phân công ca trực
-          </button>
-          <button
-            onClick={() => navigate(`/dashboard/volunteers/checkin`)}
-            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === "attendance"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Quản lý điểm danh
-          </button>
-          <button
-            onClick={() => navigate(`/dashboard/volunteers/checkout`)}
-            className={`pb-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === "statistics"
-                ? "border-blue-500 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Thống kê
-          </button>
-        </nav>
+        <TabEvent activeTab="shift" eventId={eventId} />
       </div>
 
       {/* Layout 2 cột */}
@@ -302,7 +257,7 @@ const SessionVolunteers = () => {
                 <h2 className="font-semibold text-lg">Danh sách Tình nguyện viên</h2>
             <Button onClick={() => setIsAssignModalOpen(true)}>
               <Plus className="w-4 h-4 mr-2" />
-              Thêm TNV
+              Thêm Tình nguyện viên
             </Button>
           </div>
 
@@ -332,7 +287,7 @@ const SessionVolunteers = () => {
                       <td className="p-3">{index + 1}</td>
                       <td className="p-3">
                         <img
-                          src={volunteer.volunteer?.avatar_url || "/images/no-image.svg"}
+                          src={volunteer.volunteer?.avatar_url || "/assets/no-image.svg"}
                           alt={volunteer.volunteer?.full_name || "User"}
                           className="w-8 h-8 rounded-full object-cover"
                           onError={(e) => {
@@ -344,7 +299,7 @@ const SessionVolunteers = () => {
                       <td className="p-3 text-sm text-gray-600">{volunteer.volunteer?.email}</td>
                       <td className="p-3 text-sm">{volunteer.volunteer?.student_id}</td>
                       <td className="p-3 text-sm text-gray-600">
-                        <div className="font-medium text-gray-800">{formatTime(selectedSession.sess_start_time)} - {formatTime(selectedSession.sess_end_time)}</div>
+                        <div className="font-medium text-gray-800 whitespace-nowrap">{formatTime(selectedSession.sess_start_time)} - {formatTime(selectedSession.sess_end_time)}</div>
                         <div className="text-xs text-gray-500 mt-1">{formatDate(selectedSession.sess_start_time)}</div>
                       </td>
                       <td className="p-3">
@@ -387,67 +342,72 @@ const SessionVolunteers = () => {
                   <UserCheck className="w-5 h-5 text-red-600 mr-2 mt-0.5" />
                   <div>
                     <p className="font-semibold text-red-800">
-                      ⚠️ {conflictWarning.message}
+                      {conflictWarning.message}
                     </p>
                     <p className="text-sm text-red-700 mt-1">
-                      Không thể phân công user này vì đang làm TNV ở phiên khác cùng thời gian.
+                      Không thể phân công user này vì đang làm Tình nguyện viên đang tham gia phiên khác cùng thời gian.
                     </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Tìm kiếm User */}
+            {/* Form tìm kiếm đơn: chỉ nhập mã và bấm tìm */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">Tìm kiếm User</label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  placeholder="Tìm kiếm theo tên, email, mã sinh viên..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
+              <label className="block text-sm font-medium mb-2">Nhập mã số sinh viên hoặc mã công tác</label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Input
+                    placeholder="VD: 23211TT1111"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleSearchUser(); }}
+                  />
+                </div>
+                <Button onClick={handleSearchUser} disabled={searching}>
+                  {searching ? "Đang tìm..." : "Tìm"}
+                </Button>
               </div>
             </div>
 
-            {/* Danh sách User */}
-            <div className="border rounded-lg max-h-96 overflow-y-auto">
-              {filteredUsers.length === 0 ? (
-                <div className="p-8 text-center text-gray-500">Không tìm thấy user nào</div>
+            {/* Kết quả tìm kiếm */}
+            <div className="border rounded-lg min-h-[80px]">
+              {!foundUser ? (
+                <div className="p-6 text-center text-gray-500">Nhập mã và bấm Tìm để hiển thị kết quả</div>
               ) : (
-                filteredUsers.map((user) => (
-                  <div
-                    key={user.user_id}
-                    onClick={() => handleUserSelect(user)}
-                    className={`p-3 border-b cursor-pointer hover:bg-blue-50 transition-colors ${
-                      selectedUser?.user_id === user.user_id ? "bg-blue-100" : ""
-                    }`}
-                  >
-                    <div className="flex items-center">
-                      <img
-                        src={user.avatar_url || "/images/no-image.svg"}
-                        alt={user.full_name || "User"}
-                        className="w-10 h-10 mr-3 rounded-full object-cover"
-                        onError={(e) => {
-                          e.target.src = "/images/no-image.svg";
-                        }}
-                      />
-                      <div className="flex-1">
-                        <div className="font-medium">{user.full_name}</div>
-                        <div className="text-sm text-gray-600">{user.email}</div>
-                        {user.student_id && (
-                          <div className="text-xs text-gray-500">Mã SV: {user.student_id}</div>
+                (() => {
+                  const alreadyAssigned = isUserAssignedToSession(foundUser.user_id);
+                  return (
+                    <div
+                      onClick={() => handleUserSelect(foundUser)}
+                      className={`p-3 transition-colors ${alreadyAssigned ? "bg-gray-50 cursor-not-allowed" : "cursor-pointer hover:bg-blue-50"} ${selectedUser?.user_id === foundUser.user_id ? "bg-blue-100" : ""}`}
+                    >
+                      <div className="flex items-center">
+                        <img
+                          src={foundUser.avatar_url || "/assets/no-image.svg"}
+                          alt={foundUser.full_name || "User"}
+                          className="w-10 h-10 mr-3 rounded-full object-cover"
+                          onError={(e) => { e.target.src = "/assets/no-image.svg"; }}
+                        />
+                        <div className="flex-1">
+                          <div className="font-medium">{foundUser.full_name}</div>
+                          {foundUser.student_id && (<div className="text-xs text-gray-500">Mã SV: {foundUser.student_id}</div>)}
+                        </div>
+                        {alreadyAssigned ? (
+                          <div className="text-gray-400 text-sm">Đã phân trong phiên</div>
+                        ) : (
+                          selectedUser?.user_id === foundUser.user_id && (
+                            <div className="text-blue-600">
+                              <UserCheck className="w-5 h-5" />
+                            </div>
+                          )
                         )}
                       </div>
-                      {selectedUser?.user_id === user.user_id && (
-                        <div className="text-blue-600">
-                          <UserCheck className="w-5 h-5" />
-                        </div>
-                      )}
                     </div>
-                  </div>
-                ))
+                  );
+                })()
               )}
             </div>
           </div>
@@ -462,7 +422,7 @@ const SessionVolunteers = () => {
             </Button>
             <Button
               onClick={handleAssignVolunteer}
-              disabled={!selectedUser || conflictWarning}
+              disabled={!selectedUser || conflictWarning || isUserAssignedToSession(selectedUser?.user_id)}
             >
               Phân công
             </Button>
