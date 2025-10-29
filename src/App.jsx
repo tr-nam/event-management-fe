@@ -37,7 +37,7 @@ import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
 import EventView from "./pages/DashboardEvent/EventView.jsx";
 import AddEventSession from "./pages/DashboardEvent/AddEventSession.jsx";
 import SessionVolunteers from "./pages/DashboardEvent/SessionVolunteers.jsx";
-// import EditEventSession from "./pages/DashboardEvent/EditEventSesstion.jsx"
+import EditEvent from "./pages/DashboardEvent/EditEvent.jsx"
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
@@ -107,6 +107,7 @@ function App() {
             {/* (Các route con của dashboard...) */}
             <Route path="events" element={<EventManager />} />
             <Route path="events/addevent" element={<AddEvent />} />
+            <Route path="events/edit/:id" element={<EditEvent/>}/>
             <Route path="events/view/:id" element={<EventView />} />
             <Route path="events/:id/addeventsession" element={<AddEventSession />}/>
             <Route path="events/:id/editeventsession/:sessId" element={<EditEventSession />}/>
