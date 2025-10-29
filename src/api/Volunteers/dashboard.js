@@ -6,3 +6,6 @@ export const getStats = async (eventId) => {
 export const getEvent = async (eventId) => {
     return API.get(`/events/${eventId}`)
 }
+export const getCurrentSession = async () => {
+    return API.get(`/volunteers/current-session`)
+}
