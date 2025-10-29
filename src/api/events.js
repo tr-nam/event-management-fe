@@ -384,3 +384,58 @@ export async function searchEvents(keyword, options = {}) {
         throw error;
     }
 }
+
+/**
+ * Cập nhật thông tin sự kiện
+ */
+export async function updateEvent(id, eventData) {
+    if (!id) throw new Error("Thiếu ID sự kiện");
+
+    const token = localStorage.getItem("authToken");
+    if (!token) throw new Error("Token đăng nhập không tồn tại");
+
+    const formData = new FormData();
+
+    // Thông tin cơ bản
+    formData.append("event_code", eventData.code || "");
+    formData.append("event_title", eventData.title || "");
+    formData.append("event_type", eventData.type || "");
+    formData.append("event_max_participants", eventData.max || 0);
+    formData.append("event_description", eventData.description || "");
+    formData.append("event_location", eventData.location || "");
+    formData.append("points_id", eventData.points_id || "");
+    formData.append("semester_id", eventData.semesterId || "");
+
+    // Thời gian: Tạo định dạng 'YYYY-MM-DD HH:MM:SS'
+    if (eventData.startTime) formData.append("event_start_time", eventData.startTime.replace("T", " ") + ":00");
+    if (eventData.endTime) formData.append("event_end_time", eventData.endTime.replace("T", " ") + ":00");
+
+    // Faculty IDs: gửi dạng mảng
+    if (Array.isArray(eventData.faculty_ids)) {
+        eventData.faculty_ids.forEach(id => formData.append("faculty_ids[]", id));
+    }
+
+    // Ảnh bìa
+    if (eventData.coverFile) {
+        formData.append("event_cover_image", eventData.coverFile);
+    } else if (eventData.coverURL) {
+        formData.append("event_cover_image_url", eventData.coverURL);
+    }
+
+    try {
+        const response = await API.post(
+            `/events/${id}?_method=PUT`,
+            formData,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+        return response.data;
+    } catch (error) {
+        console.error("Lỗi khi cập nhật sự kiện:", error.response?.data || error);
+        throw error;
+    }
+}
