@@ -1,15 +1,16 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-export default function TabEvent({ activeTab }) {
+export default function TabEvent({ activeTab, eventId: eventIdProp }) {
     const navigate = useNavigate();
-    const { id } = useParams();
+    const params = useParams();
+    const currentId = eventIdProp ?? params.id ?? params.eventId;
 
     const tabs = [
-        { key: "info", label: "Thông tin sự kiện", path: `/dashboard/events/view/${id}` },
-        { key: "shift", label: "Phân công ca trực", path: `/dashboard/events/${id}/shifts` },
-        { key: "attendance", label: "Quản lý điểm danh", path: `/dashboard/events/${id}/attendance` },
-        { key: "stats", label: "Thống kê", path: `/dashboard/events/${id}/stats` },
+        { key: "info", label: "Thông tin sự kiện", path: `/dashboard/events/view/${currentId}` },
+        { key: "shift", label: "Phân công ca trực", path: `/dashboard/events/${currentId}/shifts` },
+        { key: "attendance", label: "Quản lý điểm danh", path: `/dashboard/events/${currentId}/attendance` },
+        { key: "stats", label: "Thống kê", path: `/dashboard/events/${currentId}/stats` },
     ];
 
     return (
