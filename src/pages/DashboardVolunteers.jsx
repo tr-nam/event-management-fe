@@ -6,7 +6,7 @@ import Report from "@/components/layouts/DashboardVolunteers/Report";
 import { getCurrentSession, getEvent, getStats } from "@/api/Volunteers/dashboard";
 
 const DashboardVolunteers = () => {
-    const [sessionId, setSessionId] = useState(null);
+    const [session, setSession] = useState(null);
     const [event, setEvent] = useState(null);
     const [stats, setStats] = useState(null);
     useState(() => {
@@ -14,7 +14,7 @@ const DashboardVolunteers = () => {
             const fetchCurrentSession = async () => {
                 const response = await getCurrentSession();
                 console.log("Current Session:", response.data);
-                setSessionId(response.data.data.sess_id);
+                setSession(response.data.data);
                 fetchEventById(response.data.data.event_id);
                 fetchEventStats(response.data.data.event_id);
             };
@@ -40,10 +40,10 @@ const DashboardVolunteers = () => {
             <Overview stats={stats} />
 
             {/* Sự kiện */}
-            <Event />
+            <Event event={event} session={session} />
 
             {/* Điểm danh & Check-out */}
-            <Attendance />
+            <Attendance session={session} />
 
             {/* Báo cáo ca trực */}
             <Report />

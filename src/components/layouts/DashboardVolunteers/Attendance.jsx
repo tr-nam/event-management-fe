@@ -14,7 +14,7 @@ import {
 import CheckIn from '@/components/layouts/DashboardVolunteers/CheckIn';
 import CheckOut from '@/components/layouts/DashboardVolunteers/CheckOut';
 
-const Attendance = () => {
+const Attendance = ({ session }) => {
     return (
         <Card>
             <CardHeader>
@@ -48,7 +48,7 @@ const Attendance = () => {
                                 <DialogDescription>
                                     Sử dụng mã QR này để Check-out khi kết thúc sự kiện.
                                 </DialogDescription>
-                                <CheckOut />
+                                <CheckOut sessionId={session?.sess_id} />
                             </DialogHeader>
                             <DialogClose asChild>
                                 <Button variant="outline">Đóng</Button>
