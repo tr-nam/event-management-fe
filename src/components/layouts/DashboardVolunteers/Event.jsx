@@ -14,7 +14,7 @@ const Event = ({ event, session }) => {
     };
 
     return (
-        <div className='grid grid-cols-2 gap-4'>
+        <div className='sm:grid grid-cols-2 gap-4'>
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg font-semibold">
@@ -27,7 +27,7 @@ const Event = ({ event, session }) => {
                         <img
                             src={event?.event_cover_image || "/images/no-image.png"}
                             alt={event?.event_title || "Event Cover"}
-                            className="rounded-lg w-50 h-30 object-cover"
+                            className="rounded-lg w-full sm:w-50 h-50 sm:h-30 object-cover"
                         />
                         <div>
                             <h3 className="text-xl font-semibold text-gray-800">
@@ -35,7 +35,7 @@ const Event = ({ event, session }) => {
                             </h3>
                             <p className="text-gray-500 mt-2 flex items-center gap-2"><CalendarRange className='w-5 h-5' />{getEventTimeInfo(eventTime).formatted_range || '00:00 - 00:00 00/00/0000'}</p>
                             <p className="text-gray-600 mt-1 flex items-center gap-2"><MapPinned className='w-5 h-5' />{event?.event_location || "Hội trường chính"}</p>
-                            <p className="text-gray-500 mt-2">
+                            <p className="text-gray-500 mt-2 line-clamp-2">
                                 {event?.event_description || "Mô tả sự kiện..."}
                             </p>
                         </div>
@@ -63,7 +63,7 @@ const Event = ({ event, session }) => {
                                 <MapPinned className="w-5 h-5" />
                                 {session?.sess_location || "Địa điểm chưa cập nhật"}
                             </p>
-                            <p className="text-gray-500 mt-2">
+                            <p className="text-gray-500 mt-2 line-clamp-2">
                                 {session?.sess_description || "Mô tả phiên..."}
                             </p>
                         </div>
