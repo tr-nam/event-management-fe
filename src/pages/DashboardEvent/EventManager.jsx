@@ -24,6 +24,8 @@ const fetchEvents = async (token, page = 1, perPage = 10) => {
     return response.data;
 };
 
+
+
 export default function DashboardEvents() {
     const navigate = useNavigate();
     const [events, setEvents] = useState([]);
@@ -95,6 +97,29 @@ export default function DashboardEvents() {
             console.error("Lỗi xuất PDF:", error);
             toast.dismiss();
             toast.error("Xuất PDF thất bại!");
+        }
+    };
+    //xoa event
+    const handleDeleteEvent = async (id) => {
+        const token = localStorage.getItem("authToken");
+        if (!token) {
+            toast.error("Vui lòng đăng nhập trước!");
+            navigate("/login");
+            return;
+        }
+
+        if (!window.confirm("Bạn có chắc muốn xóa sự kiện này không?")) return;
+
+        try {
+            await axios.delete(`${BASE_URL}/events/${id}`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            toast.success("Xóa sự kiện thành công!");
+            // Load lại danh sách
+            loadEvents(currentPage);
+        } catch (error) {
+            console.error("Lỗi khi xóa sự kiện:", error);
+            toast.error("Xóa sự kiện thất bại!");
         }
     };
 
@@ -243,7 +268,7 @@ export default function DashboardEvents() {
                                                             </button>
                                                             <button
                                                                 className="flex items-center gap-2 w-full px-4 py-2 text-red-600 hover:bg-red-50 text-left"
-                                                                onClick={() => console.log("Xóa sự kiện:", id)}
+                                                                onClick={() => handleDeleteEvent(id)}
                                                             >
                                                                 <Trash2 className="w-4 h-4"/> Xóa sự kiện
                                                             </button>
