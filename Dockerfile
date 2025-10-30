@@ -13,6 +13,7 @@ FROM node:20 AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm install --legacy-peer-deps
+RUN npm rebuild lightningcss --update-binary
 COPY . .
 RUN npm run build
 
@@ -21,5 +22,5 @@ FROM node:20 AS production
 WORKDIR /app
 COPY --from=build /app/dist /app/dist
 RUN npm install -g serve
-EXPOSE 80
-CMD ["serve", "-s", "/app/dist", "-l", "80"]
+EXPOSE 123
+CMD ["serve", "-s", "/app/dist", "-l", "123"]
