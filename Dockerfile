@@ -12,9 +12,9 @@ CMD ["npx", "nodemon"]
 FROM node:20 AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm install --legacy-peer-deps
-RUN npm rebuild lightningcss --update-binary
+RUN npm ci --legacy-peer-deps
 COPY . .
+RUN npm rebuild lightningcss --update-binary
 RUN npm run build
 
 # Stage: production
