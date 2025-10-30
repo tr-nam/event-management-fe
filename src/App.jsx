@@ -102,7 +102,7 @@ function App() {
             }
           >
             {/* Trang mặc định của dashboard */}
-            <Route index element={<Navigate to="statistics" replace />} />
+            <Route index element={<Navigate to="events" replace />} />
            
             {/* (Các route con của dashboard...) */}
             <Route path="events" element={<EventManager />} />
