@@ -5,9 +5,6 @@ import path from 'path';
 
 // https://vite.dev/config/
 export default defineConfig({
-  css: {
-    transformer: 'postcss', // ép dùng PostCSS nếu lightningcss lỗi
-  },
   plugins: [
     react(),
     tailwindcss(),

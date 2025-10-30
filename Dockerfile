@@ -12,9 +12,8 @@ CMD ["npx", "nodemon"]
 FROM node:20 AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN npm install --legacy-peer-deps
 COPY . .
-RUN npm rebuild lightningcss --update-binary
 RUN npm run build
 
 # Stage: production
@@ -22,5 +21,5 @@ FROM node:20 AS production
 WORKDIR /app
 COPY --from=build /app/dist /app/dist
 RUN npm install -g serve
-EXPOSE 123
-CMD ["serve", "-s", "/app/dist", "-l", "123"]
+EXPOSE 80
+CMD ["serve", "-s", "/app/dist", "-l", "80"]
