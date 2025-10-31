@@ -1,48 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-// import { fetchMediaBanners } from "@/api/Banner/banner.js";
 
-// Hiển thị carousel banner từ bảng media_banners với ảnh và link chi tiết
+// Hiển thị carousel banner với ảnh dự phòng
 export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tansinhvien_tdc_v1.png", fallbackImages = ["/images/banner_tansinhvien_tdc_v1.png", "/images/FPTTele.jpg"], imageFit = "contain" }) {
-    const [banners, setBanners] = useState([]);
     const [current, setCurrent] = useState(0);
     const timerRef = useRef(null);
     const objectFitClass = imageFit === "contain" ? "object-contain" : "object-cover";
 
-    useEffect(() => {
-        let mounted = true;
-        (async () => {
-            try {
-                const data = await fetchMediaBanners();
-                if (!mounted) return;
-                const now = new Date();
-                const filtered = data.filter((b) => {
-                    const from = b.media_publish_from ? new Date(b.media_publish_from) : null;
-                    const to = b.media_publish_to ? new Date(b.media_publish_to) : null;
-                    if (from && now < from) return false;
-                    if (to && now > to) return false;
-                    return true;
-                });
-                setBanners(filtered);
-                setCurrent(0);
-            } catch (e) {
-                // Bỏ qua lỗi, có thể hiển thị fallback nếu cần
-            }
-        })();
-        return () => { mounted = false; };
-    }, []);
-
-    // Tạo danh sách dự phòng để test carousel khi không có dữ liệu từ API
-    const fallbackBanners = useMemo(() => {
+    // Tạo danh sách banner từ fallback images
+    const displayBanners = useMemo(() => {
         const list = Array.isArray(fallbackImages) && fallbackImages.length > 0 ? fallbackImages : [fallbackImageUrl];
         return list.map((url, idx) => ({
             media_id: `fallback-${idx + 1}`,
-            media_title: `Banner dự phòng ${idx + 1}`,
+            media_title: `Banner ${idx + 1}`,
             media_image_url: url,
         }));
     }, [fallbackImages, fallbackImageUrl]);
-
-    const displayBanners = banners.length > 0 ? banners : fallbackBanners;
 
     // Tự động chuyển slide
     useEffect(() => {
@@ -60,25 +32,7 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
         setCurrent((idx) => (idx + 1) % displayBanners.length);
     };
 
-    const isInternal = (url) => typeof url === "string" && url.startsWith("/");
-
     const currentBanner = useMemo(() => displayBanners[current] || null, [displayBanners, current]);
-
-    // Tạo href ưu tiên: media_detail_link -> /event/<id> nếu có event_id liên quan
-    const getBannerHref = (b) => {
-        if (!b) return undefined;
-        if (b.media_detail_link) return b.media_detail_link;
-        const possibleId = b.event_id || b.media_event_id || b.media_link_event_id || b.media_id;
-        return possibleId ? `/event/${possibleId}` : undefined;
-    };
-
-    const href = getBannerHref(currentBanner);
-
-    const ImageWrapper = ({ children, href }) => {
-        if (href && isInternal(href)) return <Link to={href}>{children}</Link>;
-        if (href) return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-        return children;
-    };
 
     return (
         <section className="relative w-full">
@@ -141,15 +95,12 @@ export default function BannerCarousel({ fallbackImageUrl = "/images/banner_tans
                     {/* Dải gradient mảnh trên mép để chuyển tiếp tự nhiên */}
                     <div className="absolute top-0 left-0 right-0 h-10 md:h-14 bg-gradient-to-b from-sky-100/60 to-transparent" />
                 </div>
-                <ImageWrapper href={href}>
-                    <img
-                        src={currentBanner.media_image_url || fallbackImageUrl}
-                        alt={currentBanner.media_title || "Banner"}
-                        loading="lazy"
-                        className={`absolute inset-0 z-10 w-full h-full ${objectFitClass} object-center ${href ? 'cursor-pointer' : ''}`}
-                        aria-label={href ? 'Đi tới chi tiết sự kiện' : undefined}
-                    />
-                </ImageWrapper>
+                <img
+                    src={currentBanner.media_image_url || fallbackImageUrl}
+                    alt={currentBanner.media_title || "Banner"}
+                    loading="lazy"
+                    className={`absolute inset-0 z-10 w-full h-full ${objectFitClass} object-center`}
+                />
             </div>
 
             {/* Điều khiển chuyển slide */}

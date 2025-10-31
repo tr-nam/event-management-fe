@@ -14,10 +14,18 @@ const API = axios.create({
 
 API.interceptors.request.use((config) => {
     const token = Cookies.get('XSRF-TOKEN');
+    const authToken = localStorage.getItem('authToken');
+    
     if (token) {
         config.headers = config.headers || {};
         config.headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
     }
+    
+    if (authToken) {
+        config.headers = config.headers || {};
+        config.headers['Authorization'] = `Bearer ${authToken}`;
+    }
+    
     return config;
 });
 

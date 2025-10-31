@@ -2,7 +2,7 @@
 import axios from "axios";
 
 // -------------------- CONFIG --------------------
-const API_URL ="http://localhost:8000/api";
+const API_URL = import.meta.env.VITE_API_URL;;
 
 const api = axios.create({
   baseURL: API_URL,
@@ -28,8 +28,31 @@ function isAuthenticated() {
   return !!getToken();
 }
 
+// -------------------- USER UTILS (PHẦN THÊM MỚI) --------------------
+function setUser(user) {
+  if (user) {
+    localStorage.setItem("authUser", JSON.stringify(user));
+  } else {
+    localStorage.removeItem("authUser");
+  }
+}
+
+function getUser() {
+  const user = localStorage.getItem("authUser");
+  try {
+    return user ? JSON.parse(user) : null;
+  } catch (e) {
+    console.error("Lỗi khi parse dữ liệu user:", e);
+    removeUser();
+    return null;
+  }
+}
+
+function removeUser() {
+  localStorage.removeItem("authUser");
+}
+
 // -------------------- AXIOS INTERCEPTOR --------------------
-// Tự động gắn token cho mọi request nếu có
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) {
@@ -53,9 +76,11 @@ async function logout() {
   try {
     const res = await api.post("/logout");
     removeToken();
+    removeUser(); // <<< SỬA ĐỔI
     return res.data;
   } catch (err) {
-    removeToken(); // vẫn xóa token nếu server lỗi
+    removeToken();
+    removeUser(); // <<< SỬA ĐỔI
     if (err.response) return err.response.data;
     return { success: false, message: "Lỗi kết nối server" };
   }
@@ -71,7 +96,7 @@ async function getProfile() {
   }
 }
 
-// -------------------- PASSWORD RESET --------------------
+// -------------------- PASSWORD RESET (Giữ nguyên) --------------------
 async function sendResetCode(email) {
   try {
     const res = await api.post("/send-reset-code", { email });
@@ -102,18 +127,30 @@ async function resetPassword({ email, code, new_password }) {
   }
 }
 
-// -------------------- USER POINTS --------------------
+// -------------------- USER POINTS (Giữ nguyên) --------------------
 async function getPoints(user_id) {
   try {
     const res = await api.get(`/points/user/${user_id}`);
-    return res.data; // { success, data: { points_reward, points_practice } }
+    return res.data;
   } catch (err) {
     if (err.response) return err.response.data;
     return { success: false, message: "Không thể lấy điểm" };
   }
 }
 
-
+// -------------------- USER REGISTERED EVENTS (Giữ nguyên) --------------------
+async function getRegisteredEvents(user_id) {
+  try {
+    const res = await api.get(`/registrations/user/${user_id}`);
+    return res.data;
+  } catch (err) {
+    if (err.response) return err.response.data;
+    return {
+      success: false,
+      message: "Không thể lấy danh sách sự kiện đã đăng ký",
+    };
+  }
+}
 
 // -------------------- EXPORT --------------------
 export default {
@@ -133,7 +170,14 @@ export default {
   removeToken,
   isAuthenticated,
 
+  // user utils (<<< SỬA ĐỔI)
+  setUser,
+  getUser,
+  removeUser,
+
   // user points
   getPoints,
 
+  // user registered events
+  getRegisteredEvents,
 };
