@@ -19,6 +19,7 @@ import AboutView from "./pages/Info/About";
 import ContactPage from "./pages/Info/ContactUs";
 import SupportView from "./pages/Info/FAQ";
 import UserNotifications from "./pages/Info/UserNotifications.jsx";
+import NotificationDetail from "./pages/Info/NotificationDetail.jsx";
 import Lich from "./pages/lich.jsx";
 import Profile from "./pages/Info/Profile.jsx";
 import EventsAttendedTab from "./pages/Info/tabs/EventsAttendedTab";
@@ -37,7 +38,7 @@ import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
 import EventView from "./pages/DashboardEvent/EventView.jsx";
 import AddEventSession from "./pages/DashboardEvent/AddEventSession.jsx";
 import SessionVolunteers from "./pages/DashboardEvent/SessionVolunteers.jsx";
-import EditEvent from "./pages/DashboardEvent/EditEvent.jsx"
+import EditEvent from "./pages/DashboardEvent/EditEvent.jsx";
 import BannerManager from "./pages/DashboardBanner/BannerManager.jsx";
 import AddBanner from "./pages/DashboardBanner/AddBanner.jsx";
 import EditBanner from "./pages/DashboardBanner/EditBanner.jsx";
@@ -103,14 +104,13 @@ function App() {
           >
             {/* Trang mặc định của dashboard */}
             <Route index element={<Navigate to="events" replace />} />
-           
+
             {/* (Các route con của dashboard...) */}
             <Route path="events" element={<EventManager />} />
             <Route path="events/addevent" element={<AddEvent />} />
-            <Route path="events/edit/:id" element={<EditEvent/>}/>
+            <Route path="events/edit/:id" element={<EditEvent />} />
             <Route path="events/view/:id" element={<EventView />} />
             <Route path="statistics/:eventId" element={<EventStatistics />} />
-
 
             <Route
               path="events/:id/addeventsession"
@@ -162,7 +162,9 @@ function App() {
             <Route path="support" element={<SupportView />} />
             <Route path="event/:id" element={<EventDetail />} />
             <Route path="event/:id/register" element={<EventRegistration />} />
-            <Route path="notifications" element={<UserNotifications />} />
+            <Route path="/notifications" element={<UserNotifications />} />
+            <Route path="/notifications/:id" element={<NotificationDetail />} />
+
             <Route path="lich" element={<Lich />} />
             <Route path="search" element={<Search />} />
 
