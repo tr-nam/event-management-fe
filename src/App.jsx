@@ -128,6 +128,10 @@ function App() {
               path="events/:eventId/shifts"
               element={<SessionVolunteers />}
             />
+                        <Route
+              path="events/:eventId/stats"
+              element={<EventStatistics />}
+            />
             <Route path="banners" element={<BannerManager />} />
             <Route path="banners/addbanner" element={<AddBanner />} />
             <Route path="banners/editbanner/:id" element={<EditBanner />} />

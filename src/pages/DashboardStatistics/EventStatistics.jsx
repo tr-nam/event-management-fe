@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getEventStatistics } from "@/api/Statistics/statistics";
 import { Button } from "@/components/ui/button";
+import TabEvent from "@/components/common/TabEvent";
 
 const EventStatistics = () => {
   const { eventId } = useParams();
@@ -27,41 +28,68 @@ const EventStatistics = () => {
       }
     };
 
-    fetchStats();
+  
+fetchStats();
+
   }, [eventId]);
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Thống kê sự kiện</h1>
-          <p className="text-gray-600">
-            Xem báo cáo chi tiết cho sự kiện #{eventId}
-          </p>
+    <div className="flex flex-col min-h-[calc(100dvh-64px)] bg-gradient-to-b from-gray-50 to-gray-100 px-5 py-6 sm:px-8 sm:py-8 font-sans">
+      {" "}
+      <div className="max-w-3xl w-full mx-auto flex-1 space-y-6">
+        {/* Header */}{" "}
+        <div className="flex justify-between items-center">
+          {" "}
+          <div>
+            {" "}
+            <h1 className="text-2xl font-bold text-gray-800 tracking-tight">
+              Thống kê sự kiện{" "}
+            </h1>{" "}
+            <p className="text-gray-600 text-sm">
+              Báo cáo chi tiết cho sự kiện #{eventId}{" "}
+            </p>{" "}
+          </div>{" "}
         </div>
-        <Button variant="outline" onClick={() => navigate(-1)}>
-          ← Quay lại
-        </Button>
-      </div>
-
-      <div className="max-w-md bg-white p-6 rounded-xl shadow">
-        {loading ? (
-          <p className="text-gray-500">Đang tải thống kê...</p>
-        ) : statistics ? (
-          <>
-            <h2 className="text-lg font-semibold mb-3 text-blue-600">
-              Kết quả tổng hợp
-            </h2>
-            <div className="space-y-2 text-sm">
-              <p>📋 Tổng số đăng ký: <b>{statistics.total_registrations}</b></p>
-              <p>✅ Tổng số tham gia: <b>{statistics.total_participants}</b></p>
-              <p>🎯 Tỷ lệ hoàn thành: <b>{statistics.completion_rate}%</b></p>
+        
+        {/* Tabs */}
+        <TabEvent />
+        {/* Card thống kê */}
+        <div className="bg-white rounded-2xl shadow-md p-6 transition-all duration-300 hover:shadow-lg">
+          {loading ? (
+            <p className="text-gray-500 animate-pulse">Đang tải thống kê...</p>
+          ) : statistics ? (
+            <div>
+              <h2 className="text-lg font-semibold mb-4 text-indigo-600 border-b border-indigo-100 pb-2">
+                Kết quả tổng hợp
+              </h2>
+              <div className="space-y-2 text-gray-700 text-sm">
+                <p>
+                  📋 Tổng số đăng ký:{" "}
+                  <b className="text-gray-900">
+                    {statistics.total_registrations}
+                  </b>
+                </p>
+                <p>
+                  ✅ Tổng số tham gia:{" "}
+                  <b className="text-gray-900">
+                    {statistics.total_participants}
+                  </b>
+                </p>
+                <p>
+                  🎯 Tỷ lệ hoàn thành:{" "}
+                  <b className="text-gray-900">{statistics.completion_rate}%</b>
+                </p>
+              </div>
             </div>
-          </>
-        ) : (
-          <p className="text-gray-500">Không có dữ liệu thống kê cho sự kiện này.</p>
-        )}
+          ) : (
+            <p className="text-gray-500">
+              Không có dữ liệu thống kê cho sự kiện này.
+            </p>
+          )}
+        </div>
       </div>
+      {/* Khoảng cách nhỏ phía dưới để tránh dính với menu */}
+      <div className="h-4"></div>
     </div>
   );
 };
