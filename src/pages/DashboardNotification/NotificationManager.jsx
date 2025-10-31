@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,23 +13,17 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-hot-toast";
-import notificationApi from "@/api/Notifications/notifications";
+import notificationApi from "@/api/Notifications/notifications"; // File API đã sửa ở trên
 import { Link } from "react-router-dom";
 
-// ⭐️ HÀM MỚI: Tạo mảng phân trang gọn
-// Tạo ra một mảng các số trang và dấu '...' để hiển thị
+// ⭐️ HÀM PHÂN TRANG GỌN (Giữ nguyên logic của bạn)
 const generatePagination = (currentPage, totalPages) => {
-  // Nếu tổng số trang ít hoặc bằng 7, hiển thị tất cả
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
-
-  // Nếu trang hiện tại gần đầu (1, 2, 3, 4)
   if (currentPage <= 4) {
     return [1, 2, 3, 4, 5, "...", totalPages];
   }
-
-  // Nếu trang hiện tại gần cuối (total - 3, total - 2, total - 1, total)
   if (currentPage >= totalPages - 3) {
     return [
       1,
@@ -41,8 +35,6 @@ const generatePagination = (currentPage, totalPages) => {
       totalPages,
     ];
   }
-
-  // Nếu trang hiện tại ở giữa
   return [
     1,
     "...",
@@ -66,9 +58,12 @@ const NotificationManager = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 5; // Số mục mỗi trang
+  // ⭐️ MỚI: State cho thông tin phân trang từ server
+  const [totalPages, setTotalPages] = useState(0);
+  const [paginationMeta, setPaginationMeta] = useState({ total: 0, from: 0, to: 0 });
 
-  // State mới cho chức năng Gửi
+  // State cho chức năng Gửi
   const [isSendModalOpen, setIsSendModalOpen] = useState(false);
   const [sendType, setSendType] = useState("all");
   const [studentListInput, setStudentListInput] = useState("");
@@ -76,27 +71,25 @@ const NotificationManager = () => {
   const typeOptions = ["Tất cả", "Hệ thống", "Sự kiện", "Bảo trì"];
   const statusOptions = ["Tất cả", "Đã duyệt", "Chờ duyệt", "Đã từ chối"];
 
-  // Fetch notifications
-  const fetchNotifications = async () => {
+  // ⭐️ THAY ĐỔI LỚN: (Task 2) Fetch notifications theo trang, bọc trong useCallback
+  const fetchNotifications = useCallback(async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-      const res = await notificationApi.getAllNotifications();
-      if (res?.success === false) {
-        // ⭐️ THAY ĐỔI: Thêm ID cho toast
-        toast.error(res.message || "Không thể tải dữ liệu thông báo", {
-          id: "fetch-error",
-        });
-        setNotifications([]);
-      } else if (Array.isArray(res)) {
-        const mappedNotifications = res.map((item) => ({
-          ...item,
-          notifications_type:
-            item.notifications_type === "general"
-              ? "Hệ thống"
-              : item.notifications_type,
-        }));
-        setNotifications(mappedNotifications);
-      } else if (Array.isArray(res?.data)) {
+      // 1. Chuẩn bị params gửi lên API
+      const params = {
+        page: currentPage,
+        limit: itemsPerPage,
+        searchTerm: searchTerm || null, // Gửi null nếu rỗng
+        type: selectedType === "Tất cả" ? null : selectedType,
+        status: selectedStatus === "Tất cả" ? null : selectedStatus,
+      };
+
+      // 2. Gọi API mới (đã sửa ở file api)
+      // Giả định API trả về: { success: true, data: [...], meta: { current_page, last_page, total, from, to } }
+      const res = await notificationApi.getNotifications(params);
+
+      if (res?.success) {
+        // 3. Map lại dữ liệu (nếu cần)
         const mappedNotifications = res.data.map((item) => ({
           ...item,
           notifications_type:
@@ -105,69 +98,60 @@ const NotificationManager = () => {
               : item.notifications_type,
         }));
         setNotifications(mappedNotifications);
+        
+        // 4. Cập nhật state phân trang từ 'meta'
+        setCurrentPage(res.meta.current_page);
+        setTotalPages(res.meta.last_page);
+        setPaginationMeta({
+          total: res.meta.total,
+          from: res.meta.from,
+          to: res.meta.to,
+        });
       } else {
+        toast.error(res.message || "Không thể tải thông báo", { id: "fetch-error" });
         setNotifications([]);
+        setTotalPages(0);
+        setPaginationMeta({ total: 0, from: 0, to: 0 });
       }
     } catch (err) {
       console.error(err);
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast
       toast.error("Không thể kết nối đến máy chủ", { id: "connect-error" });
       setNotifications([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, searchTerm, selectedType, selectedStatus]); // ⭐️ Phụ thuộc vào các state này
 
+  // ⭐️ THAY ĐỔI LỚN: (Task 2) useEffect gọi lại fetchNotifications
   useEffect(() => {
     fetchNotifications();
-  }, []);
+  }, [fetchNotifications]); // Chỉ cần phụ thuộc vào hàm callback
 
-  // Filter + Search
-  const filteredData = useMemo(() => {
-    const list = Array.isArray(notifications) ? notifications : [];
-    return list.filter((item) => {
-      const matchesSearch =
-        item.notifications_title
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        item.notifications_content
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase());
-      const matchesType =
-        selectedType === "Tất cả" || item.notifications_type === selectedType;
-      const matchesStatus =
-        selectedStatus === "Tất cả" ||
-        (selectedStatus === "Đã duyệt" && item.status === 1) ||
-        (selectedStatus === "Chờ duyệt" && item.status === 0) ||
-        (selectedStatus === "Đã từ chối" && item.status === 3);
-      return matchesSearch && matchesType && matchesStatus;
-    });
-  }, [notifications, searchTerm, selectedType, selectedStatus]);
+  // ⭐️ THAY ĐỔI LỚN: (Task 3) Bỏ `filteredData` và `slice`
+  // `currentItems` giờ chính là `notifications` (đã được server phân trang)
+  const currentItems = notifications;
 
-  // Pagination
-  const totalItems = filteredData.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
-  const currentItems = filteredData.slice(startIndex, endIndex);
-
-  // ⭐️ THAY ĐỔI: Tính toán các mục phân trang bằng useMemo
+  // ⭐️ THAY ĐỔI: (Task 4) `paginationItems` giờ dùng `totalPages` từ state
   const paginationItems = useMemo(
     () => generatePagination(currentPage, totalPages),
     [currentPage, totalPages]
   );
 
+  // `handlePageChange` chỉ cần set state, useEffect sẽ tự gọi API
   const handlePageChange = (page) => {
-    if (page >= 1 && page <= totalPages) setCurrentPage(page);
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
   };
 
-  // Xử lý chọn thông báo
+  // Xử lý chọn thông báo (Không đổi)
   const toggleSelect = (id) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
   };
 
+  // 'Chọn tất cả' giờ chỉ chọn các mục trên trang hiện tại
   const toggleSelectAll = () => {
     const pageIds = currentItems.map((n) => n.notification_id);
     if (pageIds.every((id) => selectedIds.includes(id))) {
@@ -177,7 +161,7 @@ const NotificationManager = () => {
     }
   };
 
-  // Xóa thông báo
+  // Xóa thông báo (Sửa: gọi lại fetchNotifications)
   const handleDelete = (id) => {
     toast(
       (t) => (
@@ -199,17 +183,20 @@ const NotificationManager = () => {
                 try {
                   const res = await notificationApi.deleteNotification(id);
                   if (res?.success === false) {
-                    // ⭐️ THAY ĐỔI: Thêm ID cho toast
                     toast.error(res.message || "Xóa thất bại", {
                       id: "delete-error",
                     });
                   } else {
                     toast.success("Xóa thông báo thành công!");
-                    setSelectedIds([]);
-                    fetchNotifications();
+                    setSelectedIds((prev) => prev.filter(x => x !== id));
+                    // ⭐️ Tải lại dữ liệu (có thể về trang 1 nếu trang hiện tại rỗng)
+                    if (currentItems.length === 1 && currentPage > 1) {
+                      setCurrentPage(currentPage - 1);
+                    } else {
+                      fetchNotifications();
+                    }
                   }
                 } catch {
-                  // ⭐️ THAY ĐỔI: Thêm ID cho toast
                   toast.error("Lỗi khi xóa thông báo", {
                     id: "delete-error",
                   });
@@ -225,7 +212,7 @@ const NotificationManager = () => {
     );
   };
 
-  // Import Excel
+  // Import Excel (Sửa: gọi lại fetchNotifications và về trang 1)
   const handleImport = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -238,16 +225,15 @@ const NotificationManager = () => {
       const res = await notificationApi.importNotifications(formData);
       toast.dismiss();
       if (res?.success === false) {
-        // ⭐️ THAY ĐỔI: Thêm ID cho toast
         toast.error(res.message || "Import thất bại", { id: "import-error" });
       } else {
         toast.success("Import thành công!");
-        fetchNotifications();
+        setCurrentPage(1); // ⭐️ Về trang 1
+        // useEffect sẽ tự động fetch lại
       }
     } catch (err) {
       toast.dismiss();
       console.error(err);
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast
       toast.error("Không thể import file, vui lòng kiểm tra định dạng!", {
         id: "import-format-error",
       });
@@ -256,59 +242,38 @@ const NotificationManager = () => {
     }
   };
 
+  // ⭐️ THAY ĐỔI LOGIC: Bỏ kiểm tra status ở client
   const handleSendSelected = () => {
-    const selectedNotifications = notifications.filter((n) =>
-      selectedIds.includes(n.notification_id)
-    );
-    const validIds = selectedNotifications
-      .filter((n) => n.status === 1)
-      .map((n) => n.notification_id);
-
-    if (validIds.length === 0) {
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast
+    if (selectedIds.length === 0) {
       toast.error(
-        "Vui lòng chọn ít nhất một thông báo đang ở trạng thái 'Đã duyệt' để gửi!",
+        "Vui lòng chọn ít nhất một thông báo để gửi!",
         { id: "send-select-error" }
       );
       return;
     }
-
-    const invalidCount = selectedIds.length - validIds.length;
-    if (invalidCount > 0) {
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast (có thể dùng warning thay vì error)
-      toast.error(
-        `Đã bỏ qua ${invalidCount} thông báo không ở trạng thái 'Đã duyệt'.`,
-        { id: "send-invalid-warning" }
-      );
-    }
-
-    setSelectedIds(validIds);
+    // ⚠️ Không thể lọc status === 1 ở đây
+    // Backend PHẢI chịu trách nhiệm kiểm tra
     setSendType("all");
     setStudentListInput("");
     setIsSendModalOpen(true);
   };
 
-  // Hàm Gửi Chính Thức
+  // ⭐️ THAY ĐỔI LOGIC: Client chỉ gửi ID, Server tự kiểm tra status
   const handleConfirmSend = async () => {
     setIsSendModalOpen(false);
     toast.loading("Đang gửi thông báo...");
 
-    const validIds = notifications
-      .filter((n) => selectedIds.includes(n.notification_id) && n.status === 1)
-      .map((n) => n.notification_id);
+    const idsToSend = [...selectedIds];
 
-    if (validIds.length === 0) {
+    if (idsToSend.length === 0) {
       toast.dismiss();
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast
-      toast.error("Không có thông báo nào ở trạng thái 'Đã duyệt' để gửi.", {
+      toast.error("Không có thông báo nào được chọn để gửi.", {
         id: "send-confirm-error",
       });
-      setSelectedIds([]);
-      setStudentListInput("");
-      setSendType("all");
       return;
     }
 
+    setSelectedIds([]); // Xóa lựa chọn ngay
     let userIdsToSend = [];
 
     if (sendType === "group" && studentListInput.trim()) {
@@ -319,32 +284,42 @@ const NotificationManager = () => {
 
       if (userIdsToSend.length === 0) {
         toast.dismiss();
-        // ⭐️ THAY ĐỔI: Thêm ID cho toast
         toast.error("Vui lòng nhập danh sách mã số sinh viên hợp lệ!", {
           id: "send-list-error",
         });
-        setStudentListInput("");
-        setSendType("all");
         return;
       }
     }
 
     try {
       let successCount = 0;
-      for (const id of validIds) {
-        await notificationApi.sendNotification(id, userIdsToSend);
-        successCount++;
+      let skippedCount = 0;
+
+      // Lặp và gửi từng ID. Backend SẼ TỰ KIỂM TRA STATUS.
+      for (const id of idsToSend) {
+        try {
+          // API 'sendNotification' sẽ ném lỗi nếu status != 1
+          await notificationApi.sendNotification(id, userIdsToSend);
+          successCount++;
+        } catch (sendErr) {
+          console.warn(`Bỏ qua thông báo ID ${id} (có thể do sai trạng thái)`);
+          skippedCount++;
+        }
       }
 
       toast.dismiss();
-      toast.success(`Đã gửi thành công ${successCount} thông báo!`);
-      setSelectedIds([]);
-      fetchNotifications();
+      if (successCount > 0) {
+        toast.success(`Đã gửi thành công ${successCount} thông báo!`);
+      }
+      if (skippedCount > 0) {
+        toast.error(`Đã bỏ qua ${skippedCount} thông báo (do sai trạng thái hoặc đã gửi).`);
+      }
+      
+      fetchNotifications(); // Tải lại dữ liệu (status có thể đã đổi)
     } catch (err) {
       toast.dismiss();
       console.error(err);
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast
-      toast.error("Không thể gửi thông báo! Vui lòng kiểm tra log.", {
+      toast.error("Lỗi nghiêm trọng khi gửi thông báo!", {
         id: "send-api-error",
       });
     } finally {
@@ -353,25 +328,23 @@ const NotificationManager = () => {
     }
   };
 
-  // Thu hồi thông báo
+  // Thu hồi thông báo (Sửa: gọi lại fetchNotifications)
   const handleRevoke = async (id) => {
     toast.loading("Đang thu hồi...");
     try {
       const res = await notificationApi.revokeNotification(id);
       toast.dismiss();
       if (res?.success === false) {
-        // ⭐️ THAY ĐỔI: Thêm ID cho toast
         toast.error(res.message || "Không thể thu hồi thông báo!", {
           id: "revoke-error",
         });
       } else {
         toast.success("Thu hồi thành công!");
-        fetchNotifications();
+        fetchNotifications(); // ⭐️ Tải lại dữ liệu
       }
     } catch (err) {
       toast.dismiss();
       console.error(err);
-      // ⭐️ THAY ĐỔI: Thêm ID cho toast
       toast.error("Lỗi khi thu hồi thông báo!", { id: "revoke-error" });
     }
   };
@@ -412,6 +385,7 @@ const NotificationManager = () => {
             variant="default"
             className="bg-indigo-600 hover:bg-indigo-700"
             onClick={handleSendSelected}
+            disabled={selectedIds.length === 0}
           >
             <Send size={16} className="mr-2" /> Gửi đã chọn (
             {selectedIds.length})
@@ -419,7 +393,7 @@ const NotificationManager = () => {
         </div>
       </div>
 
-      {/* Bộ lọc */}
+      {/* Bộ lọc (QUAN TRỌNG: Các onChange đều set về trang 1) */}
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <div className="relative">
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -431,7 +405,7 @@ const NotificationManager = () => {
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
-              setCurrentPage(1);
+              setCurrentPage(1); // ⭐️ Reset về trang 1
             }}
             className="w-full border border-gray-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
@@ -446,7 +420,7 @@ const NotificationManager = () => {
             value={selectedType}
             onChange={(e) => {
               setSelectedType(e.target.value);
-              setCurrentPage(1);
+              setCurrentPage(1); // ⭐️ Reset về trang 1
             }}
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
@@ -464,7 +438,7 @@ const NotificationManager = () => {
             value={selectedStatus}
             onChange={(e) => {
               setSelectedStatus(e.target.value);
-              setCurrentPage(1);
+              setCurrentPage(1); // ⭐️ Reset về trang 1
             }}
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
@@ -514,6 +488,7 @@ const NotificationManager = () => {
                 </td>
               </tr>
             ) : (
+              // ⭐️ Map `currentItems`
               currentItems.map((item) => (
                 <tr key={item.notification_id}>
                   <td className="px-4 py-2 text-center">
@@ -582,11 +557,11 @@ const NotificationManager = () => {
           </tbody>
         </table>
 
-        {/* ⭐️ THAY ĐỔI: Phân trang gọn */}
+        {/* ⭐️ THAY ĐỔI: Phân trang (Task 3) */}
         <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 gap-2 sm:gap-0">
           <div>
-            Hiển thị {totalItems === 0 ? 0 : startIndex + 1} - {endIndex} /{" "}
-            {totalItems} kết quả
+            Hiển thị {paginationMeta.from || 0} - {paginationMeta.to || 0} /{" "}
+            {paginationMeta.total || 0} kết quả
           </div>
           <div className="flex items-center space-x-1">
             <Button
@@ -598,7 +573,7 @@ const NotificationManager = () => {
               <ChevronLeft size={16} />
             </Button>
 
-            {/* Render các nút phân trang đã được tính toán */}
+            {/* Render các nút phân trang đã được tính toán (Task 4) */}
             {paginationItems.map((item, index) =>
               typeof item === "number" ? (
                 <Button
@@ -631,7 +606,7 @@ const NotificationManager = () => {
         </div>
       </div>
 
-      {/* MODAL GỬI THÔNG BÁO MỚI */}
+      {/* MODAL GỬI THÔNG BÁO (Không đổi) */}
       {isSendModalOpen && (
         <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md animate-in fade-in-0 zoom-in-95 duration-200">
