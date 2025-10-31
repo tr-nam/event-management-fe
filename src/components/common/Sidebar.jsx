@@ -5,37 +5,39 @@ import {
   Users,
   Menu,
   X,
+  BookOpen,BarChart2
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
 
 const menuItems = [
-  { id: 1, label: "Lịch ca trực", icon: <Calendar />, path: "/lich" },
-  { id: 2, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
-  { id: 3, label: "Báo cáo ca trực", icon: <ClipboardPlus />, path: "/baocao" },
+ 
+  { id: 1, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
+  { id: 2, label: "Báo cáo ca trực", icon: <ClipboardPlus />, path: "/baocao" },
   {
-    id: 4,
+    id: 3,
     label: "Tình nguyện viên",
     icon: <Users />,
     path: "/dashboard/volunteers",
   },
   {
-    id: 5,
+    id: 4,
     label: "Banner",
     icon: <ClipboardPlus />,
     path: "/dashboard/banners",
   },
   {
-    id: 6,
+    id: 5,
     label: "Thông báo",
     icon: <ClipboardPlus />,
     path: "/dashboard/notification",
   },
-  {
-    id: 7,
-    label: "Thống kê",
-    icon: <ClipboardPlus />,
-    path: "/dashboard/statistics",
+
+    {
+    id:6,
+    label: "Hoc kỳ",
+    icon: <BookOpen />,
+    path: "/dashboard/semesters",
   },
 ];
 

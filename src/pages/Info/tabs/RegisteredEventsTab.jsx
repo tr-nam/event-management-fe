@@ -32,10 +32,21 @@ const RegisteredEventsTab = () => {
     fetchRegisteredEvents();
   }, [userData]);
 
-  const handleAction = (event) => {
-    // Xử lý hành động check-in hoặc các hành động khác
-    console.log("Action triggered for event:", event);
-    // Có thể thêm logic check-in, mua vé, etc.
+  const handleAction = async (event, action) => {
+    try {
+      console.log(`${action} triggered for event:`, event);
+      
+      if (action === 'checkin') {
+        // TODO: Implement check-in logic
+        toast.success("Chức năng check-in đang được phát triển");
+      } else if (action === 'checkout') {
+        // TODO: Implement check-out logic  
+        toast.success("Chức năng check-out đang được phát triển");
+      }
+    } catch (error) {
+      console.error(`Error during ${action}:`, error);
+      toast.error(`Lỗi khi ${action === 'checkin' ? 'check-in' : 'check-out'}`);
+    }
   };
 
   if (loading) {
@@ -54,7 +65,7 @@ const RegisteredEventsTab = () => {
         <div className="space-y-4 sm:space-y-6">
           {events.map((ev) => (
             <EventCard
-              key={ev.id || ev._id}
+              key={ev.unique_id || ev.id || ev._id}
               event={ev}
               type="registered"
               onAction={handleAction}

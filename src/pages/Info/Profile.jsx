@@ -1,9 +1,12 @@
+// pages/Info/Profile.jsx
+
 import React, { useState, useEffect, useCallback } from "react";
-// ✅ THÊM useLocation ĐỂ XÁC ĐỊNH TAB HIỆN TẠI
 import { Outlet, useNavigate, NavLink, useLocation } from "react-router-dom";
 import { User, RefreshCcw, LogOut } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../../api/Auth/auth";
+
+import { useAuth } from "../Auth/AuthContext.jsx"; // Đảm bảo đường dẫn đúng
 
 const tabs = [
   { key: "events-attended", label: "Sự kiện đã diễn ra" },
@@ -14,13 +17,14 @@ const tabs = [
 
 const Profile = () => {
   const navigate = useNavigate();
-  const location = useLocation(); // ✅ LẤY THÔNG TIN ĐƯỜNG DẪN HIỆN TẠI
+  const location = useLocation();
   const [userData, setUserData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { logout } = useAuth(); // Lấy hàm logout từ Context
 
-  // ✅ KIỂM TRA XEM TAB "TÀI KHOẢN" CÓ ĐANG ACTIVE KHÔNG
   const isAccountTabActive = location.pathname.endsWith("/account");
 
+  // ... (Hàm fetchProfile và useEffect giữ nguyên) ...
   const fetchProfile = useCallback(async () => {
     setLoading(true);
     try {
@@ -42,8 +46,9 @@ const Profile = () => {
     fetchProfile();
   }, [fetchProfile]);
 
+  // Hàm logout (đã sửa)
   const handleLogout = () => {
-    localStorage.removeItem("authToken");
+    logout();
     toast.success("Đã đăng xuất");
     navigate("/login");
   };
@@ -60,9 +65,26 @@ const Profile = () => {
             {/* Header */}
             <div className="text-center mb-8">
               <div className="flex flex-col items-center">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 text-3xl font-semibold mb-4">
-                  {userData?.full_name?.charAt(0) || "U"}
+                
+                {/* =======================================================
+                  >>> SỬA LỖI AVATAR TẠI ĐÂY <<<
+                  Thêm logic kiểm tra userData.avatar_url
+                ========================================================== */}
+                <div className="w-24 h-24 sm:w-28 sm:h-28 mb-4">
+                  {userData?.avatar_url ? (
+                    <img
+                      src={userData.avatar_url}
+                      alt="Avatar"
+                      className="w-full h-full rounded-full object-cover shadow-md"
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-full bg-gray-200 flex items-center justify-center text-gray-600 text-3xl font-semibold">
+                      {userData?.full_name?.charAt(0) || "U"}
+                    </div>
+                  )}
                 </div>
+                {/* ======================================================= */}
+
                 <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
                   {userData?.full_name}
                 </h2>
@@ -72,7 +94,7 @@ const Profile = () => {
               </div>
             </div>
 
-            {/* Tabs */}
+            {/* Tabs (Giữ nguyên) */}
             <div className="relative mb-6">
               <div className="flex overflow-x-auto scrollbar-hide space-x-4 sm:space-x-6 px-2 sm:px-0 snap-x snap-mandatory">
                 {tabs.map((tab) => (
@@ -93,13 +115,12 @@ const Profile = () => {
               </div>
             </div>
 
-            {/* Nội dung trang con */}
+            {/* Nội dung trang con (Giữ nguyên) */}
             <div className="min-h-[320px] p-2 sm:p-4">
               <Outlet context={{ userData }} />
             </div>
 
-            {/* ====== ✅ BẮT ĐẦU THAY ĐỔI LOGIC HIỂN THỊ ====== */}
-            {/* Chỉ hiển thị thanh Action Bar khi tab "Tài khoản của tôi" được chọn */}
+            {/* Action Bar (Giữ nguyên) */}
             {isAccountTabActive && (
               <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
                 <div className="text-sm text-gray-600 flex items-center gap-2">
@@ -124,7 +145,6 @@ const Profile = () => {
                 </div>
               </div>
             )}
-            {/* ====== ✅ KẾT THÚC THAY ĐỔI LOGIC HIỂN THỊ ====== */}
           </>
         )}
       </div>

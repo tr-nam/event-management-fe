@@ -318,4 +318,124 @@ export async function fetchEventDetailWithSessions(eventId) {
     }
 }
 
+/**
+ * Xử lý checkout bằng QR token
+ * @param {string} qrToken - QR token từ mã QR checkout
+ * @returns {Promise<Object>} Kết quả checkout
+ */
+export async function processCheckOut(qrToken) {
+    if (!qrToken) throw new Error("qrToken là bắt buộc");
+    
+    try {
+        const response = await API.post('/check-out', {
+            qr_token: qrToken
+        });
+        
+        return response.data;
+    } catch (error) {
+        console.error('Lỗi khi checkout:', error);
+        throw error;
+    }
+}
 
+
+
+
+export async function searchEvents(keyword, options = {}) {
+    const {
+        page = 1,
+        per_page = 6,
+        order_by = 'event_start_time',
+        order_dir = 'desc',
+    } = options;
+
+    try {
+        const res = await API.get('/events', {
+            params: {
+                keyword,
+                page,
+                per_page,
+                order_by,
+                order_dir,
+            },
+        });
+
+        // Nếu backend trả về đúng format chuẩn
+        if (res.data?.success) {
+            const items = res.data.data || [];
+            const meta = res.data.meta || {};
+
+            const pagination = {
+                total: meta.total || 0,
+                per_page: meta.per_page || per_page,
+                current_page: meta.current_page || page,
+                last_page: meta.last_page || 1,
+            };
+
+            return { items, pagination };
+        }
+
+        // Fallback nếu không đúng format
+        const items = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+        return { items, pagination: { total: items.length, per_page, current_page: page, last_page: 1 } };
+
+    } catch (error) {
+        console.error('Lỗi khi tìm kiếm sự kiện:', error);
+        throw error;
+    }
+}
+
+/**
+ * Cập nhật thông tin sự kiện
+ */
+export async function updateEvent(id, eventData) {
+    if (!id) throw new Error("Thiếu ID sự kiện");
+
+    const token = localStorage.getItem("authToken");
+    if (!token) throw new Error("Token đăng nhập không tồn tại");
+
+    const formData = new FormData();
+
+    // Thông tin cơ bản
+    formData.append("event_code", eventData.code || "");
+    formData.append("event_title", eventData.title || "");
+    formData.append("event_type", eventData.type || "");
+    formData.append("event_max_participants", eventData.max || 0);
+    formData.append("event_description", eventData.description || "");
+    formData.append("event_location", eventData.location || "");
+    formData.append("points_id", eventData.points_id || "");
+    formData.append("semester_id", eventData.semesterId || "");
+
+    // Thời gian: Tạo định dạng 'YYYY-MM-DD HH:MM:SS'
+    if (eventData.startTime) formData.append("event_start_time", eventData.startTime.replace("T", " ") + ":00");
+    if (eventData.endTime) formData.append("event_end_time", eventData.endTime.replace("T", " ") + ":00");
+
+    // Faculty IDs: gửi dạng mảng
+    if (Array.isArray(eventData.faculty_ids)) {
+        eventData.faculty_ids.forEach(id => formData.append("faculty_ids[]", id));
+    }
+
+    // Ảnh bìa
+    if (eventData.coverFile) {
+        formData.append("event_cover_image", eventData.coverFile);
+    } else if (eventData.coverURL) {
+        formData.append("event_cover_image_url", eventData.coverURL);
+    }
+
+    try {
+        const response = await API.post(
+            `/events/${id}?_method=PUT`,
+            formData,
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+        return response.data;
+    } catch (error) {
+        console.error("Lỗi khi cập nhật sự kiện:", error.response?.data || error);
+        throw error;
+    }
+}

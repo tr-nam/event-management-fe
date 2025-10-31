@@ -1,7 +1,7 @@
 import axios from "axios";
 import { toast } from "react-hot-toast";
 
-const API_URL = "http://localhost:8000/api";
+const API_URL = import.meta.env.VITE_API_URL;;
 
 // Re-use the axios instance setup
 const api = axios.create({
@@ -85,15 +85,7 @@ async function markAllAsRead(user_id) {
   }
 }
 
-// Đếm số thông báo chưa đọc
-async function countUnread(user_id) {
-  try {
-    const res = await api.get(`/user-notifications/user/${user_id}/count-unread`);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
-}
+
 
 
 // -------------------- EXPORT --------------------
@@ -102,5 +94,5 @@ export default {
   getUnreadNotifications,
   markAsRead,
   markAllAsRead,
-  countUnread,
+
 };
