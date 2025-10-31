@@ -85,15 +85,7 @@ async function markAllAsRead(user_id) {
   }
 }
 
-// Đếm số thông báo chưa đọc
-async function countUnread(user_id) {
-  try {
-    const res = await api.get(`/user-notifications/user/${user_id}/count-unread`);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
-}
+
 
 
 // -------------------- EXPORT --------------------
@@ -102,5 +94,5 @@ export default {
   getUnreadNotifications,
   markAsRead,
   markAllAsRead,
-  countUnread,
+
 };
