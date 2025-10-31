@@ -15,7 +15,7 @@ import {Link, useNavigate} from "react-router-dom";
 import toast, {Toaster} from "react-hot-toast";
 import {exportEventsToPDF} from "@/api/events";
 
-const BASE_URL = "http://localhost:8000/api";
+const BASE_URL = import.meta.env.VITE_API_URL;
 
 const fetchEvents = async (token, page = 1, perPage = 10) => {
     const response = await axios.get(`${BASE_URL}/events?page=${page}&per_page=${perPage}`, {
@@ -23,7 +23,6 @@ const fetchEvents = async (token, page = 1, perPage = 10) => {
     });
     return response.data;
 };
-
 
 
 export default function DashboardEvents() {
@@ -195,7 +194,7 @@ export default function DashboardEvents() {
                                                         event.event_cover_image
                                                             ? event.event_cover_image.startsWith("http")
                                                             ? event.event_cover_image
-                                                            :`http://localhost:8000${event.event_cover_image}`
+                                                            :`${import.meta.env.VITE_API_ORIGIN}${event.event_cover_image}`
                                                             : "https://via.placeholder.com/100x60?text=No+Image"
                                                     }
                                                     alt={event.event_title}
