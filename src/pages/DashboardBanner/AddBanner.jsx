@@ -3,7 +3,7 @@ import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-const BASE_API_URL = "http://localhost:8000";
+const BASE_API_URL = import.meta.env.VITE_API_ORIGIN;
 
 // Khởi tạo instance Axios đã cấu hình
 const API = axios.create({
