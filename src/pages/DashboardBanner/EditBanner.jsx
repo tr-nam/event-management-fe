@@ -85,7 +85,7 @@ const EditBanner = () => {
                 setCurrentImageUrl(
                     data.media_image_url?.startsWith("http")
                         ? data.media_image_url
-                        : `http://localhost:8000${data.media_image_url}`
+                        : `${import.meta.env.VITE_API_ORIGIN}${data.media_image_url}`
                 );
             })
             .catch(err => {

@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { updateEvent } from "@/api/events.js";
 import axios from "axios";
 
-const API_UNIT_URL = "http://localhost:8000/api/organizing-units";
-const API_SEMESTER_URL = "http://localhost:8000/api/semesters";
-const API_EVENT_URL = "http://localhost:8000/api/events";
+
+const BASE_URL = import.meta.env.VITE_API_URL;
+const API_UNIT_URL = `${BASE_URL}/organizing-units`;
+const API_SEMESTER_URL = `${BASE_URL}/semesters`;
+const API_EVENT_URL = `${BASE_URL}/events`;
 
 export default function EditEventForm() {
     const { id } = useParams();
@@ -68,7 +70,7 @@ export default function EditEventForm() {
                     faculty_ids: e.faculty_ids || [],
                     coverFile: null,
                     coverURL: "",
-                    previewImage: e.event_cover_image ? `http://localhost:8000${e.event_cover_image}` : ""
+                    previewImage: e.event_cover_image ? `${import.meta.env.VITE_API_ORIGIN}${e.event_cover_image}` : ""
                 });
 
             } catch (err) {
