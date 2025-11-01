@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import EventCard from "../../../components/layouts/Users/EventCard";
 import auth from "../../../api/Auth/auth";
 import toast from "react-hot-toast";
+import { getEventSessionById } from "../../../api/EventSes/eventsession.jsx";
 
 const RegisteredEventsTab = () => {
   const { userData } = useOutletContext();
@@ -17,7 +18,32 @@ const RegisteredEventsTab = () => {
         const userId = userData.user_id || userData.id;
         const res = await auth.getRegisteredEvents(userId);
         if (res.success) {
-          setEvents(res.data || []);
+          const list = res.data || [];
+
+          // Lấy thời gian kết thúc phiên để lọc: chỉ giữ các phiên chưa kết thúc
+          const token = auth.getToken();
+          const enriched = await Promise.all(
+            (list || []).map(async (item) => {
+              try {
+                const sessId = item.session_id;
+                if (!sessId) return item;
+                const sessRes = await getEventSessionById(sessId, token);
+                const sess = sessRes?.data || sessRes;
+                return { ...item, _sessionEnd: sess?.sess_end_time, _sessionStart: sess?.sess_start_time };
+              } catch (_e) {
+                return item;
+              }
+            })
+          );
+
+          const now = new Date();
+          const active = enriched.filter((e) => {
+            // Ẩn những phiên đã kết thúc hoặc đã CheckOut
+            const ended = e?._sessionEnd ? new Date(e._sessionEnd) < now : false;
+            return !ended && e?.status !== "CheckOut";
+          });
+
+          setEvents(active);
         } else {
           toast.error(res?.message || "Không thể tải danh sách sự kiện đã đăng ký");
         }
@@ -34,13 +60,15 @@ const RegisteredEventsTab = () => {
 
   const handleAction = async (event, action) => {
     try {
-      console.log(`${action} triggered for event:`, event);
-      
+      if (action === 'checkout-success') {
+        setEvents((prev) => prev.filter((e) => (e.unique_id || e.id || e._id) !== (event.unique_id || event.id || event._id)));
+        toast.success("Đã chuyển sang 'Sự kiện đã diễn ra'");
+        return;
+      }
+
       if (action === 'checkin') {
-        // TODO: Implement check-in logic
         toast.success("Chức năng check-in đang được phát triển");
       } else if (action === 'checkout') {
-        // TODO: Implement check-out logic  
         toast.success("Chức năng check-out đang được phát triển");
       }
     } catch (error) {
