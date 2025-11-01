@@ -38,8 +38,7 @@ const HeroSection = () => (
     />
     <div className="relative z-10 px-4">
       <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-900 mb-4 leading-tight">
-        Chào mừng đến với{" "}
-        <span className="text-sky-600 drop-shadow">ETDC</span>
+        Chào mừng đến với <span className="text-sky-600 drop-shadow">ETDC</span>
       </h1>
       <p className="text-lg sm:text-xl text-gray-700 max-w-3xl mx-auto mb-6">
         Kết nối – Học hỏi – Phát triển. Cộng đồng sinh viên và doanh nghiệp cùng
@@ -132,11 +131,11 @@ const StatsSection = () => (
 /* 🔹 Partners Section */
 const PartnersSection = () => {
   const partners = [
-    "https://upload.wikimedia.org/wikipedia/commons/4/4a/Microsoft_logo.svg",
-    "https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg",
-    "https://upload.wikimedia.org/wikipedia/commons/0/08/Google_Logo.svg",
-    "https://upload.wikimedia.org/wikipedia/commons/1/19/Meta_logo.svg",
-    "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg",
+    "https://logos-world.net/wp-content/uploads/2020/09/Microsoft-Emblem.jpg",
+    "https://tse2.mm.bing.net/th/id/OIP.HckGlKB3CjBMhHF0TfV6LgHaFb?pid=Api&P=0&h=180",
+    "https://www.svgrepo.com/show/303108/google-icon-logo.svg",
+    "https://www.svgrepo.com/show/424916/meta-logo-facebook.svg",
+    "https://www.svgrepo.com/show/503173/apple-logo.svg",
   ];
   return (
     <section className="pt-12" data-aos="fade-up">
@@ -173,22 +172,22 @@ const TeamSection = () => {
     {
       name: "Trần Y Nam",
       role: "Trưởng Ban Tổ chức",
-      img: "https://chupanhthe.vn/img/Chup-anh-the-theo-tieu-chuan-chan-dung.jpg",
+      img: "/images/nam.jpg",
     },
     {
       name: "Nguyễn Văn Đài",
       role: "Phụ trách Công nghệ",
-      img: "https://chupanhthe.vn/img/Chup-anh-the-theo-tieu-chuan-chan-dung.jpg",
+      img: "/images/dai.jpg",
     },
     {
       name: "Đỗ Đức Anh",
       role: "Truyền thông & PR",
-      img: "https://chupanhthe.vn/img/Chup-anh-the-theo-tieu-chuan-chan-dung.jpg",
+      img: "/images/anh.jpg",
     },
     {
       name: "Lê Hồng Sơn",
       role: "Marketing Sự kiện",
-      img: "https://chupanhthe.vn/img/Chup-anh-the-theo-tieu-chuan-chan-dung.jpg",
+      img: "/images/son.jpg",
     },
   ];
   return (
@@ -224,20 +223,22 @@ const SchoolSection = () => (
     </h2>
     <div className="bg-white rounded-xl shadow-lg p-6 md:p-10 text-center">
       <img
-        src="https://tdc.edu.vn/uploads/slide/1.2024/banner_tdc_2024.jpg"
+        src="https://tuyensinhhuongnghiep.vn/upload/images/2023/05/11/cao-dang-cong-nghe-thu-duc.jpg"
         alt="Cao đẳng Công nghệ Thủ Đức"
         className="w-full h-64 object-cover rounded-lg mb-6"
       />
       <p className="text-gray-600 leading-relaxed max-w-3xl mx-auto">
-        Trường Cao đẳng Công nghệ Thủ Đức (TDC) là cơ sở giáo dục công lập trực thuộc
-        Ủy ban nhân dân Thành phố Hồ Chí Minh. Với hơn 40 năm hình thành và phát triển,
-        TDC không ngừng đổi mới chương trình đào tạo, hướng đến mục tiêu “Đào tạo gắn với
-        nhu cầu doanh nghiệp”, góp phần cung ứng nguồn nhân lực chất lượng cao cho xã hội.
+        Trường Cao đẳng Công nghệ Thủ Đức (TDC) là cơ sở giáo dục công lập trực
+        thuộc Ủy ban nhân dân Thành phố Hồ Chí Minh. Với hơn 40 năm hình thành
+        và phát triển, TDC không ngừng đổi mới chương trình đào tạo, hướng đến
+        mục tiêu “Đào tạo gắn với nhu cầu doanh nghiệp”, góp phần cung ứng nguồn
+        nhân lực chất lượng cao cho xã hội.
       </p>
       <p className="text-gray-600 mt-3 max-w-3xl mx-auto">
-        Với môi trường học tập năng động, cơ sở vật chất hiện đại và đội ngũ giảng viên
-        tâm huyết, TDC là nơi ươm mầm cho những ý tưởng sáng tạo và các hoạt động sinh viên
-        phong phú – trong đó có hệ thống tổ chức sự kiện trực tuyến mà bạn đang trải nghiệm.
+        Với môi trường học tập năng động, cơ sở vật chất hiện đại và đội ngũ
+        giảng viên tâm huyết, TDC là nơi ươm mầm cho những ý tưởng sáng tạo và
+        các hoạt động sinh viên phong phú – trong đó có hệ thống tổ chức sự kiện
+        trực tuyến mà bạn đang trải nghiệm.
       </p>
       <p className="mt-4">
         🌐{" "}
