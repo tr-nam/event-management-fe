@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { volunteerApi } from "@/api/volunteerApi";
 import { getSessionByEvent } from "@/api/EventSes/eventsession";
+import { getEventStatistics } from "@/api/Statistics/statistics";
+
 import API from "@/api/axios";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button";
@@ -66,14 +68,14 @@ const SessionVolunteers = () => {
     setLoading(true);
     try {
       const response = await volunteerApi.getBySession(selectedSession.sess_id);
-      
+
       // Xử lý response data - API trả về object grouped by role
       let allVolunteers = [];
       if (Array.isArray(response)) {
         allVolunteers = response;
-      } else if (typeof response === 'object') {
+      } else if (typeof response === "object") {
         // Xử lý khi response là object (grouped by role number như key "9")
-        Object.values(response).forEach(volunteerList => {
+        Object.values(response).forEach((volunteerList) => {
           if (Array.isArray(volunteerList)) {
             allVolunteers.push(...volunteerList);
           }
@@ -81,15 +83,15 @@ const SessionVolunteers = () => {
       } else if (response.data) {
         if (Array.isArray(response.data)) {
           allVolunteers = response.data;
-        } else if (typeof response.data === 'object') {
-          Object.values(response.data).forEach(volunteerList => {
+        } else if (typeof response.data === "object") {
+          Object.values(response.data).forEach((volunteerList) => {
             if (Array.isArray(volunteerList)) {
               allVolunteers.push(...volunteerList);
             }
           });
         }
       }
-      
+
       setVolunteers(allVolunteers);
     } catch (error) {
       toast.error("Không thể tải danh sách tình nguyện viên");
@@ -141,7 +143,7 @@ const SessionVolunteers = () => {
         user_id: selectedUser.user_id,
         vol_role: 1,
       });
-      
+
       toast.success("Phân công tình nguyện viên thành công!");
       setIsAssignModalOpen(false);
       setSelectedUser(null);
@@ -150,7 +152,7 @@ const SessionVolunteers = () => {
     } catch (error) {
       if (error.response?.status === 409) {
         const message = error.response?.data?.message;
-        
+
         // Kiểm tra nếu là xung đột thời gian
         if (message?.includes("cùng thời gian")) {
           setConflictWarning({
@@ -205,7 +207,9 @@ const SessionVolunteers = () => {
     <div className="p-6">
       <div className="mb-6">
         <h1 className="text-2xl font-bold mb-2">Quản lý Sự kiện</h1>
-        <p className="text-gray-600">Quản lý các thông tin và tình nguyện viên cho sự kiện</p>
+        <p className="text-gray-600">
+          Quản lý các thông tin và tình nguyện viên cho sự kiện
+        </p>
       </div>
 
       {/* Tabs Navigation */
@@ -232,11 +236,18 @@ const SessionVolunteers = () => {
               >
                 <div className="flex items-center mb-2">
                   <Clock className="w-4 h-4 mr-2 text-gray-500" />
-                  <span className="font-semibold text-sm">{session.sess_name}</span>
+                  <span className="font-semibold text-sm">
+                    {session.sess_name}
+                  </span>
                 </div>
                 <div className="text-sm text-gray-600">
-                  <div className="font-medium text-gray-800">{formatTime(session.sess_start_time)} - {formatTime(session.sess_end_time)}</div>
-                  <div className="text-xs mt-1 text-gray-500">{formatDate(session.sess_start_time)}</div>
+                  <div className="font-medium text-gray-800">
+                    {formatTime(session.sess_start_time)} -{" "}
+                    {formatTime(session.sess_end_time)}
+                  </div>
+                  <div className="text-xs mt-1 text-gray-500">
+                    {formatDate(session.sess_start_time)}
+                  </div>
                 </div>
                 {session.sess_location && (
                   <div className="flex items-center mt-2 text-sm text-gray-500">
@@ -413,11 +424,14 @@ const SessionVolunteers = () => {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setIsAssignModalOpen(false);
-              setSelectedUser(null);
-              setConflictWarning(null);
-            }}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsAssignModalOpen(false);
+                setSelectedUser(null);
+                setConflictWarning(null);
+              }}
+            >
               Hủy
             </Button>
             <Button
@@ -434,4 +448,3 @@ const SessionVolunteers = () => {
 };
 
 export default SessionVolunteers;
-

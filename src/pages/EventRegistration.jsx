@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, MapPin, Clock, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Toast from '@/components/ui/Toast';
 import { fetchEventDetail, registerEventSessions } from '@/api/events';
+import authService from '@/api/Auth/auth';
 
 /**
  * Trang đăng ký sự kiện - hiển thị thông tin chi tiết các hoạt động đã chọn
@@ -54,6 +55,21 @@ export default function EventRegistration() {
             return;
         }
 
+        // Yêu cầu đăng nhập trước khi đăng ký
+        const token = authService.getToken?.() || localStorage.getItem('authToken');
+        if (!token) {
+            showToast('Vui lòng đăng nhập để tiếp tục đăng ký.', 'warning');
+            // Lưu lại trạng thái để quay lại sau khi đăng nhập
+            navigate('/login', {
+                state: {
+                    redirectTo: `/event/${id}/register`,
+                    redirectState: { event: eventData, selectedSessions: sessions },
+                },
+                replace: true,
+            });
+            return;
+        }
+
         setSubmitting(true);
         try {
             // Lấy danh sách session IDs
@@ -82,6 +98,15 @@ export default function EventRegistration() {
                 showToast('Dữ liệu không hợp lệ. Vui lòng kiểm tra lại!', 'error');
             } else if (error.response?.status === 500) {
                 showToast('Lỗi máy chủ. Vui lòng thử lại sau!', 'error');
+            } else if (error.response?.status === 401) {
+                showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'warning');
+                navigate('/login', {
+                    state: {
+                        redirectTo: `/event/${id}/register`,
+                        redirectState: { event: eventData, selectedSessions: sessions },
+                    },
+                    replace: true,
+                });
             } else {
                 showToast('Có lỗi xảy ra khi đăng ký. Vui lòng thử lại!', 'error');
             }
