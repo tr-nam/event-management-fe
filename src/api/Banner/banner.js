@@ -1,13 +1,11 @@
 import axios from "axios";
 
 // URL gốc của API backend Laravel
-const API_ROOT = "http://localhost:8000";
+const API_ROOT = import.meta.env.VITE_API_ORIGIN;
 const API_BASE = `${API_ROOT}/api/banners`;
 
 const BannerApi = {
-    // =======================
-    // 🔹 CẤU HÌNH HEADER
-    // =======================
+
     getConfig: () => {
         const token = localStorage.getItem("authToken");
         return {
@@ -34,7 +32,7 @@ const BannerApi = {
                     imageUrl = `${API_ROOT}${imageUrl}`;
                 }
 
-                return { ...b, media_image_url: imageUrl };
+                return {...b, media_image_url: imageUrl};
             });
 
             return dataWithAbsoluteUrls;
@@ -44,9 +42,7 @@ const BannerApi = {
         }
     },
 
-    // =======================
-    // 🔹 LẤY THEO ID
-    // =======================
+    //  LẤY THEO ID
     getById: async (id) => {
         try {
             const res = await axios.get(`${API_BASE}/${id}`, BannerApi.getConfig());
@@ -95,7 +91,7 @@ const BannerApi = {
                 };
             }
 
-            const res = await axios.post(`${API_BASE}/${id}?_method=PUT`, dataToSend, { headers });
+            const res = await axios.post(`${API_BASE}/${id}?_method=PUT`, dataToSend, {headers});
             return res.data;
         } catch (err) {
             console.error(`❌ Lỗi update(${id}):`, err);
@@ -115,10 +111,9 @@ const BannerApi = {
             return null;
         }
     },
-
     // =======================
-    // 🔹 KÍCH HOẠT / VÔ HIỆU HOÁ
-    // =======================
+// 🔹 KÍCH HOẠT / VÔ HIỆU HOÁ
+// =======================
     activate: async (id) => {
         try {
             const res = await axios.post(`${API_BASE}/${id}/activate`, {}, BannerApi.getConfig());
@@ -139,54 +134,29 @@ const BannerApi = {
         }
     },
 
-    // =======================
-    // 🔹 GIA HẠN HIỂN THỊ
-    // =======================
-    extend: async (id, days) => {
-        try {
-            const res = await axios.post(`${API_BASE}/${id}/extend`, { days }, BannerApi.getConfig());
-            return res.data;
-        } catch (err) {
-            console.error(`❌ Lỗi extend(${id}):`, err);
-            return null;
+    toggleStatus: async (id, isActive) => {
+        if (isActive) {
+            return await BannerApi.deactivate(id);
+        } else {
+            return await BannerApi.activate(id);
         }
     },
 
-    // =======================
-    // 🔹 UPLOAD ẢNH
-    // =======================
-    uploadImage: async (file) => {
-        try {
-            const token = localStorage.getItem("authToken");
-            const formData = new FormData();
-            formData.append("image", file);
 
-            const res = await axios.post(`${API_BASE}/upload-image`, formData, {
-                headers: {
-                    Authorization: token ? `Bearer ${token}` : "",
-                    "Content-Type": "multipart/form-data",
-                },
-            });
-
-            return res.data;
-        } catch (err) {
-            console.error("❌ Lỗi uploadImage:", err);
-            return null;
-        }
-    },
 
     // =======================
     // 🔹 LẤY CÁC LOẠI DANH SÁCH
     // =======================
     getActive: async () => {
         try {
-            const res = await axios.get(`${API_BASE}/active`, BannerApi.getConfig());
+            const res = await axios.get(`${API_BASE}/active`);
             return res.data;
         } catch (err) {
             console.error("❌ Lỗi getActive:", err);
             return [];
         }
     },
+
 
     getActiveLimited: async (limit = 5) => {
         try {
@@ -218,18 +188,6 @@ const BannerApi = {
         }
     },
 
-    // =======================
-    // 🔹 THỐNG KÊ
-    // =======================
-    statistics: async () => {
-        try {
-            const res = await axios.get(`${API_BASE}/statistics`, BannerApi.getConfig());
-            return res.data;
-        } catch (err) {
-            console.error("❌ Lỗi statistics:", err);
-            return {};
-        }
-    },
 };
 
 export default BannerApi;
