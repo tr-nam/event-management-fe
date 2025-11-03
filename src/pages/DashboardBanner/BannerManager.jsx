@@ -162,12 +162,39 @@ export default function BannerManager() {
                         <input
                             type="checkbox"
                             className="sr-only peer"
-                            defaultChecked={b.status}
+                            checked={b.status}
+                            onChange={async () => {
+                              setLoading(true);
+                              try {
+                                const result = await BannerApi.toggleStatus(b.id, b.status);
+                                if (result) {
+                                  setBanners((prev) =>
+                                      prev.map((item) =>
+                                          item.id === b.id ? { ...item, status: !b.status } : item
+                                      )
+                                  );
+                                } else {
+                                  alert("❌ Lỗi khi thay đổi trạng thái");
+                                }
+                              } catch (err) {
+                                console.error("❌ Lỗi khi thay đổi trạng thái:", err);
+                                alert("Có lỗi xảy ra khi thay đổi trạng thái");
+                              } finally {
+                                setLoading(false);
+                              }
+                            }}
                         />
-                        <div className="w-10 h-5 bg-gray-300 peer-checked:bg-indigo-600 rounded-full relative transition">
-                          <div className="absolute w-4 h-4 bg-white rounded-full top-0.5 left-0.5 peer-checked:translate-x-5 transition"></div>
+
+                        {/* Khung nền */}
+                        <div className="w-12 h-6 bg-gray-300 peer-checked:bg-indigo-600 rounded-full relative transition-colors duration-300">
+                          {/* Nút tròn */}
+                          <span
+                              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300
+        ${b.status ? "translate-x-6" : "translate-x-0"}`}
+                          ></span>
                         </div>
                       </label>
+
                     </td>
                     <td className="p-3 text-center">{b.updated}</td>
 
