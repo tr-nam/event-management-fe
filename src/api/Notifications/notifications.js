@@ -129,6 +129,17 @@ async function sendNotification(notification_id, user_student_ids = []) {
   }
 }
 
+async function checkStudentIds(studentIds = []) {
+  try {
+    const res = await api.post("/user-notifications/check-students", {
+      student_ids: studentIds,
+    });
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
 
 // -------------------- EXPORT --------------------
 export default {
@@ -142,4 +153,5 @@ export default {
   importNotifications,
   revokeNotification,
   sendNotification,
+  checkStudentIds,
 };
