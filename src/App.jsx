@@ -59,6 +59,7 @@ import EventDetail from "./pages/EventDetail";
 import EventRegistration from "./pages/EventRegistration";
 import NotFound from "./pages/NotFound";
 import DynamicTitle from "./components/common/DynamicTitle.jsx";
+import ScrollToTop from "./components/common/ScrollToTop.jsx";
 import EditEventSession from "@/pages/DashboardEvent/EditEventSesstion.jsx";
 function App() {
   // 🔒 Chặn quay lại sau khi đăng xuất (Giữ nguyên)
@@ -76,6 +77,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <DynamicTitle />
         <Routes>
           {/* ----------- AUTH ROUTES (Không có layout) ----------- */}
