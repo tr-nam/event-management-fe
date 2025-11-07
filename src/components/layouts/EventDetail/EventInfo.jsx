@@ -17,7 +17,9 @@ export default function EventInfo({ event }) {
                 </span>
                 <div className="leading-tight">
                     <div className="font-medium">{event.date}</div>
-                    <div className="text-sm">{event.time}</div>
+                    {event.time ? (
+                        <div className="text-sm">{event.time}</div>
+                    ) : null}
                 </div>
             </div>
 

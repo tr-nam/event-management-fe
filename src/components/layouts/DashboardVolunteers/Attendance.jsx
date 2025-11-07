@@ -2,7 +2,6 @@ import React from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Check, UserCheck } from "lucide-react";
-import { useNavigate } from 'react-router-dom';
 import {
     Dialog,
     DialogClose,
@@ -13,10 +12,9 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import CheckIn from '@/components/layouts/DashboardVolunteers/CheckIn';
+import CheckOut from '@/components/layouts/DashboardVolunteers/CheckOut';
 
-const Attendance = () => {
-    const navigate = useNavigate();
-
+const Attendance = ({ session }) => {
     return (
         <Card>
             <CardHeader>
@@ -42,12 +40,21 @@ const Attendance = () => {
                             </DialogClose>
                         </DialogContent>
                     </Dialog>
-                    <Button
-                        className="bg-green-600 hover:bg-green-700 text-white py-6"
-                        onClick={() => navigate('/dashboard/volunteers/checkout')}
-                    >
-                        Hiển thị QR Check-out
-                    </Button>
+                    <Dialog>
+                        <DialogTrigger className="bg-green-600 hover:bg-green-700 text-white rounded-md">Hiển thị QR Check-out</DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Mã Check-Out Sự Kiện</DialogTitle>
+                                <DialogDescription>
+                                    Sử dụng mã QR này để Check-out khi kết thúc sự kiện.
+                                </DialogDescription>
+                                <CheckOut sessionId={session?.sess_id} />
+                            </DialogHeader>
+                            <DialogClose asChild>
+                                <Button variant="outline">Đóng</Button>
+                            </DialogClose>
+                        </DialogContent>
+                    </Dialog>
                     <Button className="bg-gray-400 hover:bg-gray-500 text-white py-6">
                         Nhập điểm danh thủ công
                     </Button>

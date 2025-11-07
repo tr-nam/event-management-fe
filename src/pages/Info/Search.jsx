@@ -1,16 +1,21 @@
-// src/pages/Info/Search.jsx
 import React, { useState, useEffect } from "react";
 import { fetchAllEvents } from "@/api/events";
+import {
+  Search,
+  MapPin,
+  Calendar,
+  Tag,
+  Laptop,
+  Loader2,
+} from "lucide-react";
 
-// ✅ Hàm debounce đơn giản (có thể chỉnh delay)
+// ✅ Hook debounce
 function useDebounce(value, delay = 500) {
   const [debounced, setDebounced] = useState(value);
-
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(value), delay);
     return () => clearTimeout(timer);
   }, [value, delay]);
-
   return debounced;
 }
 
@@ -27,9 +32,8 @@ function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // ✅ Tạo biến debounce từ keyword và filters
-  const debouncedKeyword = useDebounce(keyword, 2000);
-  const debouncedFilters = useDebounce(filters, 2000);
+  const debouncedKeyword = useDebounce(keyword, 1000);
+  const debouncedFilters = useDebounce(filters, 1000);
 
   useEffect(() => {
     const loadEvents = async () => {
@@ -45,7 +49,6 @@ function SearchPage() {
           event_format: debouncedFilters.format,
           per_page: 6,
         });
-
         setResults(items || []);
       } catch (err) {
         console.error("❌ Lỗi khi tải sự kiện:", err);
@@ -64,23 +67,28 @@ function SearchPage() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">🔍 Tìm kiếm sự kiện</h1>
+      <h1 className="text-3xl font-bold mb-6 text-blue-600 flex items-center gap-2">
+        <Search className="w-7 h-7" /> Tìm kiếm sự kiện
+      </h1>
 
       {/* Ô tìm kiếm */}
-      <div className="mb-6">
+      <div className="relative mb-6">
+        <Search className="absolute left-3 top-2.5 text-gray-400 w-5 h-5" />
         <input
           type="text"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
           placeholder="Nhập tên, mã hoặc mô tả sự kiện..."
-          className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
+          className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
         />
       </div>
 
       {/* Bộ lọc nâng cao */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div>
-          <label className="block text-sm text-gray-600 mb-1">🏷️ Loại sự kiện</label>
+          <label className="flex items-center gap-1 text-sm text-gray-600 mb-1">
+            <Tag className="w-4 h-4" /> Loại sự kiện
+          </label>
           <select
             value={filters.event_type}
             onChange={(e) => handleFilterChange("event_type", e.target.value)}
@@ -96,7 +104,9 @@ function SearchPage() {
         </div>
 
         <div>
-          <label className="block text-sm text-gray-600 mb-1">📍 Địa điểm</label>
+          <label className="flex items-center gap-1 text-sm text-gray-600 mb-1">
+            <MapPin className="w-4 h-4" /> Địa điểm
+          </label>
           <input
             type="text"
             value={filters.location}
@@ -107,7 +117,9 @@ function SearchPage() {
         </div>
 
         <div>
-          <label className="block text-sm text-gray-600 mb-1">📅 Từ ngày</label>
+          <label className="flex items-center gap-1 text-sm text-gray-600 mb-1">
+            <Calendar className="w-4 h-4" /> Từ ngày
+          </label>
           <input
             type="date"
             value={filters.start_from}
@@ -117,7 +129,9 @@ function SearchPage() {
         </div>
 
         <div>
-          <label className="block text-sm text-gray-600 mb-1">📅 Đến ngày</label>
+          <label className="flex items-center gap-1 text-sm text-gray-600 mb-1">
+            <Calendar className="w-4 h-4" /> Đến ngày
+          </label>
           <input
             type="date"
             value={filters.start_to}
@@ -126,8 +140,10 @@ function SearchPage() {
           />
         </div>
 
-        <div>
-          <label className="block text-sm text-gray-600 mb-1">💻 Hình thức</label>
+        <div className="sm:col-span-2 lg:col-span-1">
+          <label className="flex items-center gap-1 text-sm text-gray-600 mb-1">
+            <Laptop className="w-4 h-4" /> Hình thức
+          </label>
           <select
             value={filters.format}
             onChange={(e) => handleFilterChange("format", e.target.value)}
@@ -141,19 +157,26 @@ function SearchPage() {
       </div>
 
       {/* Trạng thái */}
-      {loading && <p>🔄 Đang tải kết quả...</p>}
+      {loading && (
+        <div className="flex justify-center items-center gap-2 text-gray-500">
+          <Loader2 className="w-5 h-5 animate-spin" /> Đang tải kết quả...
+        </div>
+      )}
       {error && <p className="text-red-500">{error}</p>}
       {!loading && !error && results.length === 0 && (
-        <p className="text-gray-500 italic">Không tìm thấy sự kiện nào.</p>
+        <p className="text-gray-500 italic text-center mt-6">
+          Không tìm thấy sự kiện nào.
+        </p>
       )}
 
       {/* Kết quả */}
       {!loading && !error && results.length > 0 && (
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
           {results.map((e) => (
             <div
               key={e.event_id}
-              className="border rounded-xl shadow hover:shadow-lg transition bg-white overflow-hidden"
+              className="border rounded-xl shadow hover:shadow-lg hover:-translate-y-1 transition bg-white overflow-hidden cursor-pointer"
+              onClick={() => (window.location.href = `/event/${e.event_id}`)}
             >
               <img
                 src={
@@ -162,21 +185,22 @@ function SearchPage() {
                     : "/images/no-image.png"
                 }
                 alt={e.event_title}
-                className="w-full h-40 object-cover"
+                className="w-full h-44 object-cover"
                 onError={(ev) => {
                   ev.target.src = "/images/no-image.png";
                 }}
               />
               <div className="p-4">
-                <h2 className="font-semibold text-lg truncate">
+                <h2 className="font-semibold text-lg truncate text-gray-800">
                   {e.event_title || "Không có tiêu đề"}
                 </h2>
                 <p className="text-gray-600 text-sm mt-1">
                   {e.event_start_time?.slice(0, 10)} →{" "}
                   {e.event_end_time?.slice(0, 10)}
                 </p>
-                <p className="text-gray-500 text-sm mt-1">
-                  📍 {e.event_location || "Không rõ địa điểm"}
+                <p className="text-gray-500 text-sm mt-1 flex items-center gap-1">
+                  <MapPin className="w-4 h-4 text-blue-500" />
+                  {e.event_location || "Không rõ địa điểm"}
                 </p>
               </div>
             </div>
