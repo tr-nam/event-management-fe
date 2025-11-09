@@ -34,6 +34,7 @@ export default function DashboardEvents() {
     const [totalPages, setTotalPages] = useState(1);
     const [openMenuId, setOpenMenuId] = useState(null);
     const [selectedEvents, setSelectedEvents] = useState([]);
+    const [ search, setSearch ] = useState("")
 
     // --- Load danh sách sự kiện ---
     const loadEvents = async (page = 1) => {
@@ -79,6 +80,33 @@ export default function DashboardEvents() {
             setSelectedEvents([]);
         } else {
             setSelectedEvents(events.map((e) => e.event_id || e.id));
+        }
+    };
+    const fetchSearchResults = async (keyword, page = 1) => {
+        const token = localStorage.getItem("authToken");
+        if (!token) {
+            toast.error("Vui lòng đăng nhập trước!");
+            navigate("/login");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const response = await axios.get(`${BASE_URL}/events`, {
+                headers: { Authorization: `Bearer ${token}` },
+                params: { page, per_page: perPage, keyword } // <-- thêm keyword ở đây
+            });
+
+            const fetched = response.data.data || [];
+            fetched.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            setEvents(fetched);
+            setTotalPages(response.data.meta?.last_page || 1);
+            setCurrentPage(page);
+        } catch (error) {
+            console.error("Lỗi khi tìm kiếm sự kiện:", error);
+            toast.error("Không thể tìm kiếm sự kiện!");
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -128,6 +156,19 @@ export default function DashboardEvents() {
             <div className="max-w-7xl mx-auto bg-white p-6 rounded-2xl shadow-sm">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-semibold text-gray-800">Quản lý sự kiện</h1>
+                    <input
+                        type="text"
+                        placeholder="Tìm kiếm theo tên sự kiện..."
+                        value={search}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            setSearch(value);
+                            setCurrentPage(1);
+
+                            fetchSearchResults(value, 1); // gọi API tìm kiếm
+                        }}
+                        className="border px-4 py-2 rounded-md w-full md:w-72 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition duration-150"
+                    />
                     <div className="flex gap-3">
                         <Button
                             className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white"

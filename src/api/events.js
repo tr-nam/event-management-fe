@@ -1,4 +1,5 @@
 import API from "./axios";
+import api from "js-cookie";
 
 /**
  * Lấy danh sách sự kiện nổi bật
@@ -437,5 +438,16 @@ export async function updateEvent(id, eventData) {
     } catch (error) {
         console.error("Lỗi khi cập nhật sự kiện:", error.response?.data || error);
         throw error;
+    }
+}
+
+//tim kiem event trong admin
+async function searchEvent(keyword){
+    try{
+        const res = await api.get(`/event/search?q=${encodeURIComponent(keyword)}`);
+        return res.data;
+    }catch (err){
+        if(err.response) return err.response.data;
+        return { success: false, message:"Không thể tìm kiếm sự kiện!"}
     }
 }
