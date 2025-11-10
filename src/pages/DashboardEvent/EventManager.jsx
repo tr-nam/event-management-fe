@@ -156,20 +156,20 @@ export default function DashboardEvents() {
             <div className="max-w-7xl mx-auto bg-white p-6 rounded-2xl shadow-sm">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-2xl font-semibold text-gray-800">Quản lý sự kiện</h1>
-                    <input
-                        type="text"
-                        placeholder="Tìm kiếm theo tên sự kiện..."
-                        value={search}
-                        onChange={(e) => {
-                            const value = e.target.value;
-                            setSearch(value);
-                            setCurrentPage(1);
-
-                            fetchSearchResults(value, 1); // gọi API tìm kiếm
-                        }}
-                        className="border px-4 py-2 rounded-md w-full md:w-72 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition duration-150"
-                    />
                     <div className="flex gap-3">
+                        <input
+                            type="text"
+                            placeholder="Tìm kiếm theo tên sự kiện..."
+                            value={search}
+                            onChange={(e) => {
+                                const value = e.target.value;
+                                setSearch(value);
+                                setCurrentPage(1);
+
+                                fetchSearchResults(value, 1); // gọi API tìm kiếm
+                            }}
+                            className="border px-4 py-2 rounded-md w-full md:w-72 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition duration-150"
+                        />
                         <Button
                             className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white"
                             onClick={handleExportPDF}
