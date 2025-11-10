@@ -1,31 +1,40 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Edit2, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button.jsx";
 import BannerApi from "../../api/Banner/banner.js";
+import toast, { Toaster } from "react-hot-toast";
 
-// Ảnh dự phòng nếu ảnh thật lỗi hoặc không tồn tại
 const PLACEHOLDER_IMAGE = "https://placehold.co/60x36/cccccc/333333?text=Banner";
 
 export default function BannerManager() {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorUrls, setErrorUrls] = useState({});
-
-  // --- Phân trang ---
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 7;
+  const searchTimeout = useRef(null);
 
-  // --- Xử lý lỗi ảnh ---
-  const handleImageError = (id) => {
-    setErrorUrls((prev) => ({ ...prev, [id]: true }));
-  };
-
-  // --- Lấy danh sách banner ---
-  const fetchBanners = async () => {
+  // --- Lấy banner từ API ---
+  const fetchBanners = async (keyword = "", status = "all") => {
     try {
       setLoading(true);
-      const data = await BannerApi.getAll();
+      let data = [];
+      if (keyword) {
+        data = await BannerApi.search(keyword); // API search
+      } else {
+        data = await BannerApi.getAll();
+      }
+
+      // Lọc theo trạng thái
+      if (status !== "all") {
+        const isActive = status === "active"? 1 : 0;
+        data = data.filter((b) => b.media_is_active === isActive);
+      }
+
+      // Format data
       const formatted = data.map((b) => ({
         id: b.media_id,
         title: b.media_title,
@@ -35,35 +44,12 @@ export default function BannerManager() {
         status: b.media_is_active,
         updated: new Date(b.updated_at).toLocaleDateString("vi-VN"),
       }));
+
       setBanners(formatted);
+      setCurrentPage(1);
     } catch (err) {
       console.error("❌ Lỗi khi lấy banner:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // --- Xử lý xóa banner ---
-  const handleDelete = async (id, title) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa banner "${title}" không?`)) return;
-
-    setLoading(true);
-    try {
-      const result = await BannerApi.delete(id);
-      if (result) {
-        alert(`✅ Banner "${title}" đã được xóa thành công.`);
-        fetchBanners();
-        setErrorUrls((prev) => {
-          const newErrors = { ...prev };
-          delete newErrors[id];
-          return newErrors;
-        });
-      } else {
-        alert("⚠️ Lỗi khi xóa banner. Vui lòng thử lại.");
-      }
-    } catch (error) {
-      console.error("❌ Lỗi xóa banner:", error);
-      alert("Có lỗi xảy ra trong quá trình xóa.");
+      toast.error("Không thể tải danh sách banner!");
     } finally {
       setLoading(false);
     }
@@ -73,6 +59,84 @@ export default function BannerManager() {
     fetchBanners();
   }, []);
 
+  // --- Tìm kiếm (debounce 500ms) ---
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearch(value);
+
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    searchTimeout.current = setTimeout(() => {
+      fetchBanners(value, statusFilter);
+    }, 500);
+  };
+
+  // --- Lọc trạng thái ---
+  const handleStatusChange = (e) => {
+    const value = e.target.value;
+    setStatusFilter(value);
+    fetchBanners(search, value);
+  };
+
+  // --- Xử lý lỗi ảnh ---
+  const handleImageError = (id) => {
+    setErrorUrls((prev) => ({ ...prev, [id]: true }));
+  };
+
+  // --- Xóa banner ---
+  const handleDelete = async (id, title) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa banner "${title}" không?`)) return;
+    setLoading(true);
+    try {
+      const result = await BannerApi.delete(id);
+      if (result) {
+        toast.success(`✅ Banner "${title}" đã xóa thành công.`);
+        fetchBanners(search, statusFilter);
+        setErrorUrls((prev) => {
+          const newErrors = { ...prev };
+          delete newErrors[id];
+          return newErrors;
+        });
+      } else {
+        toast.error("⚠️ Lỗi khi xóa banner.");
+      }
+    } catch (err) {
+      console.error("❌ Lỗi xóa banner:", err);
+      toast.error("Có lỗi xảy ra khi xóa banner.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // --- Toggle trạng thái ---
+  const toggleStatus = async (b) => {
+    setLoading(true);
+    try {
+      const result = await BannerApi.toggleStatus(b.id, b.status === 1);
+      if (result) {
+        setBanners((prev) =>
+            prev.map((item) =>
+                item.id === b.id ? { ...item, status: b.status === 1 ? 0 : 1 } : item
+            )
+        );
+        toast.success("✅ Trạng thái banner đã được cập nhật");
+      } else {
+        toast.error("❌ Lỗi khi thay đổi trạng thái");
+      }
+    } catch (err) {
+      console.error("❌ Lỗi khi toggle trạng thái:", err);
+      toast.error("Có lỗi xảy ra khi thay đổi trạng thái");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  // --- Phân trang ---
+  const indexOfLast = currentPage * itemsPerPage;
+  const indexOfFirst = indexOfLast - itemsPerPage;
+  const currentBanners = banners.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.ceil(banners.length / itemsPerPage);
+
   if (loading) {
     return (
         <div className="min-h-screen flex items-center justify-center">
@@ -81,22 +145,15 @@ export default function BannerManager() {
     );
   }
 
-  // --- Phân trang ---
-  const indexOfLast = currentPage * itemsPerPage;
-  const indexOfFirst = indexOfLast - itemsPerPage;
-  const currentBanners = banners.slice(indexOfFirst, indexOfLast);
-  const totalPages = Math.ceil(banners.length / itemsPerPage);
-
   return (
       <div className="min-h-screen bg-gray-100 text-gray-800">
+        <Toaster position="top-right" />
         <main className="max-w-6xl mx-auto mt-6 bg-white rounded-2xl shadow p-6">
           {/* Header */}
           <div className="flex justify-between items-center mb-4">
             <div>
               <h2 className="text-xl font-semibold">Quản lý banner</h2>
-              <p className="text-sm text-gray-500">
-                Quản lý và theo dõi tất cả banner của hệ thống
-              </p>
+              <p className="text-sm text-gray-500">Quản lý và theo dõi tất cả banner</p>
             </div>
             <Link to="/dashboard/banners/addbanner">
               <Button>+ Thêm banner</Button>
@@ -107,24 +164,28 @@ export default function BannerManager() {
           <div className="flex items-center space-x-3 mb-4">
             <input
                 type="text"
-                placeholder="Tìm kiếm banner..."
-                className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                placeholder="Tìm kiếm theo tiêu đề banner..."
+                value={search}
+                onChange={handleSearchChange}
+                className="border px-4 py-2 rounded-md w-full md:w-72 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition duration-150"
             />
-            <select className="border border-gray-300 rounded-lg px-3 py-2 text-sm">
-              <option>Tất cả trạng thái</option>
-              <option>Hiển thị</option>
-              <option>Ẩn</option>
+            <select
+                className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                value={statusFilter}
+                onChange={handleStatusChange}
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="active">Hiển thị</option>
+              <option value="inactive">Ẩn</option>
             </select>
           </div>
 
-          {/* Bảng danh sách banner */}
+          {/* Bảng banner */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm border border-gray-200 rounded-lg">
               <thead className="bg-gray-100">
               <tr>
-                <th className="p-3 text-left w-10">
-                  <input type="checkbox" />
-                </th>
+                <th className="p-3 text-left w-10"><input type="checkbox" /></th>
                 <th className="p-3 text-left w-1/4">Tiêu đề</th>
                 <th className="p-3 text-left w-24">Ảnh banner</th>
                 <th className="p-3 text-left">Link</th>
@@ -136,26 +197,18 @@ export default function BannerManager() {
               <tbody>
               {currentBanners.map((b) => (
                   <tr key={b.id} className="border-t hover:bg-gray-50">
-                    <td className="p-3">
-                      <input type="checkbox" />
-                    </td>
+                    <td className="p-3"><input type="checkbox" /></td>
                     <td className="p-3">{b.title}</td>
                     <td className="p-3">
                       <img
-                          src={
-                            errorUrls[b.id] || !b.image
-                                ? PLACEHOLDER_IMAGE
-                                : b.image
-                          }
+                          src={errorUrls[b.id] || !b.image ? PLACEHOLDER_IMAGE : b.image}
                           alt={b.title || "banner"}
                           onError={() => handleImageError(b.id)}
                           className="w-14 h-9 rounded object-cover border border-gray-200"
                       />
                     </td>
                     <td className="p-3 text-blue-600 underline truncate max-w-xs">
-                      <a href={b.link} target="_blank" rel="noreferrer">
-                        {b.link}
-                      </a>
+                      <a href={b.link} target="_blank" rel="noreferrer">{b.link}</a>
                     </td>
                     <td className="p-3 text-center">
                       <label className="inline-flex items-center cursor-pointer">
@@ -163,42 +216,18 @@ export default function BannerManager() {
                             type="checkbox"
                             className="sr-only peer"
                             checked={b.status}
-                            onChange={async () => {
-                              setLoading(true);
-                              try {
-                                const result = await BannerApi.toggleStatus(b.id, b.status);
-                                if (result) {
-                                  setBanners((prev) =>
-                                      prev.map((item) =>
-                                          item.id === b.id ? { ...item, status: !b.status } : item
-                                      )
-                                  );
-                                } else {
-                                  alert("❌ Lỗi khi thay đổi trạng thái");
-                                }
-                              } catch (err) {
-                                console.error("❌ Lỗi khi thay đổi trạng thái:", err);
-                                alert("Có lỗi xảy ra khi thay đổi trạng thái");
-                              } finally {
-                                setLoading(false);
-                              }
-                            }}
+                            onChange={() => toggleStatus(b)}
                         />
-
-                        {/* Khung nền */}
                         <div className="w-12 h-6 bg-gray-300 peer-checked:bg-indigo-600 rounded-full relative transition-colors duration-300">
-                          {/* Nút tròn */}
-                          <span
-                              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300
-        ${b.status ? "translate-x-6" : "translate-x-0"}`}
-                          ></span>
+                        <span
+                            className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transform transition-transform duration-300 ${
+                                b.status ? "translate-x-6" : "translate-x-0"
+                            }`}
+                        ></span>
                         </div>
                       </label>
-
                     </td>
                     <td className="p-3 text-center">{b.updated}</td>
-
-                    {/* Nút hành động (Edit + Delete) căn giữa thẳng hàng */}
                     <td className="p-3">
                       <div className="flex justify-center items-center space-x-3">
                         <Link
@@ -227,9 +256,7 @@ export default function BannerManager() {
           {/* Phân trang */}
           <div className="flex justify-between items-center mt-4 text-sm text-gray-500">
           <span>
-            Hiển thị {indexOfFirst + 1}–
-            {Math.min(indexOfLast, banners.length)} trong {banners.length}{" "}
-            kết quả
+            Hiển thị {indexOfFirst + 1}–{Math.min(indexOfLast, banners.length)} trong {banners.length} kết quả
           </span>
             <div className="flex items-center space-x-2">
               <button
@@ -242,11 +269,7 @@ export default function BannerManager() {
               {Array.from({ length: totalPages }, (_, i) => (
                   <button
                       key={i}
-                      className={`px-3 py-1 border rounded ${
-                          currentPage === i + 1
-                              ? "bg-indigo-600 text-white"
-                              : "hover:bg-gray-100"
-                      }`}
+                      className={`px-3 py-1 border rounded ${currentPage === i + 1 ? "bg-indigo-600 text-white" : "hover:bg-gray-100"}`}
                       disabled={currentPage === i + 1}
                       onClick={() => setCurrentPage(i + 1)}
                   >
@@ -256,9 +279,7 @@ export default function BannerManager() {
               <button
                   className="p-2 border rounded hover:bg-gray-100 disabled:opacity-50"
                   disabled={currentPage === totalPages}
-                  onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
+                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
               >
                 <ChevronRight size={16} />
               </button>
