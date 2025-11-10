@@ -1,97 +1,154 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getEventStatistics } from "@/api/Statistics/statistics";
-import { Button } from "@/components/ui/button";
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams } from 'react-router-dom';
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FileDown } from 'lucide-react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import API from '@/api/axios';
 import TabEvent from "@/components/common/TabEvent";
 
 const EventStatistics = () => {
-  const { eventId } = useParams();
-  const navigate = useNavigate();
-  const [statistics, setStatistics] = useState(null);
-  const [loading, setLoading] = useState(false);
+    const { eventId } = useParams();
+    const [summaryData, setSummaryData] = useState({ event_name: '', total_registrations: 0, total_attendees: 0, completion_rate: 0 });
+    const [pieData, setPieData] = useState([]);
+    const [barData, setBarData] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const printRef = useRef();
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      if (!eventId) return;
-      setLoading(true);
-      try {
-        const res = await getEventStatistics(eventId);
-        if (res?.success) {
-          setStatistics(res);
-        } else {
-          console.error("Lỗi dữ liệu thống kê:", res);
-        }
-      } catch (err) {
-        console.error("Lỗi tải thống kê:", err);
-      } finally {
-        setLoading(false);
-      }
+    useEffect(() => {
+        if (!eventId) return;
+
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const [summaryRes, pieRes, barRes] = await Promise.all([
+                    API.get(`/statistics/${eventId}/summary`),
+                    API.get(`/statistics/${eventId}/participation-rate`),
+                    API.get(`/statistics/${eventId}/over-time`),
+                ]);
+                setSummaryData(summaryRes.data);
+                setPieData(pieRes.data);
+                setBarData(barRes.data);
+            } catch (error) {
+                console.error("Failed to fetch statistics data:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchData();
+    }, [eventId]);
+
+    const handleExportPdf = () => {
+        const input = printRef.current;
+        // We hide the button before taking the screenshot
+        const exportButton = input.querySelector('#export-pdf-button');
+        exportButton.style.display = 'none';
+
+        html2canvas(input, { scale: 2 }).then((canvas) => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            const ratio = canvasWidth / canvasHeight;
+            const pdfHeight = pdfWidth / ratio;
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            pdf.save(`statistics-${summaryData.event_name.replace(/ /g, '_')}.pdf`);
+            
+            // Show the button again after taking the screenshot
+            exportButton.style.display = 'flex';
+        });
     };
 
-  
-fetchStats();
+    const PIE_COLORS = ['#1E90FF', '#32CD32']; // Blue, Green
 
-  }, [eventId]);
+    if (loading) {
+        return <div>Loading...</div>; // Or a spinner component
+    }
 
-  return (
-    <div className="flex flex-col min-h-[calc(100dvh-64px)] bg-gradient-to-b from-gray-50 to-gray-100 px-5 py-6 sm:px-8 sm:py-8 font-sans">
-      {" "}
-      <div className="max-w-3xl w-full mx-auto flex-1 space-y-6">
-        {/* Header */}{" "}
-        <div className="flex justify-between items-center">
-          {" "}
-          <div>
-            {" "}
-            <h1 className="text-2xl font-bold text-gray-800 tracking-tight">
-              Thống kê sự kiện{" "}
-            </h1>{" "}
-            <p className="text-gray-600 text-sm">
-              Báo cáo chi tiết cho sự kiện #{eventId}{" "}
-            </p>{" "}
-          </div>{" "}
-        </div>
-        
-        {/* Tabs */}
-        <TabEvent />
-        {/* Card thống kê */}
-        <div className="bg-white rounded-2xl shadow-md p-6 transition-all duration-300 hover:shadow-lg">
-          {loading ? (
-            <p className="text-gray-500 animate-pulse">Đang tải thống kê...</p>
-          ) : statistics ? (
-            <div>
-              <h2 className="text-lg font-semibold mb-4 text-indigo-600 border-b border-indigo-100 pb-2">
-                Kết quả tổng hợp
-              </h2>
-              <div className="space-y-2 text-gray-700 text-sm">
-                <p>
-                  📋 Tổng số đăng ký:{" "}
-                  <b className="text-gray-900">
-                    {statistics.total_registrations}
-                  </b>
-                </p>
-                <p>
-                  ✅ Tổng số tham gia:{" "}
-                  <b className="text-gray-900">
-                    {statistics.total_participants}
-                  </b>
-                </p>
-                <p>
-                  🎯 Tỷ lệ hoàn thành:{" "}
-                  <b className="text-gray-900">{statistics.completion_rate}%</b>
-                </p>
-              </div>
+    return (
+        <div className="container mx-auto p-4 bg-gray-50">
+            <TabEvent />
+            <div ref={printRef}>
+                <h1 className="text-2xl font-bold mb-4">Thống kê cho sự kiện: {summaryData.event_name}</h1>
+                <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-4 mb-4">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Số lượt đăng ký</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{summaryData.total_registrations?.toLocaleString() || '0'}</div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Số lượng tham gia</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{summaryData.total_attendees?.toLocaleString() || '0'}</div>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">% Hoàn thành (Tham gia/Đăng ký)</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{summaryData.completion_rate}%</div>
+                        </CardContent>
+                    </Card>
+                    <div id="export-pdf-button" className="flex items-center justify-center">
+                        <Button onClick={handleExportPdf} className="w-full bg-red-600 hover:bg-red-700">
+                            <FileDown className="mr-2 h-4 w-4" />
+                            Xuất PDF
+                        </Button>
+                    </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4 mb-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Tỷ lệ tham gia</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ResponsiveContainer width="100%" height={300}>
+                                <PieChart>
+                                    <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} fill="#8884d8" label>
+                                        {pieData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip />
+                                    <Legend />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Thống kê theo thời gian</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ResponsiveContainer width="100%" height={300}>
+                                <BarChart data={barData}>
+                                    <CartesianGrid strokeDasharray="3 3" />
+                                    <XAxis dataKey="name" />
+                                    <YAxis />
+                                    <Tooltip />
+                                    <Legend />
+                                    <Bar dataKey="registrations" fill="#1E90FF" name="Đăng ký" />
+                                    <Bar dataKey="attendees" fill="#FFD700" name="Tham gia" />
+                                    <Bar dataKey="completions" fill="#FF8C00" name="Hoàn thành" />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
-          ) : (
-            <p className="text-gray-500">
-              Không có dữ liệu thống kê cho sự kiện này.
-            </p>
-          )}
         </div>
-      </div>
-      {/* Khoảng cách nhỏ phía dưới để tránh dính với menu */}
-      <div className="h-4"></div>
-    </div>
-  );
+    );
 };
 
 export default EventStatistics;
