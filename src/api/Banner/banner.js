@@ -157,6 +157,24 @@ const BannerApi = {
         }
     },
 
+    // =======================
+    // 🔹 TÌM KIẾM BANNER
+    // =======================
+    search: async (keyword) => {
+        try {
+            const token = localStorage.getItem("authToken");
+            const res = await axios.get(`${API_BASE}/search?q=${encodeURIComponent(keyword)}`, {
+                headers: {
+                    Authorization: token ? `Bearer ${token}` : "",
+                    "Content-Type": "application/json",
+                },
+            });
+            return res.data; // server trả về mảng JSON banner
+        } catch (err) {
+            console.error("❌ Lỗi search:", err);
+            return [];
+        }
+    },
 
     getActiveLimited: async (limit = 5) => {
         try {
