@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE = "http://localhost:8000/api/event-sessions";
+const API_BASE = `${import.meta.env.VITE_API_URL}/event-sessions`;
 
 // Lấy danh sách tất cả phiên
 export const getEventSessions = async (params = {}, token) => {

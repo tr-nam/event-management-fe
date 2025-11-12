@@ -6,9 +6,10 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
 // API Endpoints_id
-const API_EVENT_URL = "http://localhost:8000/api/events";
-const API_UNIT_URL = "http://localhost:8000/api/organizing-units";
-const API_SEMESTER_URL = "http://localhost:8000/api/semesters";
+const BASE_URL = import.meta.env.VITE_API_URL;
+const API_EVENT_URL = `${BASE_URL}/events`;
+const API_UNIT_URL = `${BASE_URL}/organizing-units`;
+const API_SEMESTER_URL = `${BASE_URL}/semesters`;
 
 export default function AddEventForm() {
     // === State sự kiện ===

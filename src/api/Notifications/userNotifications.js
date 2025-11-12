@@ -1,7 +1,7 @@
 import axios from "axios";
 import { toast } from "react-hot-toast";
 
-const API_URL = "http://localhost:8000/api";
+const API_URL = import.meta.env.VITE_API_URL;;
 
 // Re-use the axios instance setup
 const api = axios.create({
@@ -55,7 +55,14 @@ async function getUserNotifications(user_id, page = 1) {
     return handleError(error);
   }
 }
-
+async function countUnread(user_id) {
+  try {
+    const res = await api.get(`/user-notifications/user/${user_id}/count-unread`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
+}
 async function getUnreadNotifications(user_id) {
   try {
     const res = await api.get(`/user-notifications/user/${user_id}/unread`);
@@ -84,16 +91,19 @@ async function markAllAsRead(user_id) {
     return handleError(error);
   }
 }
-
-// Đếm số thông báo chưa đọc
-async function countUnread(user_id) {
-  try {
-    const res = await api.get(`/user-notifications/user/${user_id}/count-unread`);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+async function deleteUserNotification(id) {
+  try {
+    // Giả định đường dẫn API của bạn là: DELETE /api/user-notifications/{id}
+    const res = await api.delete(`/user-notifications/${id}`);
+    return res.data; 
+  } catch (err) {
+    // Ném lỗi ra để component có thể bắt
+    toast.error(err.response?.data?.message || "Lỗi khi xóa thông báo");
+    throw err; 
+  }
 }
+
+
 
 
 // -------------------- EXPORT --------------------
@@ -102,5 +112,5 @@ export default {
   getUnreadNotifications,
   markAsRead,
   markAllAsRead,
-  countUnread,
+ countUnread,
 };
