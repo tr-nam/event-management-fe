@@ -5,15 +5,16 @@ import {
   Users,
   Menu,
   X,
-  BookOpen,BarChart2
+  BookOpen,
+  BarChart2,
+  LayoutDashboard
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
 
 const menuItems = [
- 
+  { id: 0, label: "Dashboard", icon: <LayoutDashboard />, path: "/dashboard" },
   { id: 1, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
-  { id: 2, label: "Báo cáo ca trực", icon: <ClipboardPlus />, path: "/baocao" },
   {
     id: 3,
     label: "Tình nguyện viên",
@@ -35,7 +36,7 @@ const menuItems = [
 
     {
     id:6,
-    label: "Hoc kỳ",
+    label: "Học kỳ",
     icon: <BookOpen />,
     path: "/dashboard/semesters",
   },
@@ -87,6 +88,7 @@ const Sidebar = () => {
             <li key={item.id} className="mb-1">
               <NavLink
                 to={item.path}
+                end={item.path === "/dashboard"}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-4 py-3 cursor-pointer 
                   ${
@@ -112,6 +114,7 @@ const Sidebar = () => {
             <li key={item.id} className="mb-1">
               <NavLink
                 to={item.path}
+                end={item.path === "/dashboard"}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-4 py-3 cursor-pointer 
                   ${
