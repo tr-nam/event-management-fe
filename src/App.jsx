@@ -33,6 +33,7 @@ import DefaultLayouts from "./components/layouts/Users/DefaultLayouts.jsx";
 import DashboardLayout from "./components/layouts/Dashboard/DashboardLayout.jsx";
 
 // --- Dashboard pages ---
+import Dashboard from "./pages/Dashboard/Dashboard.jsx";
 import EventManager from "./pages/DashboardEvent/EventManager.jsx";
 import AddEvent from "./pages/DashboardEvent/AddEvent.jsx";
 import EventView from "./pages/DashboardEvent/EventView.jsx";
@@ -105,7 +106,7 @@ function App() {
             }
           >
             {/* Trang mặc định của dashboard */}
-            <Route index element={<Navigate to="events" replace />} />
+            <Route index element={<Dashboard />} />
 
             {/* (Các route con của dashboard...) */}
             <Route path="events" element={<EventManager />} />
