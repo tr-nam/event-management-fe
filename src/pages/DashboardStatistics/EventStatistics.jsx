@@ -1,22 +1,40 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+
+import {
+    PieChart, Pie, Cell, ResponsiveContainer,
+    BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend
+} from 'recharts';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileDown } from 'lucide-react';
+
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import domtoimage from "dom-to-image-more";
+
 import API from '@/api/axios';
 import TabEvent from "@/components/common/TabEvent";
 
-const EventStatistics = () => {
+
+export default function EventStatistics() {
+
     const { eventId } = useParams();
-    const [summaryData, setSummaryData] = useState({ event_name: '', total_registrations: 0, total_attendees: 0, completion_rate: 0 });
+
+    const [summaryData, setSummaryData] = useState({
+        event_name: '',
+        total_registrations: 0,
+        total_attendees: 0,
+        completion_rate: 0
+    });
+
     const [pieData, setPieData] = useState([]);
     const [barData, setBarData] = useState([]);
     const [loading, setLoading] = useState(true);
+
     const printRef = useRef();
 
+    // FETCH
     useEffect(() => {
         if (!eventId) return;
 
@@ -26,14 +44,17 @@ const EventStatistics = () => {
                 const [summaryRes, pieRes, barRes] = await Promise.all([
                     API.get(`/statistics/${eventId}/summary`),
                     API.get(`/statistics/${eventId}/participation-rate`),
-                    API.get(`/statistics/${eventId}/over-time`),
+                    API.get(`/statistics/${eventId}/over-time`)
                 ]);
+
                 setSummaryData(summaryRes.data);
                 setPieData(pieRes.data);
                 setBarData(barRes.data);
-            } catch (error) {
-                console.error("Failed to fetch statistics data:", error);
-            } finally {
+            }
+            catch (err) {
+                console.error("Failed to load statistics:", err);
+            }
+            finally {
                 setLoading(false);
             }
         };
@@ -41,83 +62,124 @@ const EventStatistics = () => {
         fetchData();
     }, [eventId]);
 
-    const handleExportPdf = () => {
-        const input = printRef.current;
-        // We hide the button before taking the screenshot
-        const exportButton = input.querySelector('#export-pdf-button');
-        exportButton.style.display = 'none';
 
-        html2canvas(input, { scale: 2 }).then((canvas) => {
-            const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF('p', 'mm', 'a4');
+    // EXPORT PDF (NO OKLCH ERROR)
+    const handleExportPdf = async () => {
+        const input = printRef.current;
+        const exportButton = input.querySelector("#export-pdf-button");
+
+        exportButton.style.display = "none";
+
+        try {
+            const dataUrl = await domtoimage.toPng(input, {
+                quality: 1
+            });
+
+            const pdf = new jsPDF("p", "mm", "a4");
             const pdfWidth = pdf.internal.pageSize.getWidth();
-            const canvasWidth = canvas.width;
-            const canvasHeight = canvas.height;
-            const ratio = canvasWidth / canvasHeight;
-            const pdfHeight = pdfWidth / ratio;
-            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-            pdf.save(`statistics-${summaryData.event_name.replace(/ /g, '_')}.pdf`);
-            
-            // Show the button again after taking the screenshot
-            exportButton.style.display = 'flex';
-        });
+
+            const img = new Image();
+            img.src = dataUrl;
+
+            img.onload = () => {
+                const ratio = img.width / img.height;
+                const pdfHeight = pdfWidth / ratio;
+
+                pdf.addImage(dataUrl, "PNG", 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`statistics-${summaryData.event_name.replace(/ /g, "_")}.pdf`);
+
+                exportButton.style.display = "flex";
+            };
+        }
+        catch (e) {
+            console.error("Export error:", e);
+            exportButton.style.display = "flex";
+        }
     };
 
-    const PIE_COLORS = ['#1E90FF', '#32CD32']; // Blue, Green
 
-    if (loading) {
-        return <div>Loading...</div>; // Or a spinner component
-    }
+    const PIE_COLORS = ["#1E90FF", "#32CD32"];
+
+    if (loading) return <div className="p-4">Đang tải dữ liệu...</div>;
+
 
     return (
         <div className="container mx-auto p-4 bg-gray-50">
+
             <TabEvent />
+
             <div ref={printRef}>
-                <h1 className="text-2xl font-bold mb-4">Thống kê cho sự kiện: {summaryData.event_name}</h1>
-                <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-4 mb-4">
+
+                <h1 className="text-2xl font-bold mb-4">
+                    Thống kê cho sự kiện: {summaryData.event_name}
+                </h1>
+
+                {/* SUMMARY CARDS */}
+                <div className="grid gap-4 md:grid-cols-4 mb-4">
+
                     <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Số lượt đăng ký</CardTitle>
+                        <CardHeader>
+                            <CardTitle>Số lượt đăng ký</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{summaryData.total_registrations?.toLocaleString() || '0'}</div>
+                            <div className="text-2xl font-bold">
+                                {summaryData.total_registrations.toLocaleString()}
+                            </div>
                         </CardContent>
                     </Card>
+
                     <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Số lượng tham gia</CardTitle>
+                        <CardHeader>
+                            <CardTitle>Số lượng tham gia</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{summaryData.total_attendees?.toLocaleString() || '0'}</div>
+                            <div className="text-2xl font-bold">
+                                {summaryData.total_attendees.toLocaleString()}
+                            </div>
                         </CardContent>
                     </Card>
+
                     <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">% Hoàn thành (Tham gia/Đăng ký)</CardTitle>
+                        <CardHeader>
+                            <CardTitle>% Hoàn thành</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{summaryData.completion_rate}%</div>
+                            <div className="text-2xl font-bold">
+                                {summaryData.completion_rate}%
+                            </div>
                         </CardContent>
                     </Card>
+
+                    {/* EXPORT PDF */}
                     <div id="export-pdf-button" className="flex items-center justify-center">
-                        <Button onClick={handleExportPdf} className="w-full bg-red-600 hover:bg-red-700">
+                        <Button
+                            onClick={handleExportPdf}
+                            className="w-full bg-red-600 hover:bg-red-700"
+                        >
                             <FileDown className="mr-2 h-4 w-4" />
                             Xuất PDF
                         </Button>
                     </div>
                 </div>
 
+
+                {/* CHARTS */}
                 <div className="grid md:grid-cols-2 gap-4 mb-4">
+
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Tỷ lệ tham gia</CardTitle>
-                        </CardHeader>
+                        <CardHeader><CardTitle>Tỷ lệ tham gia</CardTitle></CardHeader>
                         <CardContent>
                             <ResponsiveContainer width="100%" height={300}>
                                 <PieChart>
-                                    <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} fill="#8884d8" label>
-                                        {pieData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                                    <Pie
+                                        data={pieData}
+                                        dataKey="value"
+                                        nameKey="name"
+                                        outerRadius={100}
+                                        label
+                                    >
+                                        {pieData.map((_, i) => (
+                                            <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                                         ))}
                                     </Pie>
                                     <Tooltip />
@@ -126,10 +188,9 @@ const EventStatistics = () => {
                             </ResponsiveContainer>
                         </CardContent>
                     </Card>
+
                     <Card>
-                        <CardHeader>
-                            <CardTitle>Thống kê theo thời gian</CardTitle>
-                        </CardHeader>
+                        <CardHeader><CardTitle>Thống kê theo thời gian</CardTitle></CardHeader>
                         <CardContent>
                             <ResponsiveContainer width="100%" height={300}>
                                 <BarChart data={barData}>
@@ -145,10 +206,11 @@ const EventStatistics = () => {
                             </ResponsiveContainer>
                         </CardContent>
                     </Card>
+
                 </div>
+
             </div>
+
         </div>
     );
-};
-
-export default EventStatistics;
+}
