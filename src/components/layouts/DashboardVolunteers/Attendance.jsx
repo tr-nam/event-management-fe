@@ -13,8 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import CheckIn from '@/components/layouts/DashboardVolunteers/CheckIn';
 import CheckOut from '@/components/layouts/DashboardVolunteers/CheckOut';
+import Manual from '@/components/layouts/DashboardVolunteers/Manual';
 
 const Attendance = ({ session }) => {
+    const [open, setOpen] = React.useState(false);
     return (
         <Card>
             <CardHeader>
@@ -26,7 +28,7 @@ const Attendance = ({ session }) => {
             <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <Dialog>
-                        <DialogTrigger className="bg-blue-600 hover:bg-blue-700 text-white rounded-md">Điểm danh người tham gia</DialogTrigger>
+                        <DialogTrigger className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-4">Điểm danh người tham gia</DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
                                 <DialogTitle>Quét điểm danh</DialogTitle>
@@ -41,7 +43,7 @@ const Attendance = ({ session }) => {
                         </DialogContent>
                     </Dialog>
                     <Dialog>
-                        <DialogTrigger className="bg-green-600 hover:bg-green-700 text-white rounded-md">Hiển thị QR Check-out</DialogTrigger>
+                        <DialogTrigger className="bg-green-600 hover:bg-green-700 text-white rounded-md py-4">Hiển thị QR Check-out</DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
                                 <DialogTitle>Mã Check-Out Sự Kiện</DialogTitle>
@@ -55,9 +57,21 @@ const Attendance = ({ session }) => {
                             </DialogClose>
                         </DialogContent>
                     </Dialog>
-                    <Button className="bg-gray-400 hover:bg-gray-500 text-white py-6">
-                        Nhập điểm danh thủ công
-                    </Button>
+                    <Dialog open={open} onOpenChange={setOpen}>
+                        <DialogTrigger className="bg-gray-400 hover:bg-gray-500 text-white rounded-md py-4">Nhập điểm danh thủ công</DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Điểm danh thủ công</DialogTitle>
+                                <DialogDescription>
+                                    Sử dụng mã sinh viên để điểm danh sự kiện.
+                                </DialogDescription>
+                                <Manual onClose={() => setOpen(false)} />
+                            </DialogHeader>
+                            <DialogClose asChild>
+                                <Button variant="outline">Đóng</Button>
+                            </DialogClose>
+                        </DialogContent>
+                    </Dialog>
                 </div>
             </CardContent>
         </Card>
