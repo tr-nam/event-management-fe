@@ -3,7 +3,7 @@ import Overview from "@/components/layouts/DashboardVolunteers/Overview";
 import Event from "@/components/layouts/DashboardVolunteers/Event";
 import Attendance from "@/components/layouts/DashboardVolunteers/Attendance";
 import Report from "@/components/layouts/DashboardVolunteers/Report";
-import { getCurrentSession, getEvent, getStats } from "@/api/Volunteers/dashboard";
+import { getCurrentSession, getEvent } from "@/api/Volunteers/dashboard";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -14,11 +14,11 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Megaphone } from "lucide-react";
+import { useStats } from "@/hooks/useStats";
 
 const DashboardVolunteers = () => {
     const [session, setSession] = useState(null);
     const [event, setEvent] = useState(null);
-    const [stats, setStats] = useState(null);
     const [notification, setNotification] = useState({ success: null, message: "", isInitialized: false, });
 
     useEffect(() => {
@@ -32,9 +32,6 @@ const DashboardVolunteers = () => {
 
                     const eventRes = await getEvent(sessionData.event_id);
                     setEvent(eventRes.data.data);
-
-                    const statsRes = await getStats(sessionData.event_id);
-                    setStats(statsRes.data.data);
                 }
 
                 // Set notification
@@ -56,6 +53,7 @@ const DashboardVolunteers = () => {
         fetchData();
     }, []);
 
+    const { data: stats } = useStats(session?.event_id);
     const closeNotification = () => setNotification({ success: null, message: "" });
 
     return (
