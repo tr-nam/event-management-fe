@@ -62,9 +62,6 @@ import NotFound from "./pages/NotFound";
 import DynamicTitle from "./components/common/DynamicTitle.jsx";
 import ScrollToTop from "./components/common/ScrollToTop.jsx";
 import EditEventSession from "@/pages/DashboardEvent/EditEventSesstion.jsx";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
-const queryClient = new QueryClient();
 function App() {
   // 🔒 Chặn quay lại sau khi đăng xuất (Giữ nguyên)
   useEffect(() => {
@@ -81,31 +78,109 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <QueryClientProvider client={queryClient}>
-          <ScrollToTop />
-          <DynamicTitle />
-          <Routes>
-            {/* ----------- AUTH ROUTES (Không có layout) ----------- */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/confirm-password" element={<ConfirmPassword />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
+        <ScrollToTop />
+        <DynamicTitle />
+        <Routes>
+          {/* ----------- AUTH ROUTES (Không có layout) ----------- */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/confirm-password" element={<ConfirmPassword />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
 
-            {/* Trang Đổi mật khẩu (Bắt buộc bọc) */}
+          {/* Trang Đổi mật khẩu (Bắt buộc bọc) */}
+          <Route
+            path="/change-password"
+            element={
+              <ProtectedRoute>
+                <ChangePassword />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ----------- DASHBOARD (Bắt buộc bọc) ----------- */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            {/* Trang mặc định của dashboard */}
+            <Route index element={<Dashboard />} />
+
+            {/* (Các route con của dashboard...) */}
+            <Route path="events" element={<EventManager />} />
+            <Route path="events/addevent" element={<AddEvent />} />
+            <Route path="events/edit/:id" element={<EditEvent />} />
+            <Route path="events/view/:id" element={<EventView />} />
+            <Route path="statistics/:eventId" element={<EventStatistics />} />
+
             <Route
-              path="/change-password"
-              element={
-                <ProtectedRoute>
-                  <ChangePassword />
-                </ProtectedRoute>
-              }
+              path="events/:id/addeventsession"
+              element={<AddEventSession />}
             />
-
-            {/* ----------- DASHBOARD (Bắt buộc bọc) ----------- */}
             <Route
-              path="/dashboard"
+              path="events/:id/editeventsession/:sessId"
+              element={<EditEventSession />}
+            />
+            <Route
+              path="events/:id/addeventsession"
+              element={<AddEventSession />}
+            />
+            <Route
+              path="events/:eventId/shifts"
+              element={<SessionVolunteers />}
+            />
+            <Route
+              path="events/:eventId/stats"
+              element={<EventStatistics />}
+            />
+            <Route path="banners" element={<BannerManager />} />
+            <Route path="banners/addbanner" element={<AddBanner />} />
+            <Route path="banners/editbanner/:id" element={<EditBanner />} />
+            <Route path="notification" element={<NotificationManager />} />
+            <Route
+              path="notification/addnotification"
+              element={<AddNotification />}
+            />
+            <Route
+              path="notification/edit/:id"
+              element={<EditNotification />}
+            />
+            <Route path="volunteers" element={<DashboardVolunteers />} />
+            <Route path="volunteers/checkin" element={<CheckIn />} />
+            <Route path="volunteers/checkout" element={<CheckOut />} />
+            <Route path="semesters" element={<SemesterManager />} />
+            <Route path="semesters/addsemester" element={<AddSemester />} />
+            <Route
+              path="semesters/editsemester/:id"
+              element={<EditSemester />}
+            />
+          </Route>
+
+          {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
+          <Route path="/" element={<DefaultLayouts />}>
+            {/* Trang chủ (Public - Ai cũng xem được) */}
+            <Route index element={<Home />} />
+
+            {/* Các trang public khác */}
+            <Route path="about" element={<AboutView />} />
+            <Route path="contact" element={<ContactPage />} />
+            <Route path="support" element={<SupportView />} />
+            <Route path="event/:id" element={<EventDetail />} />
+            <Route path="event/:id/register" element={<EventRegistration />} />
+            <Route path="/notifications" element={<UserNotifications />} />
+            <Route path="/notifications/:id" element={<NotificationDetail />} />
+
+            <Route path="lich" element={<Lich />} />
+            <Route path="search" element={<Search />} />
+
+            {/* Profile (Bắt buộc bọc) */}
+            <Route
+              path="profile"
               element={
                 <ProtectedRoute>
-                  <DashboardLayout />
+                  <Profile />
                 </ProtectedRoute>
               }
             >
@@ -121,113 +196,43 @@ function App() {
 
 
               <Route
-                path="events/:id/addeventsession"
-                element={<AddEventSession />}
+                index
+                element={<Navigate to="events-attended" replace />}
               />
+              <Route path="events-attended" element={<EventsAttendedTab />} />
               <Route
-                path="events/:id/editeventsession/:sessId"
-                element={<EditEventSession />}
+                path="registered-events"
+                element={<RegisteredEventsTab />}
               />
-              <Route
-                path="events/:id/addeventsession"
-                element={<AddEventSession />}
-              />
-              <Route
-                path="events/:eventId/shifts"
-                element={<SessionVolunteers />}
-              />
-              <Route
-                path="events/:eventId/stats"
-                element={<EventStatistics />}
-              />
-              <Route path="banners" element={<BannerManager />} />
-              <Route path="banners/addbanner" element={<AddBanner />} />
-              <Route path="banners/editbanner/:id" element={<EditBanner />} />
-              <Route path="notification" element={<NotificationManager />} />
-              <Route
-                path="notification/addnotification"
-                element={<AddNotification />}
-              />
-              <Route
-                path="notification/edit/:id"
-                element={<EditNotification />}
-              />
-              <Route path="volunteers" element={<DashboardVolunteers />} />
-              <Route path="volunteers/checkin" element={<CheckIn />} />
-              <Route path="volunteers/checkout" element={<CheckOut />} />
-              <Route path="semesters" element={<SemesterManager />} />
-              <Route path="semesters/addsemester" element={<AddSemester />} />
-              <Route
-                path="semesters/editsemester/:id"
-                element={<EditSemester />}
-              />
+              <Route path="rewards" element={<RewardsTab />} />
+              <Route path="account" element={<AccountTab />} />
             </Route>
+          </Route>
 
-            {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
-            <Route path="/" element={<DefaultLayouts />}>
-              {/* Trang chủ (Public - Ai cũng xem được) */}
-              <Route index element={<Home />} />
+          {/* ----------- 404 PAGE ----------- */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
 
-              {/* Các trang public khác */}
-              <Route path="about" element={<AboutView />} />
-              <Route path="contact" element={<ContactPage />} />
-              <Route path="support" element={<SupportView />} />
-              <Route path="event/:id" element={<EventDetail />} />
-              <Route path="event/:id/register" element={<EventRegistration />} />
-              <Route path="/notifications" element={<UserNotifications />} />
-              <Route path="/notifications/:id" element={<NotificationDetail />} />
-
-              <Route path="lich" element={<Lich />} />
-              <Route path="search" element={<Search />} />
-
-              {/* Profile (Bắt buộc bọc) */}
-              <Route
-                path="profile"
-                element={
-                  <ProtectedRoute>
-                    <Profile />
-                  </ProtectedRoute>
-                }
-              >
-                <Route
-                  index
-                  element={<Navigate to="events-attended" replace />}
-                />
-                <Route path="events-attended" element={<EventsAttendedTab />} />
-                <Route
-                  path="registered-events"
-                  element={<RegisteredEventsTab />}
-                />
-                <Route path="rewards" element={<RewardsTab />} />
-                <Route path="account" element={<AccountTab />} />
-              </Route>
-            </Route>
-
-            {/* ----------- 404 PAGE ----------- */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-
-          {/* ----------- TOAST (Giữ nguyên) ----------- */}
-          <ToastContainer
-            position="top-right"
-            autoClose={3000}
-            hideProgressBar={false}
-            newestOnTop={false}
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme="light"
-          />
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: 3000,
-              style: { fontSize: "14px" },
-            }}
-          />
-        </QueryClientProvider>
+        {/* ----------- TOAST (Giữ nguyên) ----------- */}
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="light"
+        />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3000,
+            style: { fontSize: "14px" },
+          }}
+        />
       </BrowserRouter>
     </AuthProvider>
   );
