@@ -1,6 +1,5 @@
 import * as React from "react"
-import { Label, Pie, PieChart, Sector } from "recharts"
-
+import { Label, Pie, PieChart, Sector, Cell } from "recharts"
 import {
     Card,
     CardContent,
@@ -22,47 +21,38 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 
-export const description = "An interactive pie chart"
-
-const desktopData = [
-    { month: "ongoing", desktop: 186, fill: "var(--color-ongoing)" },
-    { month: "past", desktop: 305, fill: "var(--color-past)" },
-    { month: "upcoming", desktop: 237, fill: "var(--color-upcoming)" },
-]
-
 const chartConfig = {
     visitors: {
         label: "Visitors",
     },
-    desktop: {
-        label: "Desktop",
-    },
-    mobile: {
-        label: "Mobile",
-    },
     ongoing: {
         label: "Đang diễn ra",
-        color: "var(--chart-1)",
+        color: "#3b82f6", // Blue
     },
     past: {
         label: "Đã qua",
-        color: "var(--chart-2)",
+        color: "#ef4444", // Red
     },
     upcoming: {
         label: "Sắp diễn ra",
-        color: "var(--chart-3)",
+        color: "#10b981", // Green
     }
 }
 
-export function ChartPieInteractive() {
+export function ChartPieInteractive({ eventStatus }) {
+    const data = Object.entries(eventStatus).map(([key, value]) => ({
+        status: key,
+        val: value,
+    }))
+
     const id = "pie-interactive"
-    const [activeMonth, setActiveMonth] = React.useState(desktopData[0].month)
+    const [activeMonth, setActiveMonth] = React.useState(data[0].status)
 
     const activeIndex = React.useMemo(
-        () => desktopData.findIndex((item) => item.month === activeMonth),
-        [activeMonth]
+        () => data.findIndex((item) => item.status === activeMonth),
+        [activeMonth, data]
     )
-    const months = React.useMemo(() => desktopData.map((item) => item.month), [])
+    const months = React.useMemo(() => data.map((item) => item.status), [data])
 
     return (
         <Card data-chart={id} className="flex flex-col">
@@ -97,7 +87,7 @@ export function ChartPieInteractive() {
                                         <span
                                             className="flex h-3 w-3 shrink-0 rounded-xs"
                                             style={{
-                                                backgroundColor: `var(--color-${key})`,
+                                                backgroundColor: config?.color, // ✅ FIX
                                             }}
                                         />
                                         {config?.label}
@@ -120,9 +110,9 @@ export function ChartPieInteractive() {
                             content={<ChartTooltipContent hideLabel />}
                         />
                         <Pie
-                            data={desktopData}
-                            dataKey="desktop"
-                            nameKey="month"
+                            data={data}
+                            dataKey="val"
+                            nameKey="status"
                             innerRadius={60}
                             strokeWidth={5}
                             activeIndex={activeIndex}
@@ -140,6 +130,13 @@ export function ChartPieInteractive() {
                                 </g>
                             )}
                         >
+                            {data.map((entry, index) => (
+                                <Cell
+                                    key={`cell-${index}`}
+                                    fill={chartConfig[entry.status]?.color || "#888"}
+                                />
+                            ))}
+
                             <Label
                                 content={({ viewBox }) => {
                                     if (viewBox && "cx" in viewBox && "cy" in viewBox) {
@@ -155,14 +152,14 @@ export function ChartPieInteractive() {
                                                     y={viewBox.cy}
                                                     className="fill-foreground text-3xl font-bold"
                                                 >
-                                                    {desktopData[activeIndex].desktop.toLocaleString()}
+                                                    {data[activeIndex].val.toLocaleString()}
                                                 </tspan>
                                                 <tspan
                                                     x={viewBox.cx}
                                                     y={(viewBox.cy || 0) + 24}
                                                     className="fill-muted-foreground"
                                                 >
-                                                    Visitors
+                                                    Sự kiện
                                                 </tspan>
                                             </text>
                                         )

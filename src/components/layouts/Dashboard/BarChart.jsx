@@ -15,24 +15,9 @@ import {
     ChartTooltipContent,
 } from "@/components/ui/chart"
 
-export const description = "A bar chart with a custom label"
-
-const chartData = [
-    { month: "CNTT", desktop: 186, mobile: 80 },
-    { month: "Đồ họa", desktop: 305, mobile: 200 },
-    { month: "Tiếng anh", desktop: 237, mobile: 120 },
-    { month: "Cơ khí", desktop: 73, mobile: 190 },
-    { month: "Ôtô", desktop: 209, mobile: 130 },
-    { month: "Du lịch", desktop: 214, mobile: 140 },
-]
-
 const chartConfig = {
-    desktop: {
-        label: "Sô lượnng",
-        color: "var(--chart-2)",
-    },
-    mobile: {
-        label: "Mobile",
+    total: {
+        label: "Số lượng sinh viên",
         color: "var(--chart-2)",
     },
     label: {
@@ -40,7 +25,15 @@ const chartConfig = {
     },
 }
 
-export function ChartBarLabelCustom() {
+export function ChartBarLabelCustom({ byFaculty }) {
+    const chartData = byFaculty?.map((item) => ({
+        faculty_name: item.faculty_name,
+        total: item.total,
+    })) || [
+            { faculty_name: "CNTT", total: 186 },
+            { faculty_name: "Đồ họa", total: 305 },
+        ]
+
     return (
         <Card>
             <CardHeader>
@@ -59,34 +52,35 @@ export function ChartBarLabelCustom() {
                     >
                         <CartesianGrid horizontal={false} />
                         <YAxis
-                            dataKey="month"
+                            dataKey="faculty_name"
                             type="category"
                             tickLine={false}
                             tickMargin={10}
                             axisLine={false}
-                            tickFormatter={(value) => value.slice(0, 3)}
+                            tickFormatter={(value) => value.slice(0, 20)}
+                            width={100}
                             hide
                         />
-                        <XAxis dataKey="desktop" type="number" hide />
+                        <XAxis dataKey="total" type="number" hide />
                         <ChartTooltip
                             cursor={false}
                             content={<ChartTooltipContent indicator="line" />}
                         />
                         <Bar
-                            dataKey="desktop"
+                            dataKey="total"
                             layout="vertical"
-                            fill="var(--color-desktop)"
+                            fill="var(--color-total)"
                             radius={4}
                         >
                             <LabelList
-                                dataKey="month"
+                                dataKey="faculty_name"
                                 position="insideLeft"
                                 offset={8}
-                                className="fill-(--color-label)"
+                                className="fill-white"
                                 fontSize={12}
                             />
                             <LabelList
-                                dataKey="desktop"
+                                dataKey="total"
                                 position="right"
                                 offset={8}
                                 className="fill-foreground"
@@ -96,14 +90,6 @@ export function ChartBarLabelCustom() {
                     </BarChart>
                 </ChartContainer>
             </CardContent>
-            <CardFooter className="flex-col items-start gap-2 text-sm">
-                <div className="flex gap-2 leading-none font-medium">
-                    Trending up by 5.2% this month <TrendingUp className="h-4 w-4" />
-                </div>
-                <div className="text-muted-foreground leading-none">
-                    Showing total visitors for the last 6 months
-                </div>
-            </CardFooter>
         </Card>
     )
 }
