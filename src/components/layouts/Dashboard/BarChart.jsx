@@ -18,17 +18,17 @@ import {
 export const description = "A bar chart with a custom label"
 
 const chartData = [
-    { month: "January", desktop: 186, mobile: 80 },
-    { month: "February", desktop: 305, mobile: 200 },
-    { month: "March", desktop: 237, mobile: 120 },
-    { month: "April", desktop: 73, mobile: 190 },
-    { month: "May", desktop: 209, mobile: 130 },
-    { month: "June", desktop: 214, mobile: 140 },
+    { month: "CNTT", desktop: 186, mobile: 80 },
+    { month: "Đồ họa", desktop: 305, mobile: 200 },
+    { month: "Tiếng anh", desktop: 237, mobile: 120 },
+    { month: "Cơ khí", desktop: 73, mobile: 190 },
+    { month: "Ôtô", desktop: 209, mobile: 130 },
+    { month: "Du lịch", desktop: 214, mobile: 140 },
 ]
 
 const chartConfig = {
     desktop: {
-        label: "Desktop",
+        label: "Sô lượnng",
         color: "var(--chart-2)",
     },
     mobile: {
