@@ -55,6 +55,7 @@ import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 import UserManager from "./pages/DashboardUser/UserManager.jsx";
 import AddUser from "./pages/DashboardUser/AddUser.jsx";
+import EditUser from "./pages/DashboardUser/EditUser.jsx";
 
 // --- Others ---
 import Home from "./pages/Home";
@@ -164,6 +165,7 @@ function App() {
               />
               <Route path="users" element={<UserManager />} />
               <Route path="users/add" element={<AddUser />} />
+              <Route path="users/edit/:id" element={<EditUser />} />
             </Route>
 
             {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}

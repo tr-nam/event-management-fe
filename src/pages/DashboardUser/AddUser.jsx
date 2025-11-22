@@ -45,7 +45,6 @@ export default function AddUser() {
           setFaculties(response);
         }
       } catch (err) {
-        console.error("Lỗi khi lấy danh sách khoa:", err);
         toast.error("Không thể tải danh sách khoa");
       }
     };
@@ -68,7 +67,6 @@ export default function AddUser() {
           setMajors(response);
         }
       } catch (err) {
-        console.error("Lỗi khi lấy danh sách ngành:", err);
         toast.error("Không thể tải danh sách ngành");
         setMajors([]);
       }
@@ -91,7 +89,6 @@ export default function AddUser() {
           setClasses(response);
         }
       } catch (err) {
-        console.error("Lỗi khi lấy danh sách lớp:", err);
         toast.error("Không thể tải danh sách lớp");
         setClasses([]);
       }
@@ -239,7 +236,6 @@ export default function AddUser() {
       }
       throw new Error("Không nhận được URL ảnh từ server");
     } catch (error) {
-      console.error("Lỗi khi upload ảnh:", error);
       toast.error("Không thể upload ảnh. Vui lòng thử lại.");
       return null;
     } finally {
@@ -332,11 +328,10 @@ export default function AddUser() {
         } else if (value.length > 100) {
           newErrors.full_name = "Họ và tên không được vượt quá 100 ký tự.";
         } else {
-          // Kiểm tra ký tự đặc biệt: chỉ cho phép chữ cái, dấu cách, dấu tiếng Việt
-          // Cho phép: a-z, A-Z, dấu tiếng Việt (á, à, ả, ã, ạ, ă, ắ, ằ, ẳ, ẵ, ặ, â, ấ, ầ, ẩ, ẫ, ậ, đ, é, è, ẻ, ẽ, ẹ, ê, ế, ề, ể, ễ, ệ, í, ì, ỉ, ĩ, ị, ó, ò, ỏ, õ, ọ, ô, ố, ồ, ổ, ỗ, ộ, ơ, ớ, ờ, ở, ỡ, ợ, ú, ù, ủ, ũ, ụ, ư, ứ, ừ, ử, ữ, ự, ý, ỳ, ỷ, ỹ, ỵ)
-          const fullNameRegex = /^[a-zA-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ\s]+$/;
+          // Cho phép tất cả ký tự Unicode letters (bao gồm tiếng Việt có dấu) và khoảng trắng
+          const fullNameRegex = /^[\p{L}\s]+$/u;
           if (!fullNameRegex.test(value)) {
-            newErrors.full_name = "Họ và tên không được chứa ký tự đặc biệt hoặc số.";
+            newErrors.full_name = "Họ và tên chỉ được chứa chữ cái và khoảng trắng.";
           } else {
             delete newErrors.full_name;
           }
@@ -412,9 +407,10 @@ export default function AddUser() {
     } else if (user.full_name.length > 100) {
       newErrors.full_name = "Họ và tên không được vượt quá 100 ký tự.";
     } else {
-      const fullNameRegex = /^[a-zA-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ\s]+$/;
+      // Cho phép tất cả ký tự Unicode letters (bao gồm tiếng Việt có dấu) và khoảng trắng
+      const fullNameRegex = /^[\p{L}\s]+$/u;
       if (!fullNameRegex.test(user.full_name)) {
-        newErrors.full_name = "Họ và tên không được chứa ký tự đặc biệt hoặc số.";
+        newErrors.full_name = "Họ và tên chỉ được chứa chữ cái và khoảng trắng.";
       }
     }
 
@@ -551,22 +547,11 @@ export default function AddUser() {
         toast.error(errorMessage);
       }
     } catch (error) {
-      console.error("=== LỖI KHI THÊM NGƯỜI DÙNG ===");
-      console.error("Error object:", error);
-      console.error("Error response:", error.response);
-      console.error("Error response data:", error.response?.data);
-      console.error("Error response status:", error.response?.status);
-      
       if (error.response) {
         if (error.response.status === 422) {
           // Validation errors - hiển thị lỗi từng trường
           const responseData = error.response.data || {};
           const validationErrors = responseData.errors || {};
-          
-          console.log("=== VALIDATION ERRORS ===");
-          console.log("Response data:", responseData);
-          console.log("Errors object:", validationErrors);
-          console.log("Error fields:", Object.keys(validationErrors));
           
           // Set errors để hiển thị trên form
           setErrors(validationErrors);

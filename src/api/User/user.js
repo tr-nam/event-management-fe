@@ -43,15 +43,10 @@ async function getUsers(page = 1, perPage = 10, keyword = "", facultyId = "", st
       params.status = status;
     }
 
-    console.log("API getUsers params:", params); // Debug log
-    
     const res = await api.get("/users", { params });
-    console.log("API getUsers response:", res.data); // Debug log
     return res.data;
   } catch (err) {
-    console.error("Error fetching users:", err);
     if (err.response) {
-      console.error("Response error:", err.response.data);
       return err.response.data;
     }
     return { success: false, message: "Không thể lấy danh sách người dùng" };
@@ -89,8 +84,11 @@ async function updateUser(id, data) {
     const res = await api.put(`/users/${id}`, data);
     return res.data;
   } catch (err) {
-    if (err.response) return err.response.data;
-    return { success: false, message: "Không thể cập nhật người dùng" };
+    // Throw error để component có thể catch và xử lý
+    if (err.response) {
+      throw err; // Throw lại để component có thể catch error.response.data.errors
+    }
+    throw new Error("Không thể cập nhật người dùng");
   }
 }
 
@@ -100,8 +98,11 @@ async function deleteUser(id) {
     const res = await api.delete(`/users/${id}`);
     return res.data;
   } catch (err) {
-    if (err.response) return err.response.data;
-    return { success: false, message: "Không thể xóa người dùng" };
+    // Throw error để component có thể catch và xử lý
+    if (err.response) {
+      throw err; // Throw lại để component xử lý error.response.data
+    }
+    throw new Error("Không thể xóa người dùng");
   }
 }
 
@@ -111,9 +112,7 @@ async function getFaculties() {
     const res = await api.get("/faculties");
     return res.data;
   } catch (err) {
-    console.error("Error fetching faculties:", err);
     if (err.response) {
-      console.error("Response error:", err.response.data);
       return err.response.data;
     }
     return { success: false, message: "Không thể lấy danh sách khoa" };
@@ -126,9 +125,7 @@ async function getMajorsByFaculty(facultyId) {
     const res = await api.get(`/majors/faculty/${facultyId}`);
     return res.data;
   } catch (err) {
-    console.error("Error fetching majors:", err);
     if (err.response) {
-      console.error("Response error:", err.response.data);
       return err.response.data;
     }
     return { success: false, message: "Không thể lấy danh sách ngành" };
@@ -141,9 +138,7 @@ async function getClassesByMajor(majorId) {
     const res = await api.get(`/classes/major/${majorId}`);
     return res.data;
   } catch (err) {
-    console.error("Error fetching classes:", err);
     if (err.response) {
-      console.error("Response error:", err.response.data);
       return err.response.data;
     }
     return { success: false, message: "Không thể lấy danh sách lớp" };
@@ -156,9 +151,7 @@ async function getClassesByFaculty(facultyId) {
     const res = await api.get(`/classes/faculty/${facultyId}`);
     return res.data;
   } catch (err) {
-    console.error("Error fetching classes:", err);
     if (err.response) {
-      console.error("Response error:", err.response.data);
       return err.response.data;
     }
     return { success: false, message: "Không thể lấy danh sách lớp" };
@@ -171,9 +164,7 @@ async function getClasses() {
     const res = await api.get("/classes");
     return res.data;
   } catch (err) {
-    console.error("Error fetching classes:", err);
     if (err.response) {
-      console.error("Response error:", err.response.data);
       return err.response.data;
     }
     return { success: false, message: "Không thể lấy danh sách lớp" };
