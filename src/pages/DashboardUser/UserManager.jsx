@@ -293,10 +293,12 @@ export default function UserManager() {
             </select>
 
             {/* Add User Button */}
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-              <Plus size={20} className="mr-2" />
-              Thêm User
-            </Button>
+            <Link to="/dashboard/users/add">
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Plus size={20} className="mr-2" />
+                Thêm User
+              </Button>
+            </Link>
           </div>
         </div>
 

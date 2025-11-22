@@ -54,6 +54,7 @@ import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
 import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 import UserManager from "./pages/DashboardUser/UserManager.jsx";
+import AddUser from "./pages/DashboardUser/AddUser.jsx";
 
 // --- Others ---
 import Home from "./pages/Home";
@@ -162,6 +163,7 @@ function App() {
                 element={<EditSemester />}
               />
               <Route path="users" element={<UserManager />} />
+              <Route path="users/add" element={<AddUser />} />
             </Route>
 
             {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
