@@ -125,6 +125,7 @@ export default function UserManager() {
 
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     searchTimeout.current = setTimeout(() => {
+      console.log("Search triggered:", value); // Debug log
       setCurrentPage(1);
       fetchUsers(1, value, facultyFilter, statusFilter);
     }, 500);
@@ -133,6 +134,7 @@ export default function UserManager() {
   // Lọc theo khoa
   const handleFacultyChange = (e) => {
     const value = e.target.value;
+    console.log("Faculty filter changed:", value); // Debug log
     setFacultyFilter(value);
     setCurrentPage(1);
     fetchUsers(1, search, value, statusFilter);
@@ -141,6 +143,7 @@ export default function UserManager() {
   // Lọc theo trạng thái
   const handleStatusChange = (e) => {
     const value = e.target.value;
+    console.log("Status filter changed:", value); // Debug log
     setStatusFilter(value);
     setCurrentPage(1);
     fetchUsers(1, search, facultyFilter, value);
@@ -313,6 +316,7 @@ export default function UserManager() {
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">EMAIL</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">MSSV/MSCT</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">KHOA</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">NGÀNH</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">LỚP</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">ROLE</th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">TRẠNG THÁI</th>
@@ -322,12 +326,18 @@ export default function UserManager() {
               <tbody className="divide-y divide-gray-200">
                 {users.length === 0 ? (
                   <tr>
-                    <td colSpan="9" className="px-4 py-8 text-center text-gray-500">
+                    <td colSpan="10" className="px-4 py-8 text-center text-gray-500">
                       Không có dữ liệu
                     </td>
                   </tr>
                 ) : (
-                  users.map((user) => (
+                  users.map((user) => {
+                    // Debug: log user data để kiểm tra
+                    if (process.env.NODE_ENV === 'development') {
+                      console.log('User data:', user);
+                      console.log('User major:', user.major);
+                    }
+                    return (
                     <tr key={user.user_id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm text-gray-900">
                         {String(user.user_id).padStart(3, "0")}
@@ -349,6 +359,9 @@ export default function UserManager() {
                       <td className="px-4 py-3 text-sm text-gray-600">{user.student_id || "-"}</td>
                       <td className="px-4 py-3 text-sm text-gray-600">
                         {user.faculty?.faculty_name || "-"}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600">
+                        {user.major?.major_name || user.class?.major?.major_name || "-"}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600">
                         {user.class?.class_name || "-"}
@@ -390,7 +403,8 @@ export default function UserManager() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

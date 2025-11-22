@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import UserApi from "../../api/User/user.js";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button.jsx";
-import { Upload, X } from "lucide-react";
+import { Upload, X, Eye, EyeOff } from "lucide-react";
 import axios from "axios";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
@@ -18,6 +18,7 @@ export default function AddUser() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [user, setUser] = useState({
     username: "",
@@ -102,15 +103,6 @@ export default function AddUser() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     
-    // Xóa lỗi của field khi user bắt đầu nhập
-    if (errors[name]) {
-      setErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      });
-    }
-    
     // Reset major_id và class_id khi đổi faculty
     if (name === "faculty_id") {
       setUser((prev) => ({ ...prev, faculty_id: value, major_id: "", class_id: "" }));
@@ -122,22 +114,78 @@ export default function AddUser() {
     else {
       setUser({ ...user, [name]: value });
     }
+
+    // Validation real-time khi người dùng nhập
+    validateField(name, value);
+  };
+
+  // Xử lý khi người dùng rời khỏi trường (onBlur)
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    validateField(name, value);
   };
 
   // Xử lý chọn ảnh từ máy
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
+      // Xóa lỗi cũ
+      if (errors.avatar) {
+        setErrors((prev) => {
+          const newErrors = { ...prev };
+          delete newErrors.avatar;
+          return newErrors;
+        });
+      }
+
+      // Kiểm tra extension file (chỉ cho phép .jpg, .jpeg, .png)
+      const fileName = file.name.toLowerCase();
+      const allowedExtensions = ['.jpg', '.jpeg', '.png'];
+      const fileExtension = fileName.substring(fileName.lastIndexOf('.'));
+      
+      if (!allowedExtensions.includes(fileExtension)) {
+        const errorMsg = "Chỉ chấp nhận file ảnh định dạng JPG hoặc PNG.";
+        setErrors((prev) => ({ ...prev, avatar: errorMsg }));
+        toast.error(errorMsg);
+        // Reset input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+        return;
+      }
+
       // Kiểm tra kích thước file (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        toast.error("Kích thước ảnh không được vượt quá 5MB");
+        const errorMsg = "Kích thước ảnh không được vượt quá 5MB";
+        setErrors((prev) => ({ ...prev, avatar: errorMsg }));
+        toast.error(errorMsg);
+        // Reset input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
         return;
       }
       
-      // Kiểm tra loại file
-      if (!file.type.startsWith('image/')) {
-        toast.error("Vui lòng chọn file ảnh");
+      // Kiểm tra MIME type (để chắc chắn)
+      const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+      if (!allowedMimeTypes.includes(file.type)) {
+        const errorMsg = "Chỉ chấp nhận file ảnh định dạng JPG hoặc PNG.";
+        setErrors((prev) => ({ ...prev, avatar: errorMsg }));
+        toast.error(errorMsg);
+        // Reset input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
         return;
+      }
+
+      // Xóa lỗi nếu file hợp lệ
+      if (errors.avatar) {
+        setErrors((prev) => {
+          const newErrors = { ...prev };
+          delete newErrors.avatar;
+          return newErrors;
+        });
       }
 
       setAvatarFile(file);
@@ -155,6 +203,14 @@ export default function AddUser() {
   const handleRemoveImage = () => {
     setAvatarFile(null);
     setAvatarPreview("");
+    // Xóa lỗi ảnh
+    if (errors.avatar) {
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors.avatar;
+        return newErrors;
+      });
+    }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -209,7 +265,128 @@ export default function AddUser() {
     return labels[fieldName] || fieldName;
   };
 
-  // Validation phía client
+  // Validation real-time cho từng trường
+  const validateField = (name, value) => {
+    const newErrors = { ...errors };
+    
+    switch (name) {
+      case 'username':
+        if (value && value.trim() !== "") {
+          // Kiểm tra ký tự đặc biệt: chỉ cho phép chữ, số, dấu gạch dưới và dấu gạch ngang
+          const usernameRegex = /^[a-zA-Z0-9_-]+$/;
+          if (!usernameRegex.test(value)) {
+            newErrors.username = "Tên đăng nhập chỉ được chứa chữ cái, số, dấu gạch dưới (_) và dấu gạch ngang (-).";
+          } else if (value.length > 50) {
+            newErrors.username = "Tên đăng nhập không được vượt quá 50 ký tự.";
+          } else {
+            delete newErrors.username;
+          }
+        } else {
+          delete newErrors.username;
+        }
+        break;
+
+      case 'password':
+        if (value && value.trim() !== "") {
+          if (value.length < 6) {
+            newErrors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
+          } else if (value.length > 32) {
+            newErrors.password = "Mật khẩu không được vượt quá 32 ký tự.";
+          } else {
+            delete newErrors.password;
+          }
+        } else {
+          delete newErrors.password;
+        }
+        break;
+
+      case 'email':
+        if (!value || value.trim() === "") {
+          newErrors.email = "Email là bắt buộc.";
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          newErrors.email = "Email không hợp lệ.";
+        } else {
+          delete newErrors.email;
+        }
+        break;
+
+      case 'student_id':
+        if (!value || value.trim() === "") {
+          newErrors.student_id = "MSSV/ MSCT là bắt buộc (sẽ dùng làm tên đăng nhập và mật khẩu).";
+        } else {
+          // Kiểm tra ký tự: chỉ cho phép chữ và số
+          const studentIdRegex = /^[a-zA-Z0-9]+$/;
+          if (!studentIdRegex.test(value)) {
+            newErrors.student_id = "MSSV/ MSCT chỉ được chứa chữ cái và số.";
+          } else if (value.length > 20) {
+            newErrors.student_id = "MSSV/ MSCT không được vượt quá 20 ký tự.";
+          } else {
+            delete newErrors.student_id;
+          }
+        }
+        break;
+
+      case 'full_name':
+        if (!value || value.trim() === "") {
+          newErrors.full_name = "Họ và tên là bắt buộc.";
+        } else if (value.length > 100) {
+          newErrors.full_name = "Họ và tên không được vượt quá 100 ký tự.";
+        } else {
+          // Kiểm tra ký tự đặc biệt: chỉ cho phép chữ cái, dấu cách, dấu tiếng Việt
+          // Cho phép: a-z, A-Z, dấu tiếng Việt (á, à, ả, ã, ạ, ă, ắ, ằ, ẳ, ẵ, ặ, â, ấ, ầ, ẩ, ẫ, ậ, đ, é, è, ẻ, ẽ, ẹ, ê, ế, ề, ể, ễ, ệ, í, ì, ỉ, ĩ, ị, ó, ò, ỏ, õ, ọ, ô, ố, ồ, ổ, ỗ, ộ, ơ, ớ, ờ, ở, ỡ, ợ, ú, ù, ủ, ũ, ụ, ư, ứ, ừ, ử, ữ, ự, ý, ỳ, ỷ, ỹ, ỵ)
+          const fullNameRegex = /^[a-zA-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ\s]+$/;
+          if (!fullNameRegex.test(value)) {
+            newErrors.full_name = "Họ và tên không được chứa ký tự đặc biệt hoặc số.";
+          } else {
+            delete newErrors.full_name;
+          }
+        }
+        break;
+
+      case 'phone':
+        if (value && value.trim() !== "") {
+          // Loại bỏ khoảng trắng và ký tự đặc biệt để đếm số
+          const phoneDigits = value.replace(/[\s\-\(\)\.\+]/g, '');
+          
+          // Kiểm tra chỉ chứa số (có thể có dấu + ở đầu, dấu gạch ngang, dấu ngoặc, dấu chấm, khoảng trắng)
+          const phoneRegex = /^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$/;
+          
+          if (!phoneRegex.test(value.replace(/\s/g, ''))) {
+            newErrors.phone = "Số điện thoại không hợp lệ.";
+          } else if (phoneDigits.length < 10) {
+            newErrors.phone = "Số điện thoại phải có ít nhất 10 chữ số.";
+          } else if (value.length > 15) {
+            newErrors.phone = "Số điện thoại không được vượt quá 15 ký tự.";
+          } else {
+            delete newErrors.phone;
+          }
+        } else {
+          delete newErrors.phone;
+        }
+        break;
+
+      case 'date_of_birth':
+        if (value && value.trim() !== "") {
+          const date = new Date(value);
+          const today = new Date();
+          if (date > today) {
+            newErrors.date_of_birth = "Ngày sinh không được lớn hơn ngày hiện tại.";
+          } else {
+            delete newErrors.date_of_birth;
+          }
+        } else {
+          delete newErrors.date_of_birth;
+        }
+        break;
+
+      default:
+        break;
+    }
+
+    setErrors(newErrors);
+  };
+
+  // Validation phía client (cho toàn bộ form)
   const validateForm = () => {
     const newErrors = {};
 
@@ -225,11 +402,20 @@ export default function AddUser() {
       newErrors.email = "Email là bắt buộc.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email)) {
       newErrors.email = "Email không hợp lệ.";
+    } else if (user.email.length > 255) {
+      newErrors.email = "Email không được vượt quá 255 ký tự.";
     }
 
     // Họ và tên
     if (!user.full_name || user.full_name.trim() === "") {
       newErrors.full_name = "Họ và tên là bắt buộc.";
+    } else if (user.full_name.length > 100) {
+      newErrors.full_name = "Họ và tên không được vượt quá 100 ký tự.";
+    } else {
+      const fullNameRegex = /^[a-zA-ZÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ\s]+$/;
+      if (!fullNameRegex.test(user.full_name)) {
+        newErrors.full_name = "Họ và tên không được chứa ký tự đặc biệt hoặc số.";
+      }
     }
 
     // Trạng thái
@@ -237,9 +423,57 @@ export default function AddUser() {
       newErrors.status = "Trạng thái là bắt buộc.";
     }
 
+    // Tên đăng nhập
+    if (user.username && user.username.trim() !== "") {
+      const usernameRegex = /^[a-zA-Z0-9_-]+$/;
+      if (!usernameRegex.test(user.username)) {
+        newErrors.username = "Tên đăng nhập chỉ được chứa chữ cái, số, dấu gạch dưới (_) và dấu gạch ngang (-).";
+      } else if (user.username.length > 50) {
+        newErrors.username = "Tên đăng nhập không được vượt quá 50 ký tự.";
+      }
+    }
+
+    // Mật khẩu
+    if (user.password && user.password.trim() !== "") {
+      if (user.password.length < 6) {
+        newErrors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
+      } else if (user.password.length > 32) {
+        newErrors.password = "Mật khẩu không được vượt quá 32 ký tự.";
+      }
+    }
+
+    // MSSV
+    if (!user.student_id || user.student_id.trim() === "") {
+      newErrors.student_id = "MSSV/ MSCT là bắt buộc (sẽ dùng làm tên đăng nhập và mật khẩu).";
+    } else {
+      const studentIdRegex = /^[a-zA-Z0-9]+$/;
+      if (!studentIdRegex.test(user.student_id)) {
+        newErrors.student_id = "MSSV/ MSCT chỉ được chứa chữ cái và số.";
+      } else if (user.student_id.length > 20) {
+        newErrors.student_id = "MSSV/ MSCT không được vượt quá 20 ký tự.";
+      }
+    }
+
     // Số điện thoại (nếu có thì phải hợp lệ)
-    if (user.phone && user.phone.length > 15) {
-      newErrors.phone = "Số điện thoại không được vượt quá 15 ký tự.";
+    if (user.phone && user.phone.trim() !== "") {
+      const phoneDigits = user.phone.replace(/[\s\-\(\)\.\+]/g, '');
+      const phoneRegex = /^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$/;
+      if (!phoneRegex.test(user.phone.replace(/\s/g, ''))) {
+        newErrors.phone = "Số điện thoại không hợp lệ.";
+      } else if (phoneDigits.length < 10) {
+        newErrors.phone = "Số điện thoại phải có ít nhất 10 chữ số.";
+      } else if (user.phone.length > 15) {
+        newErrors.phone = "Số điện thoại không được vượt quá 15 ký tự.";
+      }
+    }
+
+    // Ngày sinh
+    if (user.date_of_birth && user.date_of_birth.trim() !== "") {
+      const date = new Date(user.date_of_birth);
+      const today = new Date();
+      if (date > today) {
+        newErrors.date_of_birth = "Ngày sinh không được lớn hơn ngày hiện tại.";
+      }
     }
 
     setErrors(newErrors);
@@ -408,6 +642,7 @@ export default function AddUser() {
                     name="username"
                     value={user.username}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
                       errors.username 
                         ? "border-red-500 focus:ring-red-500" 
@@ -422,18 +657,33 @@ export default function AddUser() {
 
                 <div>
                   <label className="block mb-1 font-medium text-gray-700">Mật khẩu</label>
-                  <input
-                    type="password"
-                    name="password"
-                    value={user.password}
-                    onChange={handleChange}
-                    className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
-                      errors.password 
-                        ? "border-red-500 focus:ring-red-500" 
-                        : "border-gray-300 focus:ring-blue-500"
-                    }`}
-                    placeholder="Nếu để trống sẽ tự động lấy từ MSSV/ MSCT"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      value={user.password}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      className={`w-full border rounded-lg px-4 py-2 pr-10 focus:outline-none focus:ring-2 ${
+                        errors.password 
+                          ? "border-red-500 focus:ring-red-500" 
+                          : "border-gray-300 focus:ring-blue-500"
+                      }`}
+                      placeholder="Nếu để trống sẽ tự động lấy từ MSSV/ MSCT"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? (
+                        <EyeOff size={20} />
+                      ) : (
+                        <Eye size={20} />
+                      )}
+                    </button>
+                  </div>
                   {errors.password && (
                     <p className="mt-1 text-sm text-red-600">{Array.isArray(errors.password) ? errors.password[0] : errors.password}</p>
                   )}
@@ -446,6 +696,7 @@ export default function AddUser() {
                     name="email"
                     value={user.email}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
                       errors.email 
                         ? "border-red-500 focus:ring-red-500" 
@@ -465,6 +716,7 @@ export default function AddUser() {
                     name="student_id"
                     value={user.student_id}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
                       errors.student_id 
                         ? "border-red-500 focus:ring-red-500" 
@@ -483,6 +735,7 @@ export default function AddUser() {
                     name="full_name"
                     value={user.full_name}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
                       errors.full_name 
                         ? "border-red-500 focus:ring-red-500" 
@@ -523,6 +776,7 @@ export default function AddUser() {
                     name="date_of_birth"
                     value={user.date_of_birth}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
                       errors.date_of_birth 
                         ? "border-red-500 focus:ring-red-500" 
@@ -541,6 +795,7 @@ export default function AddUser() {
                     name="phone"
                     value={user.phone}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
                       errors.phone 
                         ? "border-red-500 focus:ring-red-500" 
@@ -584,14 +839,18 @@ export default function AddUser() {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                         onChange={handleImageChange}
                         className="hidden"
                         id="avatar-upload"
                       />
                       <label
                         htmlFor="avatar-upload"
-                        className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition"
+                        className={`flex items-center gap-2 px-4 py-2 border rounded-lg cursor-pointer hover:bg-gray-50 transition ${
+                          errors.avatar 
+                            ? "border-red-500" 
+                            : "border-gray-300"
+                        }`}
                       >
                         <Upload size={18} />
                         <span>Chọn ảnh</span>
@@ -607,7 +866,10 @@ export default function AddUser() {
                         </button>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Chấp nhận: JPG, PNG, GIF (tối đa 5MB)</p>
+                    <p className="text-xs text-gray-500 mt-1">Chấp nhận: JPG, PNG (tối đa 5MB)</p>
+                    {errors.avatar && (
+                      <p className="mt-1 text-sm text-red-600">{errors.avatar}</p>
+                    )}
                   </div>
                 </div>
               </div>

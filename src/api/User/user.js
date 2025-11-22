@@ -33,11 +33,20 @@ async function getUsers(page = 1, perPage = 10, keyword = "", facultyId = "", st
       page,
       per_page: perPage,
     };
-    if (keyword) params.keyword = keyword;
-    if (facultyId) params.faculty_id = facultyId;
-    if (status !== "") params.status = status;
+    if (keyword && keyword.trim() !== "") {
+      params.keyword = keyword.trim();
+    }
+    if (facultyId && facultyId !== "") {
+      params.faculty_id = facultyId;
+    }
+    if (status !== "" && status !== null && status !== undefined) {
+      params.status = status;
+    }
 
+    console.log("API getUsers params:", params); // Debug log
+    
     const res = await api.get("/users", { params });
+    console.log("API getUsers response:", res.data); // Debug log
     return res.data;
   } catch (err) {
     console.error("Error fetching users:", err);
