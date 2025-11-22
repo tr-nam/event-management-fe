@@ -56,6 +56,9 @@ import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 import UserManager from "./pages/DashboardUser/UserManager.jsx";
 import AddUser from "./pages/DashboardUser/AddUser.jsx";
 import EditUser from "./pages/DashboardUser/EditUser.jsx";
+import PermissionManager from "./pages/DashboardPermission/PermissionManager.jsx";
+import AddRole from "./pages/DashboardPermission/AddRole.jsx";
+import EditRole from "./pages/DashboardPermission/EditRole.jsx";
 
 // --- Others ---
 import Home from "./pages/Home";
@@ -166,6 +169,9 @@ function App() {
               <Route path="users" element={<UserManager />} />
               <Route path="users/add" element={<AddUser />} />
               <Route path="users/edit/:id" element={<EditUser />} />
+              <Route path="permissions" element={<PermissionManager />} />
+              <Route path="permissions/roles/add" element={<AddRole />} />
+              <Route path="permissions/roles/edit/:id" element={<EditRole />} />
             </Route>
 
             {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
