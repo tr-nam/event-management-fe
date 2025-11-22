@@ -31,7 +31,7 @@ export default function EditRole() {
           });
         } else {
           toast.error("Không thể tải thông tin vai trò.");
-          navigate("/dashboard/permissions");
+          navigate("/dashboard/permissions?tab=roles");
         }
       } catch (err) {
         let errorMessage = "Có lỗi xảy ra khi tải thông tin vai trò";
@@ -49,7 +49,7 @@ export default function EditRole() {
         }
 
         toast.error(errorMessage);
-        navigate("/dashboard/permissions");
+        navigate("/dashboard/permissions?tab=roles");
       } finally {
         setFetching(false);
       }
@@ -120,7 +120,7 @@ export default function EditRole() {
 
       if (result.success) {
         toast.success("Cập nhật vai trò thành công!");
-        navigate("/dashboard/permissions");
+        navigate("/dashboard/permissions?tab=roles");
       } else {
         toast.error(result.message || "Không thể cập nhật vai trò.");
       }
@@ -180,7 +180,7 @@ export default function EditRole() {
         {/* Header */}
         <div className="mb-6">
           <button
-            onClick={() => navigate("/dashboard/permissions")}
+            onClick={() => navigate("/dashboard/permissions?tab=roles")}
             className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
           >
             <ArrowLeft size={20} />
@@ -265,7 +265,7 @@ export default function EditRole() {
           <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
             <button
               type="button"
-              onClick={() => navigate("/dashboard/permissions")}
+              onClick={() => navigate("/dashboard/permissions?tab=roles")}
               className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
             >
               Hủy

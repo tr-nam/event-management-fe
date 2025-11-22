@@ -74,7 +74,7 @@ export default function AddRole() {
 
       if (result.success) {
         toast.success("Tạo vai trò thành công!");
-        navigate("/dashboard/permissions");
+        navigate("/dashboard/permissions?tab=roles");
       } else {
         toast.error(result.message || "Không thể tạo vai trò.");
       }
@@ -124,7 +124,7 @@ export default function AddRole() {
         {/* Header */}
         <div className="mb-6">
           <button
-            onClick={() => navigate("/dashboard/permissions")}
+            onClick={() => navigate("/dashboard/permissions?tab=roles")}
             className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
           >
             <ArrowLeft size={20} />
@@ -209,7 +209,7 @@ export default function AddRole() {
           <div className="flex gap-3 justify-end pt-4 border-t border-gray-200">
             <button
               type="button"
-              onClick={() => navigate("/dashboard/permissions")}
+              onClick={() => navigate("/dashboard/permissions?tab=roles")}
               className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
             >
               Hủy

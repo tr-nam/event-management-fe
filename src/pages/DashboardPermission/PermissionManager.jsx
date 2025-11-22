@@ -1,10 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Shield, Users, Key, Monitor, UserCheck, Settings } from "lucide-react";
-import toast from "react-hot-toast";
 import RoleManager from "./RoleManager";
+import PermissionManagerTab from "./PermissionManagerTab";
 
 export default function PermissionManager() {
-  const [activeTab, setActiveTab] = useState("roles");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get("tab") || "roles";
+  const [activeTab, setActiveTab] = useState(tabFromUrl);
+
+  useEffect(() => {
+    const tab = searchParams.get("tab") || "roles";
+    setActiveTab(tab);
+  }, [searchParams]);
 
   const tabs = [
     { id: "roles", label: "Vai trò", icon: <Shield size={20} /> },
@@ -31,7 +39,10 @@ export default function PermissionManager() {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setSearchParams({ tab: tab.id });
+                }}
                 className={`
                   flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors
                   ${
@@ -52,20 +63,7 @@ export default function PermissionManager() {
         <div className="p-6">
           {activeTab === "roles" && <RoleManager />}
 
-          {activeTab === "permissions" && (
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">Danh sách quyền</h2>
-                <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                  Thêm quyền
-                </button>
-              </div>
-              <div className="bg-gray-50 rounded-lg p-8 text-center">
-                <Key size={48} className="mx-auto text-gray-400 mb-4" />
-                <p className="text-gray-600">Chức năng đang được phát triển</p>
-              </div>
-            </div>
-          )}
+          {activeTab === "permissions" && <PermissionManagerTab />}
 
           {activeTab === "screens" && (
             <div>
