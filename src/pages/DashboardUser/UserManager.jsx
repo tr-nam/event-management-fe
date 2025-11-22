@@ -20,12 +20,13 @@ export default function UserManager() {
   const [total, setTotal] = useState(0);
   const [perPage] = useState(10);
   const searchTimeout = useRef(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [userToDelete, setUserToDelete] = useState(null);
 
   // Lấy danh sách faculties
   const fetchFaculties = async () => {
     try {
       const response = await UserApi.getFaculties();
-      console.log("Faculties Response:", response); // Debug log
       if (response.success && response.data) {
         setFaculties(Array.isArray(response.data) ? response.data : []);
       } else if (Array.isArray(response)) {
@@ -38,7 +39,6 @@ export default function UserManager() {
         setFaculties([]);
       }
     } catch (err) {
-      console.error("Lỗi khi lấy danh sách khoa:", err);
       const errorMessage = err.response?.data?.message || err.message || "Có lỗi xảy ra khi tải danh sách khoa";
       toast.error(errorMessage);
       setFaculties([]);
@@ -51,19 +51,15 @@ export default function UserManager() {
       setLoading(true);
       const response = await UserApi.getUsers(page, perPage, keyword, facultyId, status);
       
-      console.log("API Response:", response); // Debug log
-      
       if (response.success && response.data) {
         // Laravel pagination structure: response.data contains paginated data
         const paginatedData = response.data;
-        console.log("Paginated Data:", paginatedData); // Debug log
         
         setUsers(paginatedData.data || []);
         setTotalPages(paginatedData.last_page || 1);
         setTotal(paginatedData.total || 0);
         setCurrentPage(paginatedData.current_page || page);
       } else {
-        console.error("API Error:", response); // Debug log
         // Xử lý các loại lỗi khác nhau
         let errorMessage = "Không thể tải danh sách người dùng";
         
@@ -81,8 +77,6 @@ export default function UserManager() {
         setTotalPages(1);
       }
     } catch (err) {
-      console.error("Lỗi khi lấy danh sách người dùng:", err);
-      
       let errorMessage = "Có lỗi xảy ra khi tải danh sách người dùng";
       
       if (err.response) {
@@ -125,7 +119,6 @@ export default function UserManager() {
 
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     searchTimeout.current = setTimeout(() => {
-      console.log("Search triggered:", value); // Debug log
       setCurrentPage(1);
       fetchUsers(1, value, facultyFilter, statusFilter);
     }, 500);
@@ -134,7 +127,6 @@ export default function UserManager() {
   // Lọc theo khoa
   const handleFacultyChange = (e) => {
     const value = e.target.value;
-    console.log("Faculty filter changed:", value); // Debug log
     setFacultyFilter(value);
     setCurrentPage(1);
     fetchUsers(1, search, value, statusFilter);
@@ -143,33 +135,44 @@ export default function UserManager() {
   // Lọc theo trạng thái
   const handleStatusChange = (e) => {
     const value = e.target.value;
-    console.log("Status filter changed:", value); // Debug log
     setStatusFilter(value);
     setCurrentPage(1);
     fetchUsers(1, search, facultyFilter, value);
   };
 
-  // Xóa user
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa người dùng "${name}" không?`)) return;
+  // Mở modal xác nhận xóa
+  const handleDeleteClick = (id, name) => {
+    setUserToDelete({ id, name });
+    setShowDeleteModal(true);
+    // Ngăn scroll khi modal mở
+    document.body.style.overflow = 'hidden';
+  };
+
+  // Xác nhận xóa user
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) return;
+    
     setLoading(true);
+    setShowDeleteModal(false);
+    
     try {
-      const result = await UserApi.deleteUser(id);
-      if (result.success) {
-        toast.success(`Người dùng "${name}" đã xóa thành công.`);
-        fetchUsers(currentPage, search, facultyFilter, statusFilter);
+      const result = await UserApi.deleteUser(userToDelete.id);
+      if (result && result.success) {
+        toast.success(`Người dùng "${userToDelete.name}" đã xóa thành công.`);
+        // Refresh lại danh sách từ database để tránh conflict với người dùng khác
+        await fetchUsers(currentPage, search, facultyFilter, statusFilter);
       } else {
-        const errorMessage = result.message || result.error || "Lỗi khi xóa người dùng";
+        const errorMessage = result?.message || result?.error || "Lỗi khi xóa người dùng";
         toast.error(errorMessage);
       }
     } catch (err) {
-      console.error("Lỗi xóa người dùng:", err);
-      
       let errorMessage = "Có lỗi xảy ra khi xóa người dùng";
       
       if (err.response) {
         if (err.response.status === 404) {
-          errorMessage = "Người dùng không tồn tại.";
+          errorMessage = "Người dùng không tồn tại hoặc đã bị xóa bởi người dùng khác.";
+          // Refresh lại danh sách nếu user đã bị xóa để đồng bộ với database
+          await fetchUsers(currentPage, search, facultyFilter, statusFilter);
         } else if (err.response.status === 401) {
           errorMessage = "Bạn chưa đăng nhập hoặc token đã hết hạn.";
         } else if (err.response.status === 403) {
@@ -186,7 +189,18 @@ export default function UserManager() {
       toast.error(errorMessage);
     } finally {
       setLoading(false);
+      setUserToDelete(null);
+      // Khôi phục scroll khi đóng modal
+      document.body.style.overflow = 'unset';
     }
+  };
+
+  // Hủy xóa
+  const handleCancelDelete = () => {
+    setShowDeleteModal(false);
+    setUserToDelete(null);
+    // Khôi phục scroll khi đóng modal
+    document.body.style.overflow = 'unset';
   };
 
   // Chuyển trang
@@ -332,11 +346,6 @@ export default function UserManager() {
                   </tr>
                 ) : (
                   users.map((user) => {
-                    // Debug: log user data để kiểm tra
-                    if (process.env.NODE_ENV === 'development') {
-                      console.log('User data:', user);
-                      console.log('User major:', user.major);
-                    }
                     return (
                     <tr key={user.user_id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm text-gray-900">
@@ -389,12 +398,13 @@ export default function UserManager() {
                           <button
                             className="text-blue-600 hover:text-blue-800"
                             title="Chỉnh sửa"
+                            onClick={() => navigate(`/dashboard/users/edit/${user.user_id}`)}
                           >
                             <ExternalLink size={18} />
                           </button>
                           <button
                             className="text-red-600 hover:text-red-800"
-                            onClick={() => handleDelete(user.user_id, user.full_name)}
+                            onClick={() => handleDeleteClick(user.user_id, user.full_name)}
                             disabled={loading}
                             title="Xóa"
                           >
@@ -447,6 +457,49 @@ export default function UserManager() {
           </div>
         </div>
       </div>
+
+      {/* Modal xác nhận xóa */}
+      {showDeleteModal && userToDelete && (
+        <div 
+          className="fixed inset-0 bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 p-4" 
+          style={{ overflow: 'hidden' }} 
+          onClick={(e) => { 
+            if (e.target === e.currentTarget) { 
+              handleCancelDelete(); 
+            } 
+          }}
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              Xác nhận xóa người dùng
+            </h3>
+            <p className="text-gray-700 mb-4">
+              Bạn có chắc chắn muốn xóa người dùng <strong>"{userToDelete.name}"</strong> không?
+            </p>
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+              <p className="text-sm text-yellow-800">
+                <strong>Lưu ý:</strong> Hành động này không thể hoàn tác.
+              </p>
+            </div>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={handleCancelDelete}
+                disabled={loading}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                disabled={loading}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+              >
+                {loading ? "Đang xóa..." : "Xóa"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
