@@ -55,6 +55,9 @@ import EditClass from "./pages/DashboardClass/EditClass.jsx";
 import FacultyManager from "./pages/DashboardFaculty/FacultyManager.jsx";
 import AddFaculty from "./pages/DashboardFaculty/AddFaculty.jsx";
 import EditFaculty from "./pages/DashboardFaculty/EditFaculty.jsx";
+import MajorManager from "./pages/DashboardMajor/MajorManager.jsx";
+import AddMajor from "./pages/DashboardMajor/AddMajor.jsx";
+import EditMajor from "./pages/DashboardMajor/EditMajor.jsx";
 import EventStatistics from "./pages/DashboardStatistics/EventStatistics.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -188,6 +191,9 @@ function App() {
               <Route path="faculty" element={<FacultyManager />} />
               <Route path="faculty/add" element={<AddFaculty />} />
               <Route path="faculty/edit/:id" element={<EditFaculty />} />
+              <Route path="major" element={<MajorManager />} />
+              <Route path="major/add" element={<AddMajor />} />
+              <Route path="major/edit/:id" element={<EditMajor />} />
             </Route>
 
             {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
