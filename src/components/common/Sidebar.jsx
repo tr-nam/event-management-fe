@@ -11,7 +11,7 @@ import {
   User,
   Image,
   Bell,
-  Shield
+  Shield,
   GraduationCap
 } from "lucide-react";
 import React, { useState } from "react";
