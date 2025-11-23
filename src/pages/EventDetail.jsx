@@ -19,6 +19,8 @@ import EventHeader from '@/components/layouts/EventDetail/EventHeader';
 import EventInfo from '@/components/layouts/EventDetail/EventInfo';
 import EventSessions from '@/components/layouts/EventDetail/EventSessions';
 import EventDescription from '@/components/layouts/EventDetail/EventDescription';
+import OtherEvent from "@/components/layouts/EventDetail/OtherEvents";
+
 
 /**
  * Format thời gian theo kiểu Việt Nam
@@ -448,8 +450,9 @@ function EventDetail() {
                 onClose={hideToast}
                 duration={5000}
             />
-
+            <OtherEvent />
         </div>
+
     );
 }
 
