@@ -9,12 +9,21 @@ import { toast } from 'react-toastify';
 const Report = () => {
     const [reportContent, setReportContent] = React.useState("")
     const handleReportSubmit = async () => {
-        if (!reportContent) {
+        const trimmedContent = reportContent.trim();
+        if (!trimmedContent) {
             toast.error("Vui lòng nhập nội dung báo cáo!");
             return;
         }
+        if (trimmedContent.length < 10) {
+            toast.error("Nội dung báo cáo quá ngắn!");
+            return;
+        }
+        if (trimmedContent.length > 1000) {
+            toast.error("Nội dung báo cáo quá dài!");
+            return;
+        }
         try {
-            const response = await reportShift({ content: reportContent });
+            const response = await reportShift({ content: trimmedContent });
             if (response.data.success) {
                 toast.success("Báo cáo ca trực thành công!");
                 setReportContent("");
@@ -23,6 +32,7 @@ const Report = () => {
             }
         } catch (error) {
             console.error("Error submitting report:", error);
+            toast.error("Có lỗi xảy ra khi gửi báo cáo.");
         }
     }
 
