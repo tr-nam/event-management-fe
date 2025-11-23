@@ -3,6 +3,7 @@ import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import { fetchAllEvents } from "@/api/events";
+import listPlugin from "@fullcalendar/list";
 
 export default function Lich() {
   const [events, setEvents] = useState([]);
@@ -58,29 +59,29 @@ export default function Lich() {
           </div>
         ) : (
           <FullCalendar
-            plugins={[dayGridPlugin, interactionPlugin]}
-            initialView="dayGridMonth"
+            plugins={[dayGridPlugin, interactionPlugin, listPlugin]}
+            // 📱 Tự chuyển view dựa theo kích thước màn hình
+            initialView={window.innerWidth < 640 ? "listWeek" : "dayGridMonth"}
             locale="vi"
             editable={false}
             selectable={true}
             events={events}
             eventClick={(info) => {
               const id = info.event.id;
-              window.location.href = `/event/${id}`; // ✅ khớp với App.js
+              window.location.href = `/event/${id}`;
             }}
+            // 📱 Hiển thị nút toolbar phù hợp trên mobile
             headerToolbar={{
               left: "prev,next today",
               center: "title",
-              right: "dayGridMonth,dayGridWeek,dayGridDay",
+              right:
+                window.innerWidth < 640
+                  ? "listWeek,listDay"
+                  : "dayGridMonth,dayGridWeek,dayGridDay",
             }}
-            height="75vh"
-            eventMouseEnter={(info) => {
-              info.el.style.transform = "scale(1.05)";
-              info.el.style.transition = "transform 0.2s";
-            }}
-            eventMouseLeave={(info) => {
-              info.el.style.transform = "scale(1)";
-            }}
+            height="80vh"
+            dayMaxEvents={true}
+            dayMaxEventRows={2}
           />
         )}
       </div>

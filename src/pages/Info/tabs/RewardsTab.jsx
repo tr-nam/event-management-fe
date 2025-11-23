@@ -15,7 +15,7 @@ const rewardsList = [
 
 const RewardsTab = () => {
   const { userData } = useOutletContext();
-  const [points, setPoints] = useState({ points_reward: 0, points_practice: 0 });
+  const [points, setPoints] = useState({ total_reward_points: 0, total_practice_points: 0 });
   const [loading, setLoading] = useState(true);
 
   const maxPoints = rewardsList[rewardsList.length - 1].points || 30;
@@ -39,7 +39,7 @@ const RewardsTab = () => {
     fetchPoints();
   }, [userData]);
 
-  const currentPoints = points.points_reward || 0;
+  const currentPoints = points.total_reward_points || 0;
   const percent = Math.min(100, Math.round((currentPoints / maxPoints) * 100));
   const nextReward = rewardsList.find(reward => currentPoints < reward.points);
 

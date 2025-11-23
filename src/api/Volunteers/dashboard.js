@@ -12,3 +12,9 @@ export const getCurrentSession = async () => {
 export const reportShift = async (data) => {
     return API.post(`/volunteers/report`, data);
 }
+export const checkInManual = async (data) => {
+    return API.post(`/check-in-manual`, data);
+}
+export const checkOutManual = async (data) => {
+    return API.post(`/check-out-manual`, data);
+}
