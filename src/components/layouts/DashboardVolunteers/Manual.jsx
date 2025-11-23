@@ -53,10 +53,11 @@ const Manual = ({ onClose }) => {
     })
 
     const onSubmit = (values) => {
+        const trimmedStudentCode = values.studentCode.trim();
         if (values.selectedType === "check-in") {
-            handleCheckIn(values.studentCode);
+            handleCheckIn(trimmedStudentCode);
         } else if (values.selectedType === "check-out") {
-            handleCheckOut(values.studentCode);
+            handleCheckOut(trimmedStudentCode);
         }
     }
 
@@ -101,10 +102,18 @@ const Manual = ({ onClose }) => {
                     name="studentCode"
                     rules={{
                         required: "Mã sinh viên không được để trống",
+                        minLength: {
+                            value: 5,
+                            message: "Mã sinh viên phải có ít nhất 5 ký tự",
+                        },
                         maxLength: {
                             value: 20,
-                            message: "Không được vượt quá 20 ký tự"
-                        }
+                            message: "Không được vượt quá 20 ký tự",
+                        },
+                        pattern: {
+                            value: /^[a-zA-Z0-9]+$/,
+                            message: "Mã sinh viên không hợp lệ (chỉ chứa chữ và số)",
+                        },
                     }}
                     render={({ field }) => (
                         <FormItem>
