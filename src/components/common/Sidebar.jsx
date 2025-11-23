@@ -7,7 +7,8 @@ import {
   X,
   BookOpen,
   BarChart2,
-  LayoutDashboard
+  LayoutDashboard,
+  GraduationCap
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
@@ -40,6 +41,19 @@ const menuItems = [
     icon: <BookOpen />,
     path: "/dashboard/semesters",
   },
+  {
+    id:7,
+    label: "Lớp học",
+    icon: <GraduationCap/>,
+    path: "/dashboard/class",
+  },
+  {
+    id:8,
+    label: "Khoa",
+    icon: <Building2 />,
+    path: "/dashboard/faculty",
+  },
+
 ];
 
 const Sidebar = () => {
