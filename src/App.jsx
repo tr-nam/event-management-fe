@@ -49,6 +49,12 @@ import EditNotification from "./pages/DashboardNotification/EditNotification.jsx
 import SemesterManager from "./pages/DashboardSemester/SemesterManager.jsx";
 import AddSemester from "./pages/DashboardSemester/AddSemester.jsx";
 import EditSemester from "./pages/DashboardSemester/EditSemester.jsx";
+import ClassManager from "./pages/DashboardClass/ClassManager.jsx";
+import AddClass from "./pages/DashboardClass/AddClass.jsx";
+import EditClass from "./pages/DashboardClass/EditClass.jsx";
+import FacultyManager from "./pages/DashboardFaculty/FacultyManager.jsx";
+import AddFaculty from "./pages/DashboardFaculty/AddFaculty.jsx";
+import EditFaculty from "./pages/DashboardFaculty/EditFaculty.jsx";
 import EventStatistics from "./pages/DashboardStatistics/EventStatistics.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -176,6 +182,12 @@ function App() {
               <Route path="permissions/roles/edit/:id" element={<EditRole />} />
               <Route path="permissions/permissions/add" element={<AddPermission />} />
               <Route path="permissions/permissions/edit/:id" element={<EditPermission />} />
+              <Route path="class" element={<ClassManager />} />
+              <Route path="class/add" element={<AddClass />} />
+              <Route path="class/edit/:id" element={<EditClass />} />
+              <Route path="faculty" element={<FacultyManager />} />
+              <Route path="faculty/add" element={<AddFaculty />} />
+              <Route path="faculty/edit/:id" element={<EditFaculty />} />
             </Route>
 
             {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
