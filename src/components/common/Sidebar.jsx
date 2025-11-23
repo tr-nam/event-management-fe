@@ -12,7 +12,8 @@ import {
   Image,
   Bell,
   Shield,
-  GraduationCap
+  GraduationCap,
+
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
@@ -48,7 +49,7 @@ const menuItems = [
     {
     id:6,
     label: "Học kỳ",
-    icon: <BookOpen />,
+    icon: <Calendar />,
     path: "/dashboard/semesters",
   },
   {
@@ -69,6 +70,13 @@ const menuItems = [
     icon: <Building2 />,
     path: "/dashboard/faculty",
   },
+{
+  id:10,
+  label: "Ngành",
+  icon: <BookOpen />,   
+  path: "/dashboard/major",
+},
+
 
 ];
 
