@@ -8,6 +8,10 @@ import {
   BookOpen,
   BarChart2,
   LayoutDashboard,
+  User,
+  Image,
+  Bell,
+  Shield
   GraduationCap
 } from "lucide-react";
 import React, { useState } from "react";
@@ -15,6 +19,12 @@ import { NavLink } from "react-router-dom";
 
 const menuItems = [
   { id: 0, label: "Dashboard", icon: <LayoutDashboard />, path: "/dashboard" },
+  {
+    id: 2,
+    label: "Người dùng",
+    icon: <User />,
+    path: "/dashboard/users",
+  },
   { id: 1, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
   {
     id: 3,
@@ -25,13 +35,13 @@ const menuItems = [
   {
     id: 4,
     label: "Banner",
-    icon: <ClipboardPlus />,
+    icon: <Image />,
     path: "/dashboard/banners",
   },
   {
     id: 5,
     label: "Thông báo",
-    icon: <ClipboardPlus />,
+    icon: <Bell />,
     path: "/dashboard/notification",
   },
 
@@ -42,13 +52,19 @@ const menuItems = [
     path: "/dashboard/semesters",
   },
   {
-    id:7,
+    id: 7,
+    label: "Phân quyền",
+    icon: <Shield />,
+    path: "/dashboard/permissions",
+  },
+  {
+    id:8,
     label: "Lớp học",
     icon: <GraduationCap/>,
     path: "/dashboard/class",
   },
   {
-    id:8,
+    id:9,
     label: "Khoa",
     icon: <Building2 />,
     path: "/dashboard/faculty",
