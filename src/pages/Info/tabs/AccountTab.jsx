@@ -56,12 +56,12 @@ const AccountTab = () => {
   useEffect(() => {
     if (data) {
       setFormData({
-        name: data.full_name || "",
-        mssv: data.student_id || "", // Sẽ là rỗng (placeholder sẽ hiển thị)
-        email: data.email || "",
-        phone: data.phone || "",
-        faculty: data.faculty?.faculty_name || "", // Sẽ là rỗng
-        class: data.class?.class_name || "", // Sẽ là rỗng
+        name: data.full_name || "Không có tên",
+        mssv: data.student_id || "Không có mã", // Sẽ là rỗng (placeholder sẽ hiển thị)
+        email: data.email || "Không có email",
+        phone: data.phone || "Không có số điện thoại",
+        faculty: data.faculty?.faculty_name || "Không có khoa", // Sẽ là rỗng
+        class: data.class?.class_name || "Không có lớp", // Sẽ là rỗng
         dob: formatDate(data.date_of_birth), // <-- SỬA ĐỔI: Dùng hàm định dạng
         gender: data.gender || "", // Sẽ là rỗng
         address: data.address || "", // Sẽ là rỗng

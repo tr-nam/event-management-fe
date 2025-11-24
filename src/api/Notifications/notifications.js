@@ -1,177 +1,157 @@
 import axios from "axios";
 import { toast } from "react-hot-toast";
 
-const API_URL = "http://localhost:8000/api";
+const API_URL = import.meta.env.VITE_API_URL;
 
 const api = axios.create({
-  baseURL: API_URL,
-  headers: { "Content-Type": "application/json" },
+  baseURL: API_URL,
+  headers: { "Content-Type": "application/json" },
 });
 
 // -------------------- INTERCEPTORS --------------------
 
-// Gắn token tự động
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("authToken");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+  const token = localStorage.getItem("authToken");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
 });
 
-// Kiểm tra token hết hạn
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      toast.error("Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại!");
-      localStorage.removeItem("authToken");
-      window.location.href = "/login";
-    }
-    return Promise.reject(error);
-  }
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && !window.location.href.includes("/login")) {
+      toast.error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", { id: "session-expired" });
+      localStorage.removeItem("authToken");
+      window.location.href = "/login";
+    }
+    return Promise.reject(error);
+  }
 );
 
-// -------------------- XỬ LÝ LỖI (Helper) --------------------
+// -------------------- HELPER: Xử lý lỗi --------------------
 function handleError(error) {
-  if (error.response) {
-    const { status, data } = error.response;
-
-    if (status === 422) {
-      return {
-        success: false,
-        message: data?.message || "Dữ liệu không hợp lệ",
-        errors: data?.errors || {},
-      };
-    }
-
-    return {
-      success: false,
-      message: data?.message || "Đã xảy ra lỗi máy chủ",
-      errors: data?.errors || {},
-    };
-  }
-
-  return {
-    success: false,
-    message: "Không thể kết nối đến máy chủ. Kiểm tra lại mạng.",
-  };
+  if (error.response) {
+    const { status, data } = error.response;
+    // Bỏ qua lỗi 401 đã được interceptor xử lý
+    if (status === 401) return Promise.reject(error); 
+    
+    return {
+      success: false,
+      message: data?.message || `Lỗi ${status}`,
+      errors: data?.errors || {},
+    };
+  }
+  return { success: false, message: "Không thể kết nối đến máy chủ." };
 }
 
-// -------------------- ADMIN: QUẢN LÝ VÀ GỬI THÔNG BÁO --------------------
+// -------------------- API FUNCTIONS --------------------
 
-// CRUD
-async function getAllNotifications() {
-  try {
-    const res = await api.get("/notifications/all");
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+/**
+ * 🔹 Lấy danh sách thông báo (có phân trang + filter)
+ * @param {object} params - Gộp tất cả tham số vào 1 object
+ * Ví dụ: { page: 1, limit: 5, searchTerm: 'abc', type: 'Sự kiện', status: 'Đã duyệt' }
+ */
+async function getNotifications(params) {
+  try {
+    const res = await api.get("/notifications", { params }); 
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 async function getNotification(id) {
-  try {
-    const res = await api.get(`/notifications/${id}`);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+  try {
+    const res = await api.get(`/notifications/${id}`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 async function createNotification(data) {
-  try {
-    const res = await api.post("/notifications", data);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+  try {
+    const res = await api.post("/notifications", data);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 async function updateNotification(id, data) {
-  try {
-    const res = await api.put(`/notifications/${id}`, data);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+  try {
+    const res = await api.put(`/notifications/${id}`, data);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 async function deleteNotification(id) {
-  try {
-    const res = await api.delete(`/notifications/${id}`);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+  try {
+    const res = await api.delete(`/notifications/${id}`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
-// Chức năng đặc biệt
+// Các hàm khác mà component đang dùng
 async function importNotifications(formData) {
-  try {
-    const res = await api.post("/notifications/import", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    return res.data;
-  } catch (error) {
-    if (error.response?.data) return error.response.data;
-    return { success: false, message: error.message };
-  }
+  try {
+    const res = await api.post("/notifications/import", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 async function revokeNotification(id) {
-  try {
-    const res = await api.post(`/notifications/${id}/revoke`);
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+  try {
+    const res = await api.post(`/notifications/${id}/revoke`);
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
-// Gửi thông báo (Giao tiếp với UserNotificationController.php)
-async function sendNotification(notification_id, user_student_ids = [], role = null) {
-  try {
-    const res = await api.post("/user-notifications/send", {
-      notification_id,
-      user_student_ids, 
-      role,
-    });
-    return res.data;
-  } catch (error) {
-    return handleError(error);
-  }
+async function sendNotification(notification_id, user_student_ids = []) {
+  try {
+    const res = await api.post("/user-notifications/send", {
+      notification_id,
+      user_student_ids,
+    });
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
-async function createAndSendNotification(data, user_student_ids = [], role = null) {
-  const createRes = await createNotification(data);
-  if (createRes.success) {
-    const notificationId = createRes.data.notifications_id;
-    return await sendNotification(notificationId, user_student_ids, role);
-  } else {
-    return createRes;
-  }
+async function checkStudentIds(studentIds = []) {
+  try {
+    const res = await api.post("/user-notifications/check-students", {
+      student_ids: studentIds,
+    });
+    return res.data;
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
-async function checkStudentIds(student_ids) {
-  try {
-    const res = await api.post("/user-notifications/check-students", { student_ids });
-    return res.data;
-  } catch (err) {
-    return handleError(err);
-  }
-}
 
 // -------------------- EXPORT --------------------
 export default {
-  // ADMIN: Quản lý thông báo gốc
-  getAllNotifications,
-  getNotification,
-  createNotification,
-  updateNotification,
-  deleteNotification,
-  importNotifications,
-  revokeNotification,
-
-  // ADMIN: Gửi thông báo
-  sendNotification,
-  createAndSendNotification,
-  checkStudentIds,
+  // ⭐️ Đổi tên hàm chính
+  getNotifications, 
+  getNotification,
+  createNotification,
+  updateNotification,
+  deleteNotification,
+  // ⭐️ Bổ sung các hàm component cần
+  importNotifications,
+  revokeNotification,
+  sendNotification,
+  checkStudentIds,
 };

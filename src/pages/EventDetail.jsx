@@ -9,6 +9,7 @@ import {
     checkInEventSession,
     fetchUserEventRegistration
 } from '@/api/events';
+import API from '@/api/axios';
 
 // Import các component layout
 import LoadingState from '@/components/layouts/EventDetail/LoadingState';
@@ -18,6 +19,8 @@ import EventHeader from '@/components/layouts/EventDetail/EventHeader';
 import EventInfo from '@/components/layouts/EventDetail/EventInfo';
 import EventSessions from '@/components/layouts/EventDetail/EventSessions';
 import EventDescription from '@/components/layouts/EventDetail/EventDescription';
+import OtherEvent from "@/components/layouts/EventDetail/OtherEvents";
+
 
 /**
  * Format thời gian theo kiểu Việt Nam
@@ -116,31 +119,142 @@ function EventDetail() {
                 // Lưu eventData vào state để sử dụng trong handleOpenRegister
                 setEventData(rawEventData);
 
+                // Chặn truy cập nếu sự kiện đã kết thúc (không hiển thị khi truy cập trực tiếp qua URL)
+                try {
+                    const endTime = rawEventData.event_end_time || rawEventData.end_time;
+                    if (endTime) {
+                        const hasEnded = new Date(endTime).getTime() < Date.now();
+                        if (hasEnded) {
+                            setError('Sự kiện đã kết thúc hoặc không còn khả dụng.');
+                            setLoading(false);
+                            return; // Dừng xử lý tiếp
+                        }
+                    }
+                } catch (_) {
+                    // ignore parse error, tiếp tục luồng bình thường
+                }
+
                 // Chuyển đổi dữ liệu sự kiện từ API sang format hiển thị
+                // Hiển thị ngày sự kiện (chỉ ngày, không thứ/giờ)
+                const eventStart = rawEventData.event_start_time || rawEventData.start_time;
+
+                // Hiển thị thời gian đăng ký (bắt đầu - kết thúc)
+                const regStartRaw =
+                    rawEventData.registration_start_time ||
+                    rawEventData.register_start_time ||
+                    rawEventData.reg_start_time ||
+                    rawEventData.registration_start ||
+                    rawEventData.reg_start;
+                const regEndRaw =
+                    rawEventData.registration_end_time ||
+                    rawEventData.register_end_time ||
+                    rawEventData.reg_end_time ||
+                    rawEventData.registration_end ||
+                    rawEventData.reg_end;
+
+                let registrationDateRangeDisplay = 'Chưa xác định';
+                try {
+                    if (regStartRaw && regEndRaw) {
+                        const rs = new Date(regStartRaw);
+                        const re = new Date(regEndRaw);
+                        const sameDay = rs.toDateString() === re.toDateString();
+                        const dateStart = rs.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        const dateEnd = re.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+                        registrationDateRangeDisplay = sameDay
+                            ? `${dateStart}`
+                            : `${dateStart} - ${dateEnd}`;
+                    } else if (eventStart && rawEventData.event_end_time) {
+                        // Fallback: dùng thời gian diễn ra sự kiện nếu không có thời gian đăng ký
+                        const es = new Date(eventStart);
+                        const ee = new Date(rawEventData.event_end_time);
+                        const sameDay = es.toDateString() === ee.toDateString();
+                        const dateStart = es.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        const dateEnd = ee.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                        registrationDateRangeDisplay = sameDay
+                            ? `${dateStart}`
+                            : `${dateStart} - ${dateEnd}`;
+                    }
+                } catch (_) {}
+
+                // Lấy organizing_name từ organizing_units với các cấu trúc phổ biến
+                const resolveOrganizingName = () => {
+                    const names = [];
+                    // 1) Từ bảng pivot event_organizing_units (khi backend trả kèm trong chi tiết sự kiện)
+                    const eous = rawEventData.event_organizing_units;
+                    if (Array.isArray(eous)) {
+                        eous.forEach(row => {
+                            const n = row?.organizing_unit?.organizing_name || row?.organizing_name;
+                            if (n) names.push(n);
+                        });
+                    }
+                    const ou = rawEventData.organizing_units;
+                    if (Array.isArray(ou)) {
+                        ou.forEach(u => u?.organizing_name && names.push(u.organizing_name));
+                    } else if (ou && Array.isArray(ou?.data)) {
+                        ou.data.forEach(u => u?.organizing_name && names.push(u.organizing_name));
+                    } else if (ou && typeof ou === 'object' && ou.organizing_name) {
+                        names.push(ou.organizing_name);
+                    }
+                    const single = rawEventData.organizing_unit;
+                    if (single && single.organizing_name) names.push(single.organizing_name);
+                    const unique = [...new Set(names.filter(Boolean))];
+                    return unique.length ? unique.join(', ') : undefined;
+                };
+
+                // Thử suy ra tên đơn vị từ organizing_units; nếu không có, thử từ faculty_ids bằng cách gọi danh sách đơn vị
+                let organizingName = resolveOrganizingName();
+                if (!organizingName) {
+                    // Ưu tiên tra theo event_organizer_id (khóa tới organizing_units.organizing_id)
+                    const organizerUnitId = rawEventData.event_organizer_id;
+                    // Lấy thêm ID từ pivot nếu chỉ có ID mà không có tên
+                    const eous = Array.isArray(rawEventData.event_organizing_units)
+                        ? rawEventData.event_organizing_units
+                        : [];
+                    const idsFromPivot = eous
+                        .map(r => r.organizing_unit_id || r.organizing_id)
+                        .filter(v => v !== undefined && v !== null);
+
+                    const extraIds = rawEventData.organizing_unit_ids || rawEventData.faculty_ids || [];
+                    const lookupIds = [organizerUnitId, ...(Array.isArray(extraIds) ? extraIds : [])]
+                        .concat(idsFromPivot)
+                        .filter((v) => v !== undefined && v !== null);
+                    if (lookupIds.length > 0) {
+                        try {
+                            const unitsRes = await API.get('/organizing-units');
+                            const units = Array.isArray(unitsRes.data) ? unitsRes.data : (unitsRes.data?.data || []);
+                            const names = lookupIds
+                                .map(id => units.find(u => u.organizing_id === id || u.id === id)?.organizing_name)
+                                .filter(Boolean);
+                            if (names.length) organizingName = [...new Set(names)].join(', ');
+                        } catch (e) {
+                            // ignore
+                        }
+                    }
+                }
+
+                // 2) Nếu vẫn chưa có, thử gọi endpoint chi tiết pivot: /events/:id/organizing-units (nếu backend có)
+                if (!organizingName) {
+                    try {
+                        const res = await API.get(`/events/${id}/organizing-units`);
+                        const rows = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+                        const names = rows
+                            .map(r => r?.organizing_unit?.organizing_name || r?.organizing_name)
+                            .filter(Boolean);
+                        if (names.length) organizingName = [...new Set(names)].join(', ');
+                    } catch (_) {}
+                }
+
                 const formattedEventData = {
                     id: rawEventData.event_id ?? rawEventData.id ?? id,
                     title: rawEventData.event_title ?? rawEventData.title,
                     image: rawEventData.event_cover_image ?? rawEventData.image,
-                    date: new Date(rawEventData.event_start_time).toLocaleDateString('vi-VN', {
-                        weekday: 'long',
-                        day: '2-digit',
-                        month: '2-digit'
-                    }),
-                    time: `${new Date(rawEventData.event_start_time).toLocaleTimeString('vi-VN', { 
-                        hour: '2-digit', 
-                        minute: '2-digit', 
-                        hour12: false 
-                    })}-${new Date(rawEventData.event_end_time).toLocaleTimeString('vi-VN', { 
-                        hour: '2-digit', 
-                        minute: '2-digit', 
-                        hour12: false 
-                    })}`,
+                    // Hiển thị duy nhất khoảng ngày đăng ký/sự kiện
+                    date: registrationDateRangeDisplay,
+                    time: '',
                     location: rawEventData.event_location,
-                    // Lấy tên organizer với fallback theo thứ tự ưu tiên
-                    organizer: rawEventData.organizer?.full_name ||
-                              rawEventData.organizer?.name ||
-                              rawEventData.organizer_name ||
-                              'Đơn vị tổ chức',
+                    // Tổ chức bởi: chỉ lấy từ organizing_units.organizing_name (hỗ trợ nhiều cấu trúc trả về)
+                    organizer: organizingName || 'Đơn vị tổ chức',
                     // Lấy mô tả sự kiện với fallback
                     description: rawEventData.event_description ||
                                rawEventData.description ||
@@ -336,8 +450,9 @@ function EventDetail() {
                 onClose={hideToast}
                 duration={5000}
             />
-
+            <OtherEvent />
         </div>
+
     );
 }
 

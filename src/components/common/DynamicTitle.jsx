@@ -1,16 +1,22 @@
 // src/components/common/DynamicTitle.jsx
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
 
+/**
+ * DynamicTitle component
+ * - Tự động đổi title theo URL
+ * - Hỗ trợ map route, thêm và sửa tên trang
+ */
 export default function DynamicTitle() {
   const location = useLocation();
+  const [title, setTitle] = useState("Trang Chủ");
 
   useEffect(() => {
     const path = location.pathname;
-    const parts = path.split("/").filter(Boolean); // tách các phần trong URL
+    const parts = path.split("/").filter(Boolean); // Lấy các phần của URL
     let segments = ["Trang Chủ"];
 
-    // Map tên route sang tiếng Việt
+    // Map route sang tiếng Việt
     const map = {
       about: "Giới Thiệu",
       contact: "Liên Hệ",
@@ -29,16 +35,40 @@ export default function DynamicTitle() {
       students: "Sinh Viên",
       courses: "Khóa Học",
       classes: "Lớp Học",
+      add: "Thêm Mới",
+      edit: "Chỉnh Sửa",
+      view: "Xem Chi Tiết",
+      register: "Đăng Ký",
+      account: "Tài Khoản",
+      rewards: "Phần Thưởng",
+      "events-attended": "Sự Kiện Tham Gia",
+      "registered-events": "Sự Kiện Đã Đăng Ký",
+      faculty: "Khoa",
+      class: "Lớp Học",
+      major: "Ngành Học",
+      volunteers: "Tình Nguyện Viên",
+      banners: "Biểu Ngữ",
+      notification: "Thông Báo",
+      semesters: "Học Kì",
+      permissions: "Phân Quyền",
+      "change-password": "Đổi Mật Khẩu",
+      "confirm-password": "Xác Nhận Mật Khẩu",
+      "forgot-password": "Quên Mật Khẩu",
+      login: "Đăng Nhập",
     };
 
-    // Duyệt từng phần trong URL và chuyển sang tiếng Việt
+    // Duyệt từng phần
     parts.forEach((part) => {
+      // Nếu là ID (chỉ chứa số) thì bỏ qua hoặc có thể đổi tên khác
+      if (/^\d+$/.test(part)) return;
+
       const vi = map[part] || capitalize(part);
       segments.push(vi);
     });
 
     const fullTitle = segments.join(" | ");
     document.title = fullTitle;
+    setTitle(fullTitle);
   }, [location]);
 
   return null;

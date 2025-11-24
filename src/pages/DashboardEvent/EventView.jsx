@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, MapPin, Users } from "lucide-react";
 import { toast } from "react-toastify";
 import { deleteEventSessions } from "@/api/EventSes/eventsession.jsx";
+import TabEvent from "@/components/common/TabEvent";
+
 
 export default function EventView() {
     const { id } = useParams(); // event ID
@@ -18,7 +20,7 @@ export default function EventView() {
 
     const fetchEvent = async () => {
         try {
-            const res = await axios.get(`http://localhost:8000/api/events/${id}`);
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/events/${id}`);
             setEvent(res.data.data);
         } catch (err) {
             toast.error("Không tìm thấy sự kiện!");
@@ -29,7 +31,7 @@ export default function EventView() {
         if (!token) return;
         try {
             const res = await axios.get(
-                `http://localhost:8000/api/event-sessions/by-event/${id}`,
+                `${import.meta.env.VITE_API_URL}/event-sessions/by-event/${id}`,
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setSessions(res.data.data || []);
@@ -59,13 +61,15 @@ export default function EventView() {
     return (
         <div className="p-6 space-y-6">
             {/* Thông tin sự kiện */}
+            <TabEvent activeTab="info" />
+            
             <Card>
                 <CardHeader>
                     <CardTitle className="text-2xl font-bold text-blue-600">{event.event_title}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {event.event_cover_image && (
-                        <img src={`http://localhost:8000${event.event_cover_image}`} alt="Event" className="w-full h-64 object-cover rounded-xl" />
+                        <img src={`${import.meta.env.VITE_API_ORIGIN}${event.event_cover_image}`} alt="Event" className="w-full h-64 object-cover rounded-xl" />
                     )}
                     <p className="text-gray-700 mt-2">{event.event_description}</p>
                     <div className="flex gap-2 mt-2 items-center">

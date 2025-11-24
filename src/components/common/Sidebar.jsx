@@ -5,45 +5,79 @@ import {
   Users,
   Menu,
   X,
-  BookOpen,BarChart2
+  BookOpen,
+  BarChart2,
+  LayoutDashboard,
+  User,
+  Image,
+  Bell,
+  Shield,
+  GraduationCap,
+
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
 
 const menuItems = [
-  { id: 1, label: "Lịch ca trực", icon: <Calendar />, path: "/lich" },
-  { id: 2, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
-  { id: 3, label: "Báo cáo ca trực", icon: <ClipboardPlus />, path: "/baocao" },
+  { id: 0, label: "Dashboard", icon: <LayoutDashboard />, path: "/dashboard" },
   {
-    id: 4,
+    id: 2,
+    label: "Người dùng",
+    icon: <User />,
+    path: "/dashboard/users",
+  },
+  { id: 1, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
+  {
+    id: 3,
     label: "Tình nguyện viên",
     icon: <Users />,
     path: "/dashboard/volunteers",
   },
   {
-    id: 5,
+    id: 4,
     label: "Banner",
-    icon: <ClipboardPlus />,
+    icon: <Image />,
     path: "/dashboard/banners",
   },
   {
-    id: 6,
+    id: 5,
     label: "Thông báo",
-    icon: <ClipboardPlus />,
+    icon: <Bell />,
     path: "/dashboard/notification",
+  },
+
+    {
+    id:6,
+    label: "Học kỳ",
+    icon: <Calendar />,
+    path: "/dashboard/semesters",
   },
   {
     id: 7,
-    label: "Thống kê",
-    icon: <BarChart2 />,
-    path: "/dashboard/statistics",
+    label: "Phân quyền",
+    icon: <Shield />,
+    path: "/dashboard/permissions",
   },
-    {
-    id: 8,
-    label: "Hoc kỳ",
-    icon: <BookOpen />,
-    path: "/dashboard/semesters",
+  {
+    id:8,
+    label: "Lớp học",
+    icon: <GraduationCap/>,
+    path: "/dashboard/class",
   },
+  {
+    id:9,
+    label: "Khoa",
+    icon: <Building2 />,
+    path: "/dashboard/faculty",
+  },
+{
+  id:10,
+  label: "Ngành",
+  icon: <BookOpen />,   
+  path: "/dashboard/major",
+},
+
+
 ];
 
 const Sidebar = () => {
@@ -92,6 +126,7 @@ const Sidebar = () => {
             <li key={item.id} className="mb-1">
               <NavLink
                 to={item.path}
+                end={item.path === "/dashboard"}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-4 py-3 cursor-pointer 
                   ${
@@ -117,6 +152,7 @@ const Sidebar = () => {
             <li key={item.id} className="mb-1">
               <NavLink
                 to={item.path}
+                end={item.path === "/dashboard"}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-4 py-3 cursor-pointer 
                   ${

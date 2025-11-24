@@ -6,9 +6,10 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
 // API Endpoints_id
-const API_EVENT_URL = "http://localhost:8000/api/events";
-const API_UNIT_URL = "http://localhost:8000/api/organizing-units";
-const API_SEMESTER_URL = "http://localhost:8000/api/semesters";
+const BASE_URL = import.meta.env.VITE_API_URL;
+const API_EVENT_URL = `${BASE_URL}/events`;
+const API_UNIT_URL = `${BASE_URL}/organizing-units`;
+const API_SEMESTER_URL = `${BASE_URL}/semesters`;
 
 export default function AddEventForm() {
     // === State sự kiện ===
@@ -104,20 +105,60 @@ export default function AddEventForm() {
         setCoverFile(null);
         setPreviewImage(url); // Hiển thị URL làm preview
     };
+    const validateEvent = () => {
+        // Mã sự kiện
+        if (!eventCode) return "⚠ Mã sự kiện không được để trống!";
+        if (eventCode.length > 20) return "⚠ Mã sự kiện không quá 20 ký tự!";
+        if (!/^[a-zA-Z0-9_-]+$/.test(eventCode)) return "⚠ Mã sự kiện chỉ được chứa chữ, số, gạch dưới hoặc gạch ngang!";
+
+        // Tiêu đề
+        if (!title) return "⚠ Tiêu đề không được để trống!";
+        if (title.length > 200) return "⚠ Tiêu đề không quá 200 ký tự!";
+
+        // Mô tả
+        if (description.length > 500) return "⚠ Mô tả không quá 500 ký tự!";
+
+        // Loại sự kiện
+        if (!type) return "⚠ Vui lòng chọn loại sự kiện!";
+
+        // Thời gian
+        if (!startTime) return "⚠ Vui lòng chọn thời gian bắt đầu!";
+        if (!endTime) return "⚠ Vui lòng chọn thời gian kết thúc!";
+        if (new Date(startTime) <= new Date()) return "⚠ Thời gian bắt đầu phải sau hiện tại!";
+        if (new Date(endTime) <= new Date(startTime)) return "⚠ Thời gian kết thúc phải sau thời gian bắt đầu!";
+
+        // Địa điểm
+        if (!location) return "⚠ Vui lòng nhập địa điểm!";
+
+        // Đơn vị tổ chức
+        if (selectedUnits.length === 0) return "⚠ Vui lòng chọn ít nhất 1 đơn vị tổ chức!";
+
+        // Điểm & Học kỳ
+        if (!points_id) return "⚠ Vui lòng chọn điểm rèn luyện!";
+        if (!semesterId) return "⚠ Vui lòng chọn học kỳ!";
+
+        // Ảnh bìa
+        if (coverFile && coverFile.size > 5*1024*1024) return "⚠ Ảnh bìa không quá 5MB!";
+        if (coverURL && !/^https?:\/\/.+\.(jpg|jpeg|png|gif)$/i.test(coverURL)) return "⚠ URL ảnh không hợp lệ!";
+
+        return null; // Hợp lệ
+    };
 
     // === Tạo sự kiện ===
     const handleCreateEvent = async () => {
         const token = localStorage.getItem("authToken");
 
-        if (!token) return toast.error("Vui lòng đăng nhập!");
+        if (!token) return toast.error("❌ Vui lòng đăng nhập trước khi tạo sự kiện!");
 
-        if (!eventCode || !title || !type || !startTime || !endTime || !location || selectedUnits.length === 0 || !points_id || !semesterId)
-            return toast.error("Vui lòng điền đầy đủ các trường bắt buộc (*)");
+        // ✅ Kiểm tra trường bắt buộc
+        if (!eventCode || !title || !type || !startTime || !endTime || !location || selectedUnits.length === 0 || !points_id || !semesterId) {
+            return toast.error("⚠ Vui lòng điền đầy đủ các trường bắt buộc (*)");
+        }
+        const errorMsg = validateEvent();
+        if (errorMsg) return toast.error(errorMsg);
+        if (new Date(startTime) <= new Date()) return toast.error("⚠ Thời gian bắt đầu phải sau thời điểm hiện tại!");
+        if (new Date(endTime) <= new Date(startTime)) return toast.error("⚠ Thời gian kết thúc phải sau thời gian bắt đầu!");
 
-        if (new Date(startTime) <= new Date()) return toast.error("Thời gian bắt đầu phải sau hiện tại!");
-        if (new Date(endTime) <= new Date(startTime)) return toast.error("Thời gian kết thúc phải sau thời gian bắt đầu!");
-
-        // Định dạng lại thời gian trước khi gửi
         const formattedStartTime = startTime.replace("T", " ") + ":00";
         const formattedEndTime = endTime.replace("T", " ") + ":00";
 
@@ -130,34 +171,29 @@ export default function AddEventForm() {
         formData.append("event_start_time", formattedStartTime);
         formData.append("event_end_time", formattedEndTime);
         formData.append("event_location", location);
-        formData.append("faculty_ids", JSON.stringify(selectedUnits)); // Backend cần parse JSON này
-
-        // 🔹 SỬA LỖI: Gửi đúng tên trường 'points_id'
+        formData.append("faculty_ids", JSON.stringify(selectedUnits));
         formData.append("points_id", points_id);
         formData.append("semester_id", semesterId);
-
 
         if (coverFile) {
             formData.append("event_cover_image", coverFile);
         } else if (coverURL) {
-            // Nếu backend hỗ trợ URL, gửi key riêng
             formData.append("event_cover_image_url", coverURL);
         }
-        // Nếu không có ảnh nào, không cần append gì cả
 
         try {
             const res = await axios.post(API_EVENT_URL, formData, {
                 headers: {
                     Authorization: `Bearer ${token}`,
-                    "Content-Type": "multipart/form-data", // Quan trọng khi gửi file
+                    "Content-Type": "multipart/form-data",
                 },
             });
 
             if (res.data.success) {
-                toast.success("Tạo sự kiện thành công!");
-                setTimeout(() =>{
+                toast.success("✅ Tạo sự kiện thành công!");
+                setTimeout(() => {
                     navigate('/dashboard/events')
-                },1000)
+                }, 1000);
 
                 // Reset form
                 setEventCode("");
@@ -175,20 +211,20 @@ export default function AddEventForm() {
                 setpoints_id("");
                 setSemesterId("");
             } else {
-                // Lỗi trả về từ API (validation error, etc.)
-                toast.error(res.data.message || "Có lỗi xảy ra khi tạo sự kiện!");
+                toast.error(res.data.message || "❌ Có lỗi xảy ra khi tạo sự kiện!");
             }
         } catch (error) {
             console.error("Lỗi khi gọi API tạo sự kiện:", error);
-            // Xử lý lỗi chi tiết hơn (ví dụ: lỗi validation 422)
             if (error.response && error.response.data && error.response.data.errors) {
-                 const firstError = Object.values(error.response.data.errors)[0][0];
-                 toast.error(firstError || "Dữ liệu không hợp lệ!");
+                // Lấy thông báo lỗi đầu tiên từ backend
+                const firstError = Object.values(error.response.data.errors)[0][0];
+                toast.error(firstError || "❌ Dữ liệu không hợp lệ!");
             } else {
-                 toast.error(error.response?.data?.message || "Lỗi máy chủ hoặc mạng!");
+                toast.error(error.response?.data?.message || "❌ Lỗi máy chủ hoặc mạng!");
             }
         }
     };
+
 
     return (
         <div className="min-h-screen bg-gray-100 p-6">
