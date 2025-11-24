@@ -70,7 +70,7 @@ import AddRole from "./pages/DashboardPermission/AddRole.jsx";
 import EditRole from "./pages/DashboardPermission/EditRole.jsx";
 import AddPermission from "./pages/DashboardPermission/AddPermission.jsx";
 import EditPermission from "./pages/DashboardPermission/EditPermission.jsx";
-
+import EventAttendancePage from "./pages/DashboardEvent/EventAttendancePage.jsx";
 // --- Others ---
 import Home from "./pages/Home";
 import EventDetail from "./pages/EventDetail";
@@ -135,6 +135,8 @@ function App() {
               <Route path="events/edit/:id" element={<EditEvent />} />
               <Route path="events/view/:id" element={<EventView />} />
               <Route path="statistics/:eventId" element={<EventStatistics />} />
+
+              <Route path="events/:eventId/attendance" element={<EventAttendancePage />} />
 
               <Route
                 path="events/:id/addeventsession"
