@@ -10,8 +10,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import QRScanner from "../../common/QRScanner";
 import { checkinVolunteer } from "@/api/Volunteers/checkin";
+import { useQueryClient } from "@tanstack/react-query";
 
 const CheckIn = () => {
+    const queryClient = useQueryClient();
     const [loading, setLoading] = useState(false);
     const [open, setOpen] = useState(false);
     const [dialogInfo, setDialogInfo] = useState({ title: "", description: "", type: "info" });
@@ -30,6 +32,7 @@ const CheckIn = () => {
             });
 
             const attendee = response.data.data.attendee;
+            queryClient.invalidateQueries(["stats"]);
             setDialogInfo({
                 title: "Điểm danh thành công!",
                 description: `Chào mừng bạn, ${attendee.name}!\nMã sinh viên: ${attendee.student_id}\nThời gian điểm danh: ${response.data.data.checkin_time}`,

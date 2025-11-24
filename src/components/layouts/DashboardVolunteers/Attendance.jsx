@@ -28,7 +28,12 @@ const Attendance = ({ session }) => {
             <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <Dialog>
-                        <DialogTrigger className="bg-blue-600 hover:bg-blue-700 text-white rounded-md py-4">Điểm danh người tham gia</DialogTrigger>
+                        <DialogTrigger className="bg-blue-600 text-white rounded-md py-4 px-4 hover:bg-blue-700 
+                            disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600"
+                            disabled={!session}
+                        >
+                            Điểm danh người tham gia
+                        </DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
                                 <DialogTitle>Quét điểm danh</DialogTitle>
@@ -43,7 +48,11 @@ const Attendance = ({ session }) => {
                         </DialogContent>
                     </Dialog>
                     <Dialog>
-                        <DialogTrigger className="bg-green-600 hover:bg-green-700 text-white rounded-md py-4">Hiển thị QR Check-out</DialogTrigger>
+                        <DialogTrigger className="bg-green-600 hover:bg-green-700 text-white rounded-md py-4
+                            disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-green-600"
+                            disabled={!session}>
+                            Hiển thị QR Check-out
+                        </DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
                                 <DialogTitle>Mã Check-Out Sự Kiện</DialogTitle>
@@ -58,7 +67,11 @@ const Attendance = ({ session }) => {
                         </DialogContent>
                     </Dialog>
                     <Dialog open={open} onOpenChange={setOpen}>
-                        <DialogTrigger className="bg-gray-400 hover:bg-gray-500 text-white rounded-md py-4">Nhập điểm danh thủ công</DialogTrigger>
+                        <DialogTrigger className="bg-gray-400 hover:bg-gray-500 text-white rounded-md py-4
+                            disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-gray-400"
+                            disabled={!session}>
+                            Nhập điểm danh thủ công
+                        </DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
                                 <DialogTitle>Điểm danh thủ công</DialogTitle>
