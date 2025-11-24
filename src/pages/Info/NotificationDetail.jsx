@@ -1,7 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { ChevronLeft, Clock, Bell, Zap, Settings, Shield } from "lucide-react";
+import userNotificationApi from "@/api/Notifications/userNotifications";
+import { useAuth } from "../../pages/Auth/AuthContext.jsx";
 
 // 🎨 Icon & màu sắc cho từng loại thông báo
 const getTypeVisuals = (type) => {
@@ -22,23 +24,52 @@ const getTypeVisuals = (type) => {
 const NotificationDetail = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth(); // Lấy user_id
   const item = state?.item;
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!item) {
       toast.error("Không tìm thấy thông báo. Đang điều hướng về danh sách.");
       navigate("/notifications", { replace: true });
+      return;
     }
-  }, [item, navigate]);
 
-  if (!item) return null;
+    const markRead = async () => {
+      try {
+        if (item.user_notification_id) {
+          await userNotificationApi.markAsRead(item.user_notification_id);
+          // Cập nhật badge realtime bằng cách gọi lại countUnread
+          if (user?.user_id) {
+            const countRes = await userNotificationApi.countUnread(
+              user.user_id
+            );
+            if (countRes?.count !== undefined) {
+              window.dispatchEvent(
+                new CustomEvent("notification-updated", {
+                  detail: countRes.count,
+                })
+              );
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Lỗi đánh dấu thông báo đã đọc:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    markRead();
+  }, [item, navigate, user]);
+
+  if (!item || loading) return null;
 
   const type = item.notification?.notifications_type || "general";
   const { icon: Icon, color, bg } = getTypeVisuals(type);
 
   return (
-   <div className="flex flex-col min-h-[calc(10dvh-64px)] bg-gradient-to-b from-gray-50 to-gray-100 p-4 sm:p-6 md:p-10 font-sans animate-fade-in">
-
+    <div className="flex flex-col min-h-[calc(100vh-64px)] bg-gradient-to-b from-gray-50 to-gray-100 p-4 sm:p-6 md:p-10 font-sans animate-fade-in">
       <div className="w-full max-w-3xl mx-auto flex-1">
         {/* 🔙 Nút quay lại */}
         <button
@@ -95,9 +126,6 @@ const NotificationDetail = () => {
           </div>
         </div>
       </div>
-
-      {/* Khoảng cách nhỏ cuối để không bị dính mép màn hình */}
-     
     </div>
   );
 };

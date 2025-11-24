@@ -2,13 +2,30 @@ import React, { useEffect, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
-import { fetchAllEvents } from "@/api/events";
 import listPlugin from "@fullcalendar/list";
+import { fetchAllEvents } from "@/api/events"; // LẤY API THẬT
 
 export default function Lich() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Check màn hình mobile
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+
+    handleResize();
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // ===============================
+  // ⭐ LẤY DỮ LIỆU THẬT TỪ API
+  // ===============================
   useEffect(() => {
     const loadEvents = async () => {
       try {
@@ -23,14 +40,14 @@ export default function Lich() {
           title: e.event_title || "Sự kiện không tên",
           start: e.event_start_time,
           end: e.event_end_time,
-          backgroundColor: "#3b82f6", // xanh dương Tailwind
+          backgroundColor: "#3b82f6",
           borderColor: "#2563eb",
           textColor: "#fff",
         }));
 
         setEvents(formatted);
       } catch (error) {
-        console.error("Lỗi khi tải sự kiện:", error);
+        console.error("❌ Lỗi khi tải sự kiện:", error);
       } finally {
         setLoading(false);
       }
@@ -41,7 +58,7 @@ export default function Lich() {
 
   return (
     <div className="flex flex-col items-center px-4 py-6 sm:px-6 lg:px-12">
-      {/* Header */}
+
       <div className="w-full max-w-5xl text-center mb-6">
         <h1 className="text-3xl sm:text-4xl font-bold text-blue-600 mb-2">
           📅 Lịch Sự Kiện
@@ -51,7 +68,6 @@ export default function Lich() {
         </p>
       </div>
 
-      {/* Calendar Container */}
       <div className="w-full max-w-6xl bg-white rounded-2xl shadow-lg p-4 sm:p-6">
         {loading ? (
           <div className="flex items-center justify-center h-64">
@@ -60,25 +76,33 @@ export default function Lich() {
         ) : (
           <FullCalendar
             plugins={[dayGridPlugin, interactionPlugin, listPlugin]}
-            // 📱 Tự chuyển view dựa theo kích thước màn hình
-            initialView={window.innerWidth < 640 ? "listWeek" : "dayGridMonth"}
+            initialView={isMobile ? "listWeek" : "dayGridMonth"}
             locale="vi"
             editable={false}
             selectable={true}
             events={events}
+
             eventClick={(info) => {
-              const id = info.event.id;
-              window.location.href = `/event/${id}`;
+              window.location.href = `/event/${info.event.id}`;
             }}
-            // 📱 Hiển thị nút toolbar phù hợp trên mobile
+
+            buttonText={{
+              today: "Hôm nay",
+              month: "Tháng",
+              week: "Tuần",
+              day: "Ngày",
+              listWeek: "DS Tuần",
+              listDay: "DS Ngày",
+            }}
+
             headerToolbar={{
               left: "prev,next today",
               center: "title",
-              right:
-                window.innerWidth < 640
-                  ? "listWeek,listDay"
-                  : "dayGridMonth,dayGridWeek,dayGridDay",
+              right: isMobile
+                ? "listWeek,listDay"
+                : "dayGridMonth,dayGridWeek,dayGridDay,listWeek",
             }}
+
             height="80vh"
             dayMaxEvents={true}
             dayMaxEventRows={2}
