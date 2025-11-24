@@ -196,21 +196,24 @@ const FacultyManager = () => {
                 <tr key={item.faculty_id}>
                   <td className="px-4 py-2">{item.faculty_id}</td>
                   <td className="px-4 py-2">{item.faculty_name}</td>
-                  <td className="px-4 py-2 flex flex-wrap gap-2">
-                    <Link to={`/dashboard/faculty/edit/${item.faculty_id}`}>
-                      <Button variant="outline" size="sm" title="Chỉnh sửa">
-                        <Pencil size={16} />
-                      </Button>
-                    </Link>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      title="Xóa khoa"
-                      onClick={() => handleDelete(item.faculty_id)}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </td>
+                 <td className="px-4 py-2">
+  <div className="flex flex-wrap gap-2">
+    <Link to={`/dashboard/faculty/edit/${item.faculty_id}`}>
+      <Button variant="outline" size="sm" title="Chỉnh sửa">
+        <Pencil size={16} />
+      </Button>
+    </Link>
+    <Button
+      variant="destructive"
+      size="sm"
+      title="Xóa khoa"
+      onClick={() => handleDelete(item.faculty_id)}
+    >
+      <Trash2 size={16} />
+    </Button>
+  </div>
+</td>
+
                 </tr>
               ))
             )}

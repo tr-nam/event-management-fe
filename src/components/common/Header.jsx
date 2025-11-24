@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button.jsx";
 
-// ✅ THÊM ICONS CHO DROPDOWN MENU
 import {
   Bell,
   Search,
@@ -13,6 +12,7 @@ import {
   Award,
   LogOut,
 } from "lucide-react";
+
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -21,14 +21,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
+
 import { useAuth } from "../../pages/Auth/AuthContext.jsx";
 import userNotificationApi from "@/api/Notifications/userNotifications";
 import authApi from "@/api/Auth/auth";
 
-// Constants
 const NOTIFICATION_REFRESH_INTERVAL = 60000; // 60 giây
 
-// Danh sách icon bên phải (đã bỏ Quét QR)
 const navItems = [
   { label: "Tìm kiếm", icon: <Search className="w-6 h-6" />, path: "/search" },
   { label: "Lịch sự kiện", icon: <CalendarDays className="w-6 h-6" />, path: "/lich" },
@@ -40,6 +39,7 @@ const Header = () => {
   const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // 🔹 Lấy số thông báo chưa đọc + polling
   useEffect(() => {
     let intervalId;
 
@@ -65,10 +65,7 @@ const Header = () => {
         if (profileRes.success && profileRes.data.user_id) {
           const id = profileRes.data.user_id;
           fetchUnreadCount(id); // Gọi lần đầu
-          intervalId = setInterval(
-            () => fetchUnreadCount(id),
-            NOTIFICATION_REFRESH_INTERVAL
-          );
+          intervalId = setInterval(() => fetchUnreadCount(id), NOTIFICATION_REFRESH_INTERVAL);
         } else {
           setUnreadCount(0);
         }
@@ -85,6 +82,25 @@ const Header = () => {
     };
   }, [isLoggedIn]);
 
+  // 🔹 Lắng nghe sự kiện "notification-updated" từ NotificationDetail
+  useEffect(() => {
+    const refreshUnread = async () => {
+      try {
+        const profileRes = await authApi.getProfile();
+        if (profileRes.success) {
+          const id = profileRes.data.user_id;
+          const res = await userNotificationApi.countUnread(id);
+          setUnreadCount(res.count || 0);
+        }
+      } catch (e) {
+        console.error("Không thể cập nhật badge thông báo", e);
+      }
+    };
+
+    window.addEventListener("notification-updated", refreshUnread);
+    return () => window.removeEventListener("notification-updated", refreshUnread);
+  }, []);
+
   const handleLogout = () => {
     logout();
     setUnreadCount(0);
@@ -95,14 +111,10 @@ const Header = () => {
     <header className="sticky top-0 z-40 w-full bg-white shadow-sm border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16 sm:h-20">
-          {/* Logo và Mã điểm danh */}
+          {/* Logo + Mã điểm danh */}
           <div className="flex items-center gap-8">
             <Link to="/" className="flex items-center space-x-2">
-              <img
-                src="/images/logo.png"
-                alt="Logo"
-                className="h-8 sm:h-10 w-auto"
-              />
+              <img src="/images/logo.png" alt="Logo" className="h-8 sm:h-10 w-auto" />
             </Link>
             {isLoggedIn && (
               <Link
@@ -141,18 +153,14 @@ const Header = () => {
               {/* Avatar Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="flex items-center focus:outline-none rounded-full p-0"
-                  >
+                  <Button variant="ghost" className="flex items-center focus:outline-none rounded-full p-0">
                     <img
                       className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border-2 border-gray-300 hover:border-blue-400 transition"
                       src="https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT"
                       alt="Ảnh đại diện"
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src =
-                          "https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT";
+                        e.target.src = "https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT";
                       }}
                     />
                   </Button>
@@ -161,23 +169,22 @@ const Header = () => {
                   <DropdownMenuLabel>Tài khoản</DropdownMenuLabel>
                   <DropdownMenuSeparator />
 
-                  {/* ======================= BẮT ĐẦU THAY ĐỔI ======================= */}
                   <DropdownMenuItem asChild>
                     <Link to="/profile/account" className="flex items-center gap-2 w-full cursor-pointer">
-                        <User className="w-4 h-4" />
-                        <span>Thông tin cá nhân</span>
+                      <User className="w-4 h-4" />
+                      <span>Thông tin cá nhân</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link to="/profile/registered-events" className="flex items-center gap-2 w-full cursor-pointer">
-                        <ClipboardList className="w-4 h-4" />
-                        <span>Sự kiện đã đăng ký</span>
+                      <ClipboardList className="w-4 h-4" />
+                      <span>Sự kiện đã đăng ký</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link to="/profile/rewards" className="flex items-center gap-2 w-full cursor-pointer">
-                        <Award className="w-4 h-4" />
-                        <span>Điểm thưởng & Quà</span>
+                      <Award className="w-4 h-4" />
+                      <span>Điểm thưởng & Quà</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -188,18 +195,12 @@ const Header = () => {
                     <LogOut className="w-4 h-4" />
                     <span>Đăng xuất</span>
                   </DropdownMenuItem>
-                  {/* ======================= KẾT THÚC THAY ĐỔI ======================= */}
-                  
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           ) : (
             <div className="flex items-center space-x-4">
-              <Button
-                variant="ghost"
-                className="text-gray-600 hover:text-blue-600 p-2 rounded-full"
-                aria-label="Tìm kiếm"
-              >
+              <Button variant="ghost" className="text-gray-600 hover:text-blue-600 p-2 rounded-full" aria-label="Tìm kiếm">
                 <Search size={20} />
               </Button>
               <Link
@@ -217,4 +218,3 @@ const Header = () => {
 };
 
 export default Header;
-
