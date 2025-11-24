@@ -192,7 +192,7 @@ export default function DashboardEvents() {
                 ) : (
                     <>
                         {/* Table scroll ngang trên mobile */}
-                        <div className="overflow-x-auto">
+                        <div className=" overflow-visible">
                             <table className="min-w-[600px] md:min-w-full w-full border table-fixed border-gray-200 rounded-lg text-sm">
                                 <thead className="bg-gray-50">
                                 <tr>
@@ -224,7 +224,7 @@ export default function DashboardEvents() {
                                             <td className="text-center p-0">
                                                 <input
                                                     type="checkbox"
-                                                    className="w-4 h-4 m-auto block"
+                                                    className="w-4 h-4 m-auto block mt-6 "
                                                     checked={selectedEvents.includes(id)}
                                                     onChange={() => toggleSelectEvent(id)}
                                                 />
@@ -272,15 +272,18 @@ export default function DashboardEvents() {
 
                                             {/* Menu ⋯ */}
                                             <td className="text-center p-0 relative">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
-                                                    onClick={() => toggleMenu(id)}
-                                                >
-                                                    <MoreVertical className="w-4 h-4" />
+                                                <div className="relative inline-block">
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="border-gray-300 text-gray-700 hover:bg-gray-100 mt-4"
+                                                        onClick={() => toggleMenu(id)}
+                                                    >
+                                                        <MoreVertical className="w-4 h-4" />
+                                                    </Button>
+
                                                     {openMenuId === id && (
-                                                        <div className="absolute right-0 mt-2 w-[200px] bg-white border border-gray-200 rounded-lg shadow-lg z-[50]">
+                                                        <div className="absolute right-0 w-[200px] bg-white border border-gray-200 rounded-lg shadow-lg z-[50]">
                                                             <div className="flex justify-between items-center px-3 py-2 border-b">
                                                                 <span className="text-sm font-medium text-gray-700">Tùy chọn</span>
                                                                 <button
@@ -290,18 +293,21 @@ export default function DashboardEvents() {
                                                                     ✕
                                                                 </button>
                                                             </div>
+
                                                             <button
                                                                 className="flex items-center gap-2 w-full px-4 py-2 text-gray-700 hover:bg-gray-50 text-left"
                                                                 onClick={() => navigate(`/dashboard/events/view/${id}`)}
                                                             >
                                                                 <Eye className="w-4 h-4 text-blue-500" /> Thông tin
                                                             </button>
+
                                                             <button
                                                                 className="flex items-center gap-2 w-full px-4 py-2 text-gray-700 hover:bg-gray-50 text-left"
                                                                 onClick={() => navigate(`/dashboard/events/edit/${id}`)}
                                                             >
                                                                 <Edit className="w-4 h-4 text-yellow-500" /> Chỉnh sửa
                                                             </button>
+
                                                             <button
                                                                 className="flex items-center gap-2 w-full px-4 py-2 text-red-600 hover:bg-red-50 text-left"
                                                                 onClick={() => handleDeleteEvent(id)}
@@ -310,8 +316,9 @@ export default function DashboardEvents() {
                                                             </button>
                                                         </div>
                                                     )}
-                                                </Button>
+                                                </div>
                                             </td>
+
                                         </tr>
                                     );
                                 })}
