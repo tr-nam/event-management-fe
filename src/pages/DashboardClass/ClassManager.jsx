@@ -198,20 +198,21 @@ const ClassManager = () => {
                   <td className="px-4 py-2">{item.class_code}</td>
                   <td className="px-4 py-2">{item.class_name}</td>
                   <td className="px-4 py-2 flex flex-wrap gap-2">
-                    <Link to={`/dashboard/class/edit/${item.class_id}`}>
-                      <Button variant="outline" size="sm" title="Chỉnh sửa">
-                        <Pencil size={16} />
-                      </Button>
-                    </Link>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      title="Xóa lớp học"
-                      onClick={() => handleDelete(item.class_id)}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </td>
+  <Link to={`/dashboard/class/edit/${item.class_id}`}>
+    <Button variant="outline" size="sm" title="Chỉnh sửa">
+      <Pencil size={16} />
+    </Button>
+  </Link>
+  <Button
+    variant="destructive"
+    size="sm"
+    title="Xóa lớp học"
+    onClick={() => handleDelete(item.class_id)}
+  >
+    <Trash2 size={16} />
+  </Button>
+</td>
+
                 </tr>
               ))
             )}
