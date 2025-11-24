@@ -9,7 +9,7 @@ export default function TabEvent({ activeTab, eventId: eventIdProp }) {
     const tabs = [
         { key: "info", label: "Thông tin sự kiện", path: `/dashboard/events/view/${currentId}` },
         { key: "shift", label: "Phân công ca trực", path: `/dashboard/events/${currentId}/shifts` },
-        { key: "attendance", label: "Quản lý điểm danh", path: `/dashboard/events/${currentId}/attendance` },
+        { key: "attendance", label: "Quản lý đăng ký sự kiện", path: `/dashboard/events/${currentId}/attendance` },
         { key: "stats", label: "Thống kê", path: `/dashboard/events/${currentId}/stats` },
     ];
 

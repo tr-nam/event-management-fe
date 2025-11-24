@@ -57,7 +57,7 @@ const AccountTab = () => {
     if (data) {
       setFormData({
         name: data.full_name || "",
-        mssv: data.student_id || "", // Sẽ là rỗng (placeholder sẽ hiển thị)
+        mssv: data.username || "", // Sẽ là rỗng (placeholder sẽ hiển thị)
         email: data.email || "",
         phone: data.phone || "",
         faculty: data.faculty?.faculty_name || "", // Sẽ là rỗng
