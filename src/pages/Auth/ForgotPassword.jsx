@@ -1,96 +1,102 @@
-import React, { useState } from 'react';
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Toaster, toast } from "react-hot-toast"; // ✅ import thêm
+import api from "../../api/Auth/auth";
 
 const ForgotPassword = () => {
-  const [email, setEmail] = useState('');
-  const [verificationCode, setVerificationCode] = useState('');
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [isSent, setIsSent] = useState(false);
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSendCode = async () => {
+    if (!email) return toast.error("Vui lòng nhập email!");
+    try {
+      const res = await api.sendResetCode(email);
+      toast.success(res.message);
+      if (res.message.includes("Đã gửi")) setIsSent(true);
+    } catch (error) {
+      toast.error("Không thể gửi mã, vui lòng thử lại!");
+    }
+  };
+
+  const handleVerify = async (e) => {
     e.preventDefault();
-    console.log('Email:', email);
-    console.log('Verification Code:', verificationCode);
-    alert('Thay đổi mật khẩu');
+    if (!code) return toast.error("Vui lòng nhập mã xác nhận!");
+    try {
+      const res = await api.verifyResetCode({ email, code });
+      if (res.message.includes("hợp lệ")) {
+        toast.success("Mã xác nhận hợp lệ!");
+        setTimeout(() => {
+          navigate("/confirm-password", { state: { email, code } });
+        }, 1000);
+      } else {
+        toast.error(res.message);
+      }
+    } catch (error) {
+      toast.error("Đã xảy ra lỗi khi xác nhận!");
+    }
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gray-100">
+      {/* ✅ Toast container */}
+     
+
       <div className="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
-        <div className="flex justify-between items-start mb-6">
-          <div className="flex flex-col">
-            <h2 className="text-2xl font-bold text-gray-800">Quên mật khẩu</h2>
-            <p className="mt-1 text-sm text-gray-500">Hoàn thành bảo mật nội dung</p>
-          </div>
-          {/* NÚT X - QUAY VỀ TRANG CHỦ */}
-          <Link 
-            to="/" 
-            className="text-gray-400 hover:text-gray-600 transition-colors duration-200"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </Link>
-        </div>
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <h2 className="text-2xl font-bold text-gray-800 mb-4">Quên mật khẩu</h2>
+        <form onSubmit={handleVerify} className="space-y-6">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-              Nhập email để xác nhận
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Nhập email của bạn
             </label>
             <input
               type="email"
-              id="email"
-              name="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md"
+              placeholder="example@gmail.com"
               required
             />
           </div>
-          <div>
-            <label htmlFor="verificationCode" className="block text-sm font-medium text-gray-700 mb-1">
-              Nhập mã xác nhận
-            </label>
-            <div className="flex items-center space-x-2">
+
+          {isSent && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Nhập mã xác nhận
+              </label>
               <input
                 type="text"
-                id="verificationCode"
-                name="verificationCode"
-                value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value)}
-                placeholder="1231"
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                placeholder="Nhập mã 6 số"
                 required
               />
+            </div>
+          )}
+
+          <div className="flex justify-between">
+            {!isSent ? (
               <button
                 type="button"
-                className="px-4 py-2 bg-blue-500 text-white font-medium rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
+                onClick={handleSendCode}
+                className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
               >
-                Gửi
+                Gửi mã
               </button>
-            </div>
-          </div>
-          <div className="flex justify-end">
+            ) : (
+              <button
+                type="submit"
+                className="px-4 py-2 bg-green-500 text-white rounded-md hover:bg-green-600"
+              >
+                Xác nhận
+              </button>
+            )}
             <Link to="/login" className="text-sm text-blue-500 hover:underline">
               &larr; Quay về
             </Link>
           </div>
-          <button
-            type="submit"
-            className="w-full py-2 px-4 bg-blue-600 text-white font-semibold rounded-md shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200"
-          >
-            Thay đổi
-          </button>
         </form>
       </div>
     </div>

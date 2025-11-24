@@ -1,0 +1,8 @@
+node_modules
+
+# Bỏ qua các file không cần thiết khác
+.git
+.gitignore
+.env
+.DS_Store
+npm-debug.log
