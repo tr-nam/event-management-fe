@@ -26,7 +26,8 @@ export const createEventSessions = async (data, token) => {
 
 // Lấy thông tin chii tiết của phiên sự kiện
 export const getEventSessionById = async (id, token) => {
-    const res = await axios.get(`${API_BASE}/${id}`,{
+    // Dùng route public cho user (không cần quyền dashboard)
+    const res = await axios.get(`${API_BASE}/${id}/view`,{
         headers: {
             Authorization: `Bearer ${token}`
         },
