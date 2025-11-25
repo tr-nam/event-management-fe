@@ -2,11 +2,37 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 // Đảm bảo đường dẫn này đúng
-import { useAuth } from "../../pages/Auth/AuthContext.jsx"; 
+import { useAuth } from "../../pages/Auth/AuthContext.jsx";
+
+const resolveRequiredTab = (pathname) => {
+  if (!pathname.startsWith("/dashboard")) return null;
+  const segments = pathname.replace("/dashboard", "").split("/").filter(Boolean);
+  const primary = segments[0] || "";
+
+  if (!primary) {
+    return "dashboard";
+  }
+
+  const mapping = {
+    events: "events",
+    banners: "banners",
+    notification: "notification",
+    volunteers: "volunteers",
+    semesters: "semesters",
+    users: "users",
+    class: "class",
+    faculty: "faculty",
+    major: "major",
+    statistics: "events",
+  };
+
+  return mapping[primary] ?? null;
+};
 
 const ProtectedRoute = ({ children }) => {
   const { isLoggedIn, user } = useAuth();
   const location = useLocation();
+  const allowedTabs = user?.access?.allowed_tabs || [];
 
   // 1. CHƯA ĐĂNG NHẬP
   if (!isLoggedIn) {
@@ -29,10 +55,22 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/" replace />;
   }
 
-  /* <<< LỖI ĐÃ ĐƯỢC XÓA BỎ TẠI ĐÂY >>>
-    Tôi đã xóa logic (3b) chặn người dùng bình thường 
-    vào lại trang /change-password.
-  */
+  const isDashboardRoute = location.pathname.startsWith("/dashboard");
+
+  if (isDashboardRoute) {
+    if (!user?.access) {
+      return (
+        <div className="flex items-center justify-center h-full text-sm text-gray-500">
+          Đang tải quyền truy cập...
+        </div>
+      );
+    }
+
+    const requiredTab = resolveRequiredTab(location.pathname);
+    if (requiredTab && !allowedTabs.includes(requiredTab)) {
+      return <Navigate to="/" replace state={{ denied: requiredTab }} />;
+    }
+  }
 
   // 3c. (Giờ là 3b) Cho phép truy cập bình thường
   return children;

@@ -1,87 +1,86 @@
 import {
   Building2,
   Calendar,
-  ClipboardPlus,
   Users,
   Menu,
   X,
   BookOpen,
-  BarChart2,
   LayoutDashboard,
   User,
   Image,
   Bell,
-  Shield,
   GraduationCap,
-
 } from "lucide-react";
 import React, { useState } from "react";
 import { NavLink } from "react-router-dom";
+import { useAuth } from "../../pages/Auth/AuthContext.jsx";
 
 const menuItems = [
-  { id: 0, label: "Dashboard", icon: <LayoutDashboard />, path: "/dashboard" },
+  { id: 0, tab: "dashboard", label: "Dashboard", icon: <LayoutDashboard />, path: "/dashboard" },
   {
     id: 2,
+    tab: "users",
     label: "Người dùng",
     icon: <User />,
     path: "/dashboard/users",
   },
-  { id: 1, label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
+  { id: 1, tab: "events", label: "Sự kiện", icon: <Building2 />, path: "/dashboard/events" },
   {
     id: 3,
+    tab: "volunteers",
     label: "Tình nguyện viên",
     icon: <Users />,
     path: "/dashboard/volunteers",
   },
   {
     id: 4,
+    tab: "banners",
     label: "Banner",
     icon: <Image />,
     path: "/dashboard/banners",
   },
   {
     id: 5,
+    tab: "notification",
     label: "Thông báo",
     icon: <Bell />,
     path: "/dashboard/notification",
   },
-
-    {
-    id:6,
+  {
+    id: 6,
+    tab: "semesters",
     label: "Học kỳ",
     icon: <Calendar />,
     path: "/dashboard/semesters",
   },
   {
     id: 7,
-    label: "Phân quyền",
-    icon: <Shield />,
-    path: "/dashboard/permissions",
-  },
-  {
-    id:8,
+    tab: "class",
     label: "Lớp học",
-    icon: <GraduationCap/>,
+    icon: <GraduationCap />,
     path: "/dashboard/class",
   },
   {
-    id:9,
+    id: 8,
+    tab: "faculty",
     label: "Khoa",
     icon: <Building2 />,
     path: "/dashboard/faculty",
   },
-{
-  id:10,
-  label: "Ngành",
-  icon: <BookOpen />,   
-  path: "/dashboard/major",
-},
-
-
+  {
+    id: 9,
+    tab: "major",
+    label: "Ngành",
+    icon: <BookOpen />,
+    path: "/dashboard/major",
+  },
 ];
 
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { user } = useAuth();
+  const allowedTabs = user?.access?.allowed_tabs || [];
+  const visibleItems = menuItems.filter((item) => allowedTabs.includes(item.tab));
 
   return (
     <>
@@ -122,7 +121,10 @@ const Sidebar = () => {
         </div>
 
         <ul className="flex flex-col mt-4">
-          {menuItems.map((item) => (
+          {visibleItems.length === 0 && (
+            <li className="px-4 py-3 text-sm text-gray-500">Không có quyền truy cập.</li>
+          )}
+          {visibleItems.map((item) => (
             <li key={item.id} className="mb-1">
               <NavLink
                 to={item.path}
@@ -148,7 +150,10 @@ const Sidebar = () => {
       {/* Desktop Sidebar */}
       <div className="hidden md:flex w-64 h-screen bg-white border-r flex-shrink-0">
         <ul className="flex flex-col mt-4 w-full">
-          {menuItems.map((item) => (
+          {visibleItems.length === 0 && (
+            <li className="px-4 py-3 text-sm text-gray-500">Không có quyền truy cập.</li>
+          )}
+          {visibleItems.map((item) => (
             <li key={item.id} className="mb-1">
               <NavLink
                 to={item.path}

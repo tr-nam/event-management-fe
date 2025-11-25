@@ -174,6 +174,7 @@ export default {
   login,
   logout,
   getProfile,
+  getAccessMap,
 
   // password reset
   sendResetCode,
@@ -197,3 +198,13 @@ export default {
   // user registered events
   getRegisteredEvents,
 };
+
+async function getAccessMap() {
+  try {
+    const res = await api.get("/access-map");
+    return res.data;
+  } catch (err) {
+    if (err.response) return err.response.data;
+    return { success: false, message: "Không thể tải quyền truy cập" };
+  }
+}
