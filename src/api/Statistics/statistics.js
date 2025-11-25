@@ -2,7 +2,7 @@
 import axios from "axios";
 import authApi from "@/api/Auth/auth"; // ✅ Dùng để lấy token (từ localStorage hoặc context)
 
-const API_URL = import.meta.env.VITE_API_URL;;
+const API_URL = import.meta.env.VITE_API_URL;
 
 /**
  * ✅ Hàm xử lý lỗi thống nhất
