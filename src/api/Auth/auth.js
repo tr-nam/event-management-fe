@@ -62,6 +62,21 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Response interceptor để xử lý tài khoản bị khóa
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 403 && error.response?.data?.requires_logout) {
+      // Tài khoản bị khóa trong quá trình sử dụng
+      removeToken();
+      removeUser();
+      // Reload trang để redirect về login
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
 // -------------------- AUTH --------------------
 async function login({ username, password }) {
   try {
