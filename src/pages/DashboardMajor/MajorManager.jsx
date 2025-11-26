@@ -133,7 +133,7 @@ const MajorManager = () => {
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-2 text-left">Thứ tự</th>
+              <th className="px-4 py-2 text-left">ID</th>
               <th className="px-4 py-2 text-left">Mã ngành</th>
               <th className="px-4 py-2 text-left">Tên Ngành</th>
               <th className="px-4 py-2 text-left">Khoa</th>
@@ -153,7 +153,7 @@ const MajorManager = () => {
             ) : (
               currentItems.map((item) => (
                 <tr key={item.major_id}>
-                  <td className="px-4 py-2">{item.sequence}</td>
+                  <td className="px-4 py-2">{item.major_id}</td>
                   <td className="px-4 py-2">{item.major_code}</td>
                   <td className="px-4 py-2">{item.major_name}</td>
                   <td className="px-4 py-2">{item.faculty?.faculty_name || "N/A"}</td>
