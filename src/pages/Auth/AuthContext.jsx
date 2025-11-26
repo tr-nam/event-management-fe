@@ -1,5 +1,5 @@
 // pages/Auth/AuthContext.jsx
-import React, { createContext, useState, useContext, useEffect } from "react";
+import React, { createContext, useState, useContext, useEffect, useCallback } from "react";
 import authService from "../../api/Auth/auth"; // Đảm bảo đường dẫn đúng
 
 // 1. Tạo Context
@@ -10,9 +10,28 @@ export const AuthProvider = ({ children }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(authService.isAuthenticated());
   const [user, setUser] = useState(authService.getUser()); // <<< THÊM MỚI
 
+  const syncAccessFromServer = useCallback(async () => {
+    if (!authService.isAuthenticated()) return null;
+    try {
+      const response = await authService.getAccessMap();
+      if (response?.success && response?.data) {
+        setUser((prev) => {
+          const fallbackUser = prev ?? authService.getUser() ?? {};
+          const mergedUser = { ...fallbackUser, access: response.data };
+          authService.setUser(mergedUser);
+          return mergedUser;
+        });
+        return response.data;
+      }
+    } catch (error) {
+      console.error("Không thể đồng bộ quyền truy cập:", error);
+    }
+    return null;
+  }, []);
+
   // 🔄 Đồng bộ trạng thái đăng nhập giữa các tab
   useEffect(() => {
-    const handleStorageChange = (e) => {
+  const handleStorageChange = (e) => {
       if (e.key === "authToken") {
         const token = e.newValue;
         setIsLoggedIn(!!token);
@@ -39,10 +58,14 @@ export const AuthProvider = ({ children }) => {
       const result = await authService.login({ username, password });
 
       if (result?.token && result?.user) { // <<< SỬA ĐỔI
+        const enrichedUser = {
+          ...result.user,
+          access: result.access ?? result.user.access ?? user?.access ?? null,
+        };
         authService.setToken(result.token);
-        authService.setUser(result.user); // <<< THÊM MỚI
+        authService.setUser(enrichedUser); // <<< THÊM MỚI
         setIsLoggedIn(true);
-        setUser(result.user); // <<< THÊM MỚI
+        setUser(enrichedUser); // <<< THÊM MỚI
       }
       return result;
     },
@@ -62,9 +85,20 @@ export const AuthProvider = ({ children }) => {
       }
     },
 
+    refreshAccess: syncAccessFromServer,
+
     getToken: authService.getToken,
     isAuthenticated: authService.isAuthenticated,
   };
+
+  useEffect(() => {
+    if (!authService.isAuthenticated()) return undefined;
+    syncAccessFromServer();
+    const intervalId = setInterval(() => {
+      syncAccessFromServer();
+    }, 60 * 1000);
+    return () => clearInterval(intervalId);
+  }, [syncAccessFromServer, isLoggedIn]);
 
   return (
     <AuthContext.Provider value={authContextValue}>

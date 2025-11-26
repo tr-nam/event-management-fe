@@ -29,4 +29,23 @@ API.interceptors.request.use((config) => {
     return config;
 });
 
+// Response interceptor để xử lý lỗi 403
+API.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+        if (error.response?.status === 403) {
+            // Nếu là lỗi 403, refresh access map
+            try {
+                const authService = await import('./Auth/auth');
+                await authService.default.getAccessMap();
+                // Dispatch event để các component có thể xử lý
+                window.dispatchEvent(new CustomEvent('access-refreshed'));
+            } catch (err) {
+                console.error('Lỗi khi refresh access:', err);
+            }
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default API

@@ -50,7 +50,6 @@ export default function DynamicTitle() {
       banners: "Biểu Ngữ",
       notification: "Thông Báo",
       semesters: "Học Kì",
-      permissions: "Phân Quyền",
       "change-password": "Đổi Mật Khẩu",
       "confirm-password": "Xác Nhận Mật Khẩu",
       "forgot-password": "Quên Mật Khẩu",
