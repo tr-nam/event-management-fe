@@ -175,6 +175,8 @@ const FacultyManager = () => {
             <tr>
               <th className="px-4 py-2 text-left">ID</th>
               <th className="px-4 py-2 text-left">Tên Khoa</th>
+              <th className="px-4 py-2 text-left">Mô tả</th>
+
               <th className="px-4 py-2 text-left">Hành động</th>
             </tr>
           </thead>
@@ -196,6 +198,11 @@ const FacultyManager = () => {
                 <tr key={item.faculty_id}>
                   <td className="px-4 py-2">{item.faculty_id}</td>
                   <td className="px-4 py-2">{item.faculty_name}</td>
+                  <td className="px-4 py-2 max-w-[250px] line-clamp-2">
+    {item.faculty_description}
+</td>
+
+
                  <td className="px-4 py-2">
   <div className="flex flex-wrap gap-2">
     <Link to={`/dashboard/faculty/edit/${item.faculty_id}`}>
