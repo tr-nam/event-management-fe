@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import UserApi from "../../api/User/user.js";
+import RoleApi from "../../api/Role/role.js";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button.jsx";
 import { Upload, X, Eye, EyeOff } from "lucide-react";
@@ -23,6 +24,7 @@ export default function EditUser() {
   const [avatarPreview, setAvatarPreview] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [roles, setRoles] = useState([]);
   const [user, setUser] = useState({
     username: "",
     password: "",
@@ -31,21 +33,23 @@ export default function EditUser() {
     student_id: "",
     date_of_birth: "",
     phone: "",
+    gender: "male",
+    role_id: "",
     faculty_id: "",
     major_id: "",
     class_id: "",
     status: 1,
+    last_known_at: "",
   });
 
-  // Load user data khi component mount
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        setLoadingUser(true);
-        const response = await UserApi.getUser(id);
-        
-        if (response.success && response.data) {
-          const userData = response.data;
+  const fetchUserData = useCallback(async () => {
+    if (!id) return;
+    try {
+      setLoadingUser(true);
+      const response = await UserApi.getUser(id);
+      
+      if (response.success && response.data) {
+        const userData = response.data;
           
           // Format date_of_birth nếu có
           let dateOfBirth = "";
@@ -77,7 +81,9 @@ export default function EditUser() {
           }
           
           // Set user state với giá trị đã được xử lý
-          const userState = {
+          const primaryRoleId = userData.roles && userData.roles.length ? String(userData.roles[0].role_id) : "";
+
+        const userState = {
             username: userData.username || "",
             password: "", // Không load password
             email: userData.email || "",
@@ -85,128 +91,85 @@ export default function EditUser() {
             student_id: userData.student_id || "",
             date_of_birth: dateOfBirth,
             phone: userData.phone || "",
+            gender: userData.gender || "male",
+             role_id: primaryRoleId,
             faculty_id: facultyId,
             major_id: majorId,
             class_id: classId,
             status: userData.status !== undefined ? userData.status : 1,
+            last_known_at: userData.updated_at || "",
           };
           
-          setUser(userState);
-          
-          // Set avatar preview nếu có
-          if (userData.avatar_url) {
-            setAvatarPreview(userData.avatar_url);
-          }
-          
-          // Load majors nếu có faculty_id
-          if (facultyId) {
-            try {
-              const majorsResponse = await UserApi.getMajorsByFaculty(facultyId);
+        setUser(userState);
+        
+        if (userData.avatar_url) {
+          setAvatarPreview(userData.avatar_url);
+        }
+        
+        if (facultyId) {
+          try {
+            const majorsResponse = await UserApi.getMajorsByFaculty(facultyId);
+            
+            if (majorsResponse.success && majorsResponse.data) {
+              const majorsList = Array.isArray(majorsResponse.data) ? majorsResponse.data : [];
+              setMajors(majorsList);
               
-              if (majorsResponse.success && majorsResponse.data) {
-                const majorsList = Array.isArray(majorsResponse.data) ? majorsResponse.data : [];
-                setMajors(majorsList);
+              if (majorId) {
+                const majorExists = majorsList.some(m => String(m.major_id) === String(majorId));
                 
-                // Đảm bảo major_id được set lại sau khi majors load
-                if (majorId) {
-                  // Kiểm tra xem major_id có trong danh sách majors không
-                  const majorExists = majorsList.some(m => String(m.major_id) === String(majorId));
-                  
-                  if (majorExists) {
-                    // Đảm bảo user state có major_id
-                    setUser(prev => ({ ...prev, major_id: String(majorId) }));
-                  } else {
-                    // Nếu major_id không có trong danh sách, có thể do faculty_id sai
-                    // Thử lấy faculty_id từ major hoặc class
-                    if (userData.major && userData.major.faculty_id) {
-                      const correctFacultyId = String(userData.major.faculty_id);
-                      
-                      // Load lại majors từ faculty_id đúng
-                      try {
-                        const correctMajorsResponse = await UserApi.getMajorsByFaculty(correctFacultyId);
-                        if (correctMajorsResponse.success && correctMajorsResponse.data) {
-                          const correctMajorsList = Array.isArray(correctMajorsResponse.data) ? correctMajorsResponse.data : [];
-                          setMajors(correctMajorsList);
-                          setUser(prev => ({ 
-                            ...prev, 
-                            faculty_id: correctFacultyId,
-                            major_id: String(majorId) 
-                          }));
-                        }
-                      } catch (err) {
-                        // Silent error
-                      }
-                    }
+                if (majorExists) {
+                  setUser(prev => ({ ...prev, major_id: String(majorId) }));
+                }
+              }
+            } else if (Array.isArray(majorsResponse)) {
+              setMajors(majorsResponse);
+            }
+            
+            if (majorId) {
+              const classesResponse = await UserApi.getClassesByMajor(majorId);
+              if (classesResponse.success && classesResponse.data) {
+                const classesList = Array.isArray(classesResponse.data) ? classesResponse.data : [];
+                setClasses(classesList);
+                
+                if (classId) {
+                  const classExists = classesList.some(c => String(c.class_id) === String(classId));
+                  if (classExists) {
+                    setUser(prev => ({ ...prev, class_id: String(classId) }));
                   }
                 }
-              } else if (Array.isArray(majorsResponse)) {
-                setMajors(majorsResponse);
+              } else if (Array.isArray(classesResponse)) {
+                setClasses(classesResponse);
               }
-              
-              // Load classes nếu có major_id (sau khi majors đã load)
-              if (majorId) {
-                // Đợi một chút để đảm bảo majors đã được set
-                setTimeout(async () => {
-                  try {
-                    const classesResponse = await UserApi.getClassesByMajor(majorId);
-                    
-                    if (classesResponse.success && classesResponse.data) {
-                      const classesList = Array.isArray(classesResponse.data) ? classesResponse.data : [];
-                      setClasses(classesList);
-                      
-                      // Đảm bảo class_id được set lại sau khi classes load
-                      if (classId) {
-                        const classExists = classesList.some(c => String(c.class_id) === String(classId));
-                        
-                        if (classExists) {
-                          setUser(prev => ({ ...prev, class_id: String(classId) }));
-                        }
-                      }
-                    } else if (Array.isArray(classesResponse)) {
-                        setClasses(classesResponse);
-                    }
-                  } catch (err) {
-                    // Silent error
-                  }
-                }, 300);
-              } else if (classId && userData.class && userData.class.major_id) {
-                // Nếu có class_id và class có major_id, load classes từ major đó
-                const classMajorId = String(userData.class.major_id);
-                setTimeout(async () => {
-                  try {
-                    const classesResponse = await UserApi.getClassesByMajor(classMajorId);
-                    if (classesResponse.success && classesResponse.data) {
-                      const classesList = Array.isArray(classesResponse.data) ? classesResponse.data : [];
-                      setClasses(classesList);
-                    }
-                  } catch (err) {
-                    // Silent error
-                  }
-                }, 300);
-              }
-            } catch (err) {
-              // Silent error
             }
+          } catch (err) {
+            // Silent error
           }
-          
-          // Đánh dấu đã load xong user data
-          setUserDataLoaded(true);
-        } else {
-          toast.error("Không thể tải thông tin người dùng");
-          navigate("/dashboard/users");
         }
-      } catch (err) {
+        
+        setUserDataLoaded(true);
+      } else {
         toast.error("Không thể tải thông tin người dùng");
         navigate("/dashboard/users");
-      } finally {
-        setLoadingUser(false);
       }
-    };
-    
+    } catch (err) {
+      toast.error("Không thể tải thông tin người dùng");
+      navigate("/dashboard/users");
+    } finally {
+      setLoadingUser(false);
+    }
+  }, [id, navigate]);
+
+  useEffect(() => {
+    if (id && !/^\d+$/.test(id)) {
+      toast.error("Không tìm thấy người dùng.");
+      navigate("/dashboard/users");
+      return;
+    }
+
     if (id) {
       fetchUserData();
     }
-  }, [id, navigate]);
+  }, [id, navigate, fetchUserData]);
 
   // Lấy danh sách faculties
   useEffect(() => {
@@ -276,8 +239,68 @@ export default function EditUser() {
     fetchClasses();
   }, [user.major_id, userDataLoaded]);
 
+  // Lấy danh sách roles
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await RoleApi.getRoles(1, 100);
+        let roleList = [];
+        if (response?.success && response.data) {
+          if (Array.isArray(response.data)) {
+            roleList = response.data;
+          } else if (Array.isArray(response.data.data)) {
+            roleList = response.data.data;
+          }
+        } else if (Array.isArray(response)) {
+          roleList = response;
+        }
+
+        setRoles(roleList);
+        setUser((prev) => {
+          if (prev.role_id || roleList.length === 0) {
+            return prev;
+          }
+          return { ...prev, role_id: String(roleList[0].role_id) };
+        });
+      } catch (err) {
+        toast.error("Không thể tải danh sách vai trò");
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+  const isValidSelectValue = (name, value) => {
+    if (value === "" || value === null || value === undefined) return true;
+
+    switch (name) {
+      case "faculty_id":
+        return faculties.some((faculty) => String(faculty.faculty_id) === String(value));
+      case "major_id":
+        return majors.some((major) => String(major.major_id) === String(value));
+      case "class_id":
+        return classes.some((cls) => String(cls.class_id) === String(value));
+      case "role_id":
+        return roles.some((role) => String(role.role_id) === String(value));
+      case "status":
+        return value === "0" || value === "1" || value === 0 || value === 1;
+      case "gender":
+        return ["male", "female", "other"].includes(value);
+      default:
+        return true;
+    }
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+
+    if (
+      ["faculty_id", "major_id", "class_id", "role_id", "status", "gender"].includes(name) &&
+      !isValidSelectValue(name, value)
+    ) {
+      toast.error("Giá trị đã chọn không hợp lệ hoặc không còn tồn tại.");
+      return;
+    }
     
     // Reset major_id và class_id khi đổi faculty
     if (name === "faculty_id") {
@@ -412,6 +435,8 @@ export default function EditUser() {
       student_id: "MSSV",
       date_of_birth: "Ngày sinh",
       phone: "Số điện thoại",
+      gender: "Giới tính",
+      role_id: "Vai trò",
       faculty_id: "Khoa",
       major_id: "Ngành",
       class_id: "Lớp",
@@ -528,6 +553,22 @@ export default function EditUser() {
         }
         break;
 
+      case 'gender':
+        if (!value) {
+          newErrors.gender = "Giới tính là bắt buộc.";
+        } else {
+          delete newErrors.gender;
+        }
+        break;
+
+      case 'role_id':
+        if (!value) {
+          newErrors.role_id = "Vai trò là bắt buộc.";
+        } else {
+          delete newErrors.role_id;
+        }
+        break;
+
       default:
         break;
     }
@@ -561,6 +602,14 @@ export default function EditUser() {
       newErrors.status = "Trạng thái là bắt buộc.";
     }
 
+    if (!user.gender) {
+      newErrors.gender = "Giới tính là bắt buộc.";
+    }
+
+    if (!user.role_id) {
+      newErrors.role_id = "Vai trò là bắt buộc.";
+    }
+
     if (user.password && user.password.trim() !== "") {
       if (user.password.length < 6) {
         newErrors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
@@ -576,6 +625,10 @@ export default function EditUser() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    if (loading || uploadingImage) {
+      return;
+    }
+
     setErrors({});
 
     if (!validateForm()) {
@@ -608,10 +661,13 @@ export default function EditUser() {
         student_id: user.student_id || null,
         date_of_birth: user.date_of_birth || null,
         phone: user.phone || null,
+        gender: user.gender,
+        role_id: user.role_id ? Number(user.role_id) : null,
         faculty_id: user.faculty_id || null,
         major_id: user.major_id || null,
         class_id: user.class_id || null,
         status: user.status,
+        last_known_at: user.last_known_at || null,
       };
 
       // Chỉ thêm password nếu có nhập
@@ -635,6 +691,12 @@ export default function EditUser() {
       }
     } catch (error) {
       if (error.response) {
+        if (error.response.status === 409) {
+          const errorMessage = error.response.data?.message || "Thông tin đã được cập nhật ở phiên khác. Đang tải lại dữ liệu...";
+          toast.error(errorMessage, { duration: 3000 });
+          await fetchUserData();
+          return;
+        }
         if (error.response.status === 422) {
           const responseData = error.response.data || {};
           const validationErrors = responseData.errors || {};
@@ -836,6 +898,57 @@ export default function EditUser() {
                   </select>
                   {errors.status && (
                     <p className="mt-1 text-sm text-red-600">{Array.isArray(errors.status) ? errors.status[0] : errors.status}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block mb-1 font-medium text-gray-700">Giới tính *</label>
+                  <select
+                    name="gender"
+                    value={user.gender}
+                    onChange={handleChange}
+                    className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
+                      errors.gender
+                        ? "border-red-500 focus:ring-red-500"
+                        : "border-gray-300 focus:ring-blue-500"
+                    }`}
+                    required
+                  >
+                    <option value="male">Nam</option>
+                    <option value="female">Nữ</option>
+                    <option value="other">Khác</option>
+                  </select>
+                  {errors.gender && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {Array.isArray(errors.gender) ? errors.gender[0] : errors.gender}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block mb-1 font-medium text-gray-700">Vai trò *</label>
+                  <select
+                    name="role_id"
+                    value={user.role_id}
+                    onChange={handleChange}
+                    className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
+                      errors.role_id
+                        ? "border-red-500 focus:ring-red-500"
+                        : "border-gray-300 focus:ring-blue-500"
+                    }`}
+                    required
+                  >
+                    {!roles.length && <option value="">Đang tải vai trò...</option>}
+                    {roles.map((role) => (
+                      <option key={role.role_id} value={String(role.role_id)}>
+                        {role.role_name}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.role_id && (
+                    <p className="mt-1 text-sm text-red-600">
+                      {Array.isArray(errors.role_id) ? errors.role_id[0] : errors.role_id}
+                    </p>
                   )}
                 </div>
 

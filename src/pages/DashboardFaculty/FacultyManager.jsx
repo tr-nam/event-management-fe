@@ -70,9 +70,8 @@ const FacultyManager = () => {
   }, []);
 
   const filteredFaculties = useMemo(() => {
-    return faculties.filter(
-      (faculty) =>
-        faculty.faculty_name.toLowerCase().includes(searchTerm.toLowerCase())
+    return faculties.filter((faculty) =>
+      faculty.faculty_name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [faculties, searchTerm]);
 
@@ -96,7 +95,7 @@ const FacultyManager = () => {
     toast(
       (t) => (
         <div className="flex flex-col">
-          <span>Bạn có chắc muốn xóa khoa này?</span>
+          <span>Bạn có chắc muốn xóa khoa này không?</span>
           <div className="mt-2 flex justify-end gap-2">
             <Button
               size="sm"
@@ -134,10 +133,13 @@ const FacultyManager = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-8 font-['Inter',sans-serif]">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Quản lý Khoa</h1>
-          <p className="text-sm text-gray-500">Danh sách các khoa trong hệ thống</p>
+          <p className="text-sm text-gray-500">
+            Danh sách các khoa trong hệ thống
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/dashboard/faculty/add">
@@ -148,31 +150,33 @@ const FacultyManager = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4">
-        <div className="relative">
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Tìm kiếm
-          </label>
-          <input
-            type="text"
-            placeholder="Tên khoa..."
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
-            className="w-full border border-gray-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <Search size={16} className="absolute left-3 top-8 text-gray-400" />
-        </div>
+      {/* Search */}
+      <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 relative">
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Tìm kiếm
+        </label>
+        <input
+          type="text"
+          placeholder="Nhập tên khoa..."
+          value={searchTerm}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="w-full border border-gray-300 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <Search size={16} className="absolute left-3 top-8 text-gray-400" />
       </div>
 
+      {/* Table */}
       <div className="bg-white rounded-xl shadow-lg overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-4 py-2 text-left">ID</th>
               <th className="px-4 py-2 text-left">Tên Khoa</th>
+              <th className="px-4 py-2 text-left">Mô tả</th>
+
               <th className="px-4 py-2 text-left">Hành động</th>
             </tr>
           </thead>
@@ -194,31 +198,45 @@ const FacultyManager = () => {
                 <tr key={item.faculty_id}>
                   <td className="px-4 py-2">{item.faculty_id}</td>
                   <td className="px-4 py-2">{item.faculty_name}</td>
-                  <td className="px-4 py-2 flex flex-wrap gap-2">
-                    <Link to={`/dashboard/faculty/edit/${item.faculty_id}`}>
-                      <Button variant="outline" size="sm" title="Chỉnh sửa">
-                        <Pencil size={16} />
-                      </Button>
-                    </Link>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      title="Xóa khoa"
-                      onClick={() => handleDelete(item.faculty_id)}
-                    >
-                      <Trash2 size={16} />
-                    </Button>
-                  </td>
+                  <td className="px-4 py-2 max-w-[250px] line-clamp-2">
+    {item.faculty_description}
+</td>
+
+
+                 <td className="px-4 py-2">
+  <div className="flex flex-wrap gap-2">
+    <Link to={`/dashboard/faculty/edit/${item.faculty_id}`}>
+      <Button variant="outline" size="sm" title="Chỉnh sửa">
+        <Pencil size={16} />
+      </Button>
+    </Link>
+    <Button
+      variant="destructive"
+      size="sm"
+      title="Xóa khoa"
+      onClick={() => handleDelete(item.faculty_id)}
+    >
+      <Trash2 size={16} />
+    </Button>
+  </div>
+</td>
+
                 </tr>
               ))
             )}
           </tbody>
         </table>
 
+        {/* Pagination */}
         <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 gap-2 sm:gap-0">
           <div>
-            Hiển thị {currentItems.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0} -{" "}
-            {(currentPage - 1) * itemsPerPage + currentItems.length} / {filteredFaculties.length} kết quả
+            Hiển thị{" "}
+            {currentItems.length > 0
+              ? (currentPage - 1) * itemsPerPage + 1
+              : 0}{" "}
+            -{" "}
+            {(currentPage - 1) * itemsPerPage + currentItems.length} /{" "}
+            {filteredFaculties.length} kết quả
           </div>
           <div className="flex items-center space-x-1">
             <Button

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import EventCard from "../../../components/layouts/Users/EventCard";
 import auth from "../../../api/Auth/auth";
@@ -9,13 +9,22 @@ const RegisteredEventsTab = () => {
   const { userData } = useOutletContext();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const errorToastShown = useRef(false);
+  const POLL_INTERVAL = 2000; // Giảm xuống 2 giây để cập nhật nhanh hơn
 
   useEffect(() => {
-    const fetchRegisteredEvents = async () => {
-      if (!userData?.user_id && !userData?.id) return;
+    let intervalId;
+    let isMounted = true;
+
+    const fetchRegisteredEvents = async (isInitial = false) => {
+      const userId = userData?.user_id || userData?.id;
+      if (!userId || !isMounted) return;
+
+      if (isInitial) {
+        setLoading(true);
+      }
 
       try {
-        const userId = userData.user_id || userData.id;
         const res = await auth.getRegisteredEvents(userId);
         if (res.success) {
           const list = res.data || [];
@@ -43,19 +52,71 @@ const RegisteredEventsTab = () => {
             return !ended && e?.status !== "CheckOut";
           });
 
-          setEvents(active);
-        } else {
+          if (isMounted) {
+            // So sánh với events hiện tại để phát hiện thay đổi trạng thái
+            setEvents((prevEvents) => {
+              // Tìm các event có thay đổi trạng thái
+              const statusChanged = active.some((newEvent) => {
+                const oldEvent = prevEvents.find(
+                  (e) => e.unique_id === newEvent.unique_id
+                );
+                return oldEvent && oldEvent.status !== newEvent.status;
+              });
+
+              // Nếu có thay đổi trạng thái, hiển thị thông báo
+              if (statusChanged && !isInitial) {
+                const changedEvent = active.find((newEvent) => {
+                  const oldEvent = prevEvents.find(
+                    (e) => e.unique_id === newEvent.unique_id
+                  );
+                  return oldEvent && oldEvent.status !== newEvent.status;
+                });
+
+                if (changedEvent) {
+                  if (
+                    changedEvent.status === "CheckIn" &&
+                    prevEvents.find((e) => e.unique_id === changedEvent.unique_id)
+                      ?.status === "Pending"
+                  ) {
+                    toast.success("Check-in thành công!", { duration: 3000 });
+                  } else if (
+                    changedEvent.status === "CheckOut" &&
+                    prevEvents.find((e) => e.unique_id === changedEvent.unique_id)
+                      ?.status === "CheckIn"
+                  ) {
+                    toast.success("Check-out thành công!", { duration: 3000 });
+                  }
+                }
+              }
+
+              return active;
+            });
+            errorToastShown.current = false;
+          }
+        } else if (!errorToastShown.current) {
           toast.error(res?.message || "Không thể tải danh sách sự kiện đã đăng ký");
+          errorToastShown.current = true;
         }
       } catch (err) {
         console.error("Lỗi khi lấy sự kiện đã đăng ký:", err);
-        toast.error("Lỗi khi tải dữ liệu");
+        if (!errorToastShown.current) {
+          toast.error("Lỗi khi tải dữ liệu");
+          errorToastShown.current = true;
+        }
       } finally {
-        setLoading(false);
+        if (isInitial && isMounted) {
+          setLoading(false);
+        }
       }
     };
 
-    fetchRegisteredEvents();
+    fetchRegisteredEvents(true);
+    intervalId = setInterval(() => fetchRegisteredEvents(false), POLL_INTERVAL);
+
+    return () => {
+      isMounted = false;
+      clearInterval(intervalId);
+    };
   }, [userData]);
 
   const handleAction = async (event, action) => {

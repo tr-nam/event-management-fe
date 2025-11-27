@@ -89,7 +89,7 @@ const Profile = () => {
                   {userData?.full_name}
                 </h2>
                 <p className="text-sm sm:text-base text-gray-500">
-                  MSSV: {userData?.username || "—"}
+                  MSSV: {userData?.student_id || "Không có mã "}
                 </p>
               </div>
             </div>

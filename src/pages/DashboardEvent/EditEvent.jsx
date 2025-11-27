@@ -127,10 +127,64 @@ export default function EditEventForm() {
                 : [...prev.faculty_ids, id]
         }));
     };
+    const validateEvent = () => {
+        const {
+            code,
+            title,
+            description,
+            type,
+            startTime,
+            endTime,
+            location,
+            faculty_ids,
+            points_id,
+            semesterId,
+            coverFile,
+            coverURL
+        } = event;
 
+        // Mã sự kiện
+        if (!code) return "⚠ Mã sự kiện không được để trống!";
+        if (code.length > 20) return "⚠ Mã sự kiện không quá 20 ký tự!";
+        if (!/^[a-zA-Z0-9_-]+$/.test(code)) return "⚠ Mã sự kiện chỉ được chứa chữ, số, gạch dưới hoặc gạch ngang!";
+
+        // Tiêu đề
+        if (!title) return "⚠ Tiêu đề không được để trống!";
+        if (title.length > 200) return "⚠ Tiêu đề không quá 200 ký tự!";
+
+        // Mô tả
+        if (description.length > 500) return "⚠ Mô tả không quá 500 ký tự!";
+
+        // Loại sự kiện
+        if (!type) return "⚠ Vui lòng chọn loại sự kiện!";
+
+        // Thời gian
+        if (!startTime) return "⚠ Vui lòng chọn thời gian bắt đầu!";
+        if (!endTime) return "⚠ Vui lòng chọn thời gian kết thúc!";
+        if (new Date(startTime) <= new Date()) return "⚠ Thời gian bắt đầu phải sau thời điểm hiện tại!";
+        if (new Date(endTime) <= new Date(startTime)) return "⚠ Thời gian kết thúc phải sau thời gian bắt đầu!";
+
+        // Địa điểm
+        if (!location) return "⚠ Vui lòng nhập địa điểm!";
+
+        // Đơn vị tổ chức
+        if (!faculty_ids || faculty_ids.length === 0) return "⚠ Vui lòng chọn ít nhất 1 đơn vị tổ chức!";
+
+        // Điểm & Học kỳ
+        if (!points_id) return "⚠ Vui lòng chọn điểm rèn luyện!";
+        if (!semesterId) return "⚠ Vui lòng chọn học kỳ!";
+
+        // Ảnh bìa
+        if (coverFile && coverFile.size > 5*1024*1024) return "⚠ Ảnh bìa không quá 5MB!";
+        if (coverURL && !/^https?:\/\/.+\.(jpg|jpeg|png|gif)$/i.test(coverURL)) return "⚠ URL ảnh không hợp lệ!";
+
+        return null; // Hợp lệ
+    };
     // === Submit form ===
     const handleUpdateEvent = async (e) => {
         e.preventDefault();
+        const errorMsg = validateEvent();
+        if (errorMsg) return toast.error(errorMsg);
         try {
             await updateEvent(id, event);
             toast.success("Sự kiện đã được cập nhật thành công!");

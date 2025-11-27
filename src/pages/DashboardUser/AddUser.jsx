@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import UserApi from "../../api/User/user.js";
+import RoleApi from "../../api/Role/role.js";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui/button.jsx";
 import { Upload, X, Eye, EyeOff } from "lucide-react";
@@ -14,6 +15,7 @@ export default function AddUser() {
   const [faculties, setFaculties] = useState([]);
   const [majors, setMajors] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [avatarFile, setAvatarFile] = useState(null);
@@ -32,6 +34,8 @@ export default function AddUser() {
     major_id: "",
     class_id: "",
     status: 1,
+    gender: "male",
+    role_id: "",
   });
 
   // Lấy danh sách faculties
@@ -61,12 +65,31 @@ export default function AddUser() {
       }
       try {
         const response = await UserApi.getMajorsByFaculty(user.faculty_id);
-        if (response.success && response.data) {
-          setMajors(Array.isArray(response.data) ? response.data : []);
+        console.log("Majors response:", response);
+        
+        let majorsList = [];
+        if (response?.success && response.data) {
+          // Nếu là paginated response, data sẽ có structure { data: [...], current_page: ... }
+          if (response.data.data && Array.isArray(response.data.data)) {
+            majorsList = response.data.data;
+          } else if (Array.isArray(response.data)) {
+            majorsList = response.data;
+          }
         } else if (Array.isArray(response)) {
-          setMajors(response);
+          majorsList = response;
+        } else if (response?.data) {
+          // Handle nested data structure
+          if (response.data.data && Array.isArray(response.data.data)) {
+            majorsList = response.data.data;
+          } else if (Array.isArray(response.data)) {
+            majorsList = response.data;
+          }
         }
+        
+        console.log("Majors list:", majorsList);
+        setMajors(majorsList);
       } catch (err) {
+        console.error("Error fetching majors:", err);
         toast.error("Không thể tải danh sách ngành");
         setMajors([]);
       }
@@ -83,12 +106,31 @@ export default function AddUser() {
       }
       try {
         const response = await UserApi.getClassesByMajor(user.major_id);
-        if (response.success && response.data) {
-          setClasses(Array.isArray(response.data) ? response.data : []);
+        console.log("Classes response (AddUser):", response);
+        
+        let classesList = [];
+        if (response?.success && response.data) {
+          // Nếu là paginated response, data sẽ có structure { data: [...], current_page: ... }
+          if (response.data.data && Array.isArray(response.data.data)) {
+            classesList = response.data.data;
+          } else if (Array.isArray(response.data)) {
+            classesList = response.data;
+          }
         } else if (Array.isArray(response)) {
-          setClasses(response);
+          classesList = response;
+        } else if (response?.data) {
+          // Handle nested data structure
+          if (response.data.data && Array.isArray(response.data.data)) {
+            classesList = response.data.data;
+          } else if (Array.isArray(response.data)) {
+            classesList = response.data;
+          }
         }
+        
+        console.log("Classes list (AddUser):", classesList);
+        setClasses(classesList);
       } catch (err) {
+        console.error("Error fetching classes:", err);
         toast.error("Không thể tải danh sách lớp");
         setClasses([]);
       }
@@ -96,9 +138,69 @@ export default function AddUser() {
     fetchClasses();
   }, [user.major_id]);
 
+  // Lấy danh sách roles
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await RoleApi.getRoles(1, 100);
+        let roleList = [];
+        if (response?.success && response.data) {
+          if (Array.isArray(response.data)) {
+            roleList = response.data;
+          } else if (Array.isArray(response.data.data)) {
+            roleList = response.data.data;
+          }
+        } else if (Array.isArray(response)) {
+          roleList = response;
+        }
+
+        setRoles(roleList);
+
+        setUser((prev) => {
+          if (prev.role_id || roleList.length === 0) {
+            return prev;
+          }
+          return { ...prev, role_id: String(roleList[0].role_id) };
+        });
+      } catch (err) {
+        toast.error("Không thể tải danh sách vai trò");
+      }
+    };
+
+    fetchRoles();
+  }, []);
+
+
+  const isValidSelectValue = (name, value) => {
+    if (value === "" || value === null || value === undefined) return true;
+    switch (name) {
+      case "faculty_id":
+        return faculties.some((faculty) => String(faculty.faculty_id) === String(value));
+      case "major_id":
+        return majors.some((major) => String(major.major_id) === String(value));
+      case "class_id":
+        return classes.some((cls) => String(cls.class_id) === String(value));
+      case "role_id":
+        return roles.some((role) => String(role.role_id) === String(value));
+      case "status":
+        return value === "0" || value === "1" || value === 0 || value === 1;
+      case "gender":
+        return ["male", "female", "other"].includes(value);
+      default:
+        return true;
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+
+    if (
+      ["faculty_id", "major_id", "class_id", "role_id", "status", "gender"].includes(name) &&
+      !isValidSelectValue(name, value)
+    ) {
+      toast.error("Giá trị đã chọn không hợp lệ hoặc không còn tồn tại.");
+      return;
+    }
     
     // Reset major_id và class_id khi đổi faculty
     if (name === "faculty_id") {
@@ -257,6 +359,8 @@ export default function AddUser() {
       major_id: "Ngành",
       class_id: "Lớp",
       status: "Trạng thái",
+      gender: "Giới tính",
+      role_id: "Vai trò",
     };
     return labels[fieldName] || fieldName;
   };
@@ -374,6 +478,22 @@ export default function AddUser() {
         }
         break;
 
+      case 'gender':
+        if (!value) {
+          newErrors.gender = "Giới tính là bắt buộc.";
+        } else {
+          delete newErrors.gender;
+        }
+        break;
+
+      case 'role_id':
+        if (!value) {
+          newErrors.role_id = "Vai trò là bắt buộc.";
+        } else {
+          delete newErrors.role_id;
+        }
+        break;
+
       default:
         break;
     }
@@ -417,6 +537,16 @@ export default function AddUser() {
     // Trạng thái
     if (user.status === "" || user.status === null || user.status === undefined) {
       newErrors.status = "Trạng thái là bắt buộc.";
+    }
+
+    // Giới tính
+    if (!user.gender) {
+      newErrors.gender = "Giới tính là bắt buộc.";
+    }
+
+    // Vai trò
+    if (!user.role_id) {
+      newErrors.role_id = "Vai trò là bắt buộc.";
     }
 
     // Tên đăng nhập
@@ -534,6 +664,8 @@ export default function AddUser() {
         faculty_id: user.faculty_id || null,
         major_id: user.major_id || null,
         class_id: user.class_id || null,
+        gender: user.gender,
+        role_id: user.role_id ? Number(user.role_id) : null,
       };
 
       const res = await UserApi.createUser(submitData);
@@ -755,6 +887,53 @@ export default function AddUser() {
                 </div>
 
                 <div>
+                  <label className="block mb-1 font-medium text-gray-700">Giới tính *</label>
+                  <select
+                    name="gender"
+                    value={user.gender}
+                    onChange={handleChange}
+                    className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
+                      errors.gender 
+                        ? "border-red-500 focus:ring-red-500" 
+                        : "border-gray-300 focus:ring-blue-500"
+                    }`}
+                    required
+                  >
+                    <option value="male">Nam</option>
+                    <option value="female">Nữ</option>
+                    <option value="other">Khác</option>
+                  </select>
+                  {errors.gender && (
+                    <p className="mt-1 text-sm text-red-600">{Array.isArray(errors.gender) ? errors.gender[0] : errors.gender}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block mb-1 font-medium text-gray-700">Vai trò *</label>
+                  <select
+                    name="role_id"
+                    value={user.role_id}
+                    onChange={handleChange}
+                    className={`w-full border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 ${
+                      errors.role_id 
+                        ? "border-red-500 focus:ring-red-500" 
+                        : "border-gray-300 focus:ring-blue-500"
+                    }`}
+                    required
+                  >
+                    {!roles.length && <option value="">Đang tải vai trò...</option>}
+                    {roles.map((role) => (
+                      <option key={role.role_id} value={role.role_id}>
+                        {role.role_name}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.role_id && (
+                    <p className="mt-1 text-sm text-red-600">{Array.isArray(errors.role_id) ? errors.role_id[0] : errors.role_id}</p>
+                  )}
+                </div>
+
+                <div>
                   <label className="block mb-1 font-medium text-gray-700">Ngày sinh</label>
                   <input
                     type="date"
@@ -937,6 +1116,7 @@ export default function AddUser() {
                     <p className="mt-1 text-sm text-red-600">{Array.isArray(errors.class_id) ? errors.class_id[0] : errors.class_id}</p>
                   )}
                 </div>
+
               </div>
             </div>
 

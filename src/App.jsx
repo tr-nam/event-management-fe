@@ -55,6 +55,9 @@ import EditClass from "./pages/DashboardClass/EditClass.jsx";
 import FacultyManager from "./pages/DashboardFaculty/FacultyManager.jsx";
 import AddFaculty from "./pages/DashboardFaculty/AddFaculty.jsx";
 import EditFaculty from "./pages/DashboardFaculty/EditFaculty.jsx";
+import MajorManager from "./pages/DashboardMajor/MajorManager.jsx";
+import AddMajor from "./pages/DashboardMajor/AddMajor.jsx";
+import EditMajor from "./pages/DashboardMajor/EditMajor.jsx";
 import EventStatistics from "./pages/DashboardStatistics/EventStatistics.jsx";
 import DashboardVolunteers from "./pages/DashboardVolunteers";
 import CheckIn from "./components/layouts/DashboardVolunteers/CheckIn";
@@ -62,12 +65,7 @@ import CheckOut from "./components/layouts/DashboardVolunteers/CheckOut";
 import UserManager from "./pages/DashboardUser/UserManager.jsx";
 import AddUser from "./pages/DashboardUser/AddUser.jsx";
 import EditUser from "./pages/DashboardUser/EditUser.jsx";
-import PermissionManager from "./pages/DashboardPermission/PermissionManager.jsx";
-import AddRole from "./pages/DashboardPermission/AddRole.jsx";
-import EditRole from "./pages/DashboardPermission/EditRole.jsx";
-import AddPermission from "./pages/DashboardPermission/AddPermission.jsx";
-import EditPermission from "./pages/DashboardPermission/EditPermission.jsx";
-
+import EventAttendancePage from "./pages/DashboardEvent/EventAttendancePage.jsx";
 // --- Others ---
 import Home from "./pages/Home";
 import EventDetail from "./pages/EventDetail";
@@ -133,6 +131,8 @@ function App() {
               <Route path="events/view/:id" element={<EventView />} />
               <Route path="statistics/:eventId" element={<EventStatistics />} />
 
+              <Route path="events/:eventId/attendance" element={<EventAttendancePage />} />
+
               <Route
                 path="events/:id/addeventsession"
                 element={<AddEventSession />}
@@ -177,17 +177,15 @@ function App() {
               <Route path="users" element={<UserManager />} />
               <Route path="users/add" element={<AddUser />} />
               <Route path="users/edit/:id" element={<EditUser />} />
-              <Route path="permissions" element={<PermissionManager />} />
-              <Route path="permissions/roles/add" element={<AddRole />} />
-              <Route path="permissions/roles/edit/:id" element={<EditRole />} />
-              <Route path="permissions/permissions/add" element={<AddPermission />} />
-              <Route path="permissions/permissions/edit/:id" element={<EditPermission />} />
               <Route path="class" element={<ClassManager />} />
               <Route path="class/add" element={<AddClass />} />
               <Route path="class/edit/:id" element={<EditClass />} />
               <Route path="faculty" element={<FacultyManager />} />
               <Route path="faculty/add" element={<AddFaculty />} />
               <Route path="faculty/edit/:id" element={<EditFaculty />} />
+              <Route path="major" element={<MajorManager />} />
+              <Route path="major/add" element={<AddMajor />} />
+              <Route path="major/edit/:id" element={<EditMajor />} />
             </Route>
 
             {/* ----------- PUBLIC & PROFILE (Layout có Header/Footer) ----------- */}
