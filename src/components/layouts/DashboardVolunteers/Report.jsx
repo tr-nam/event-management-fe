@@ -13,8 +13,9 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ClipboardList, Pencil, Trash2, Save, Loader2 } from "lucide-react";
-import { reportShift, getReportShift, updateReportShift, deletReportShift } from '@/api/Volunteers/dashboard';
+import { reportShift, updateReportShift, deletReportShift } from '@/api/Volunteers/dashboard';
 import { toast } from 'react-toastify';
+import { useReportShift } from '@/hooks/useReportShift';
 
 const Report = () => {
     const [reportContent, setReportContent] = useState("");
@@ -25,29 +26,20 @@ const Report = () => {
     const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-    // Load dữ liệu khi vào trang
-    useEffect(() => {
-        fetchReport();
-    }, []);
+    const { data, isError, error } = useReportShift();
 
-    const fetchReport = async () => {
-        try {
-            setIsLoading(true);
-            const response = await getReportShift();
-            // Giả sử backend trả về data null nếu chưa có báo cáo
-            if (response.data && response.data.data) {
-                setReportContent(response.data.data.content);
-                setHasReport(true);
-            } else {
-                setReportContent("");
-                setHasReport(false);
-            }
-        } catch (error) {
-            console.error("Lỗi lấy báo cáo:", error);
-        } finally {
+    useEffect(() => {
+        if (data && data.data) {
+            // Trường hợp 1: Có dữ liệu báo cáo
+            setReportContent(data.data.content);
+            setHasReport(true);
             setIsLoading(false);
+        } else if (isError) {
+            setReportContent("");
+            setHasReport(false);
         }
-    };
+        setIsLoading(false);
+    }, [data, isError, error]);
 
     // Validate nội dung
     const validateContent = () => {
