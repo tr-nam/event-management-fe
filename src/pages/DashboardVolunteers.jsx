@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Overview from "@/components/layouts/DashboardVolunteers/Overview";
 import Event from "@/components/layouts/DashboardVolunteers/Event";
 import Attendance from "@/components/layouts/DashboardVolunteers/Attendance";
@@ -15,8 +16,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Megaphone } from "lucide-react";
 import { useStats } from "@/hooks/useStats";
+import { useAuth } from "@/pages/Auth/AuthContext.jsx";
 
 const DashboardVolunteers = () => {
+    const navigate = useNavigate();
+    const { user, refreshAccess } = useAuth();
     const [session, setSession] = useState(null);
     const [event, setEvent] = useState(null);
     const [notification, setNotification] = useState({ success: null, message: "", isInitialized: false, });
@@ -43,6 +47,21 @@ const DashboardVolunteers = () => {
 
             } catch (error) {
                 console.error(error);
+                // Nếu lỗi 403, refresh access và kiểm tra lại quyền
+                if (error.response?.status === 403) {
+                    await refreshAccess();
+                    // Đợi một chút để access được cập nhật
+                    setTimeout(() => {
+                        const allowedTabs = user?.access?.allowed_tabs || [];
+                        if (!allowedTabs.includes('volunteers')) {
+                            navigate('/');
+                            return;
+                        }
+                        // Nếu vẫn có quyền, reload lại data
+                        fetchData();
+                    }, 500);
+                    return;
+                }
                 setNotification({
                     success: false,
                     message: "Lỗi khi tải dữ liệu",
@@ -51,7 +70,17 @@ const DashboardVolunteers = () => {
             }
         };
         fetchData();
-    }, []);
+
+        // Lắng nghe event access-refreshed để reload data
+        const handleAccessRefreshed = () => {
+            fetchData();
+        };
+        window.addEventListener('access-refreshed', handleAccessRefreshed);
+
+        return () => {
+            window.removeEventListener('access-refreshed', handleAccessRefreshed);
+        };
+    }, [navigate, refreshAccess, user]);
 
     const { data: stats } = useStats(session?.event_id);
     const closeNotification = () => setNotification({ success: null, message: "" });

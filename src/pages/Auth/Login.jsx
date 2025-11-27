@@ -1,16 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { X, Eye, EyeOff } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
-import authService from '../../api/Auth/auth.js';
-import { useAuth } from './AuthContext.jsx';
+import React, { useState, useEffect } from "react";
+import { X, Eye, EyeOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+import authService from "../../api/Auth/auth.js";
+import { useAuth } from "./AuthContext.jsx";
+
+const getLandingRoute = (access) => {
+  const tabs = access?.allowed_tabs || [];
+  if (tabs.includes("dashboard")) return "/dashboard";
+  if (tabs.includes("events")) return "/dashboard/events";
+  if (tabs.includes("volunteers")) return "/dashboard/volunteers";
+  if (tabs.includes("banners")) return "/dashboard/banners";
+  if (tabs.includes("notification")) return "/dashboard/notification";
+  if (tabs.includes("users")) return "/dashboard/users";
+  return "/";
+};
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const { login: authLogin, isAuthenticated } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({ username: '', password: '' });
+  const [formData, setFormData] = useState({ username: "", password: "" });
   const [loading, setLoading] = useState(false);
 
   const primaryColor = 'bg-sky-700 hover:bg-sky-800';
@@ -34,6 +45,7 @@ const LoginPage = () => {
 
       if (result?.token && result?.user) {
         const mustChangePassword = Boolean(result.user.must_change_password);
+        const landingRoute = getLandingRoute(result.access ?? result.user?.access);
 
         toast.remove(); // 🔥 Ngăn spam toast
         toast.success('Đăng nhập thành công 🎉', {
@@ -44,21 +56,22 @@ const LoginPage = () => {
             fontWeight: 600,
           },
           iconTheme: {
-            primary: '#0ea5e9',
-            secondary: '#fff',
+            primary: "#0ea5e9",
+            secondary: "#fff",
           },
         });
 
         setTimeout(() => {
-          navigate(mustChangePassword ? '/change-password' : '/');
+          const targetRoute = mustChangePassword ? "/change-password" : landingRoute;
+          navigate(targetRoute);
         }, 1000);
       } else {
         toast.remove();
         toast.error(result?.message || 'Đăng nhập thất bại, vui lòng thử lại.', {
           style: {
-            borderRadius: '10px',
-            background: '#fee2e2',
-            color: '#991b1b',
+            borderRadius: "10px",
+            background: "#fee2e2",
+            color: "#991b1b",
             fontWeight: 600,
           },
         });
@@ -67,9 +80,9 @@ const LoginPage = () => {
       toast.remove();
       toast.error(err.message || 'Lỗi đăng nhập, vui lòng thử lại.', {
         style: {
-          borderRadius: '10px',
-          background: '#fee2e2',
-          color: '#991b1b',
+          borderRadius: "10px",
+          background: "#fee2e2",
+          color: "#991b1b",
           fontWeight: 600,
         },
       });

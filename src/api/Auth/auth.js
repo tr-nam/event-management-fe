@@ -67,28 +67,28 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => {
-    
+
     return response;
   },
   (error) => {
     const { response } = error;
 
     if (response) {
-    
+
       if (response.status === 401) {
         console.warn("Token đã hết hạn hoặc không hợp lệ. Đang đăng xuất...");
-        
- 
+
+
         removeToken();
         removeUser();
 
-    
+
         if (window.location.pathname !== '/login') {
             window.location.href = "/login";
         }
       }
     }
-    
+
     return Promise.reject(error);
   }
 );
@@ -97,8 +97,8 @@ api.interceptors.response.use(
 async function login({ username, password }) {
   try {
     const res = await api.post("/login", { username, password });
-    return res.data; 
-   
+    return res.data;
+
   } catch (err) {
     if (err.response) return err.response.data;
     return { success: false, message: "Lỗi kết nối server" };
@@ -192,6 +192,9 @@ export default {
   login,
   logout,
   getProfile,
+  getAccessMap,
+
+  // password reset
   sendResetCode,
   verifyResetCode,
   resetPassword,
@@ -207,3 +210,13 @@ export default {
   getUser,
   removeUser,
 };
+
+async function getAccessMap() {
+  try {
+    const res = await api.get("/access-map");
+    return res.data;
+  } catch (err) {
+    if (err.response) return err.response.data;
+    return { success: false, message: "Không thể tải quyền truy cập" };
+  }
+}
