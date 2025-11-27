@@ -37,61 +37,56 @@ const navItems = [
 const Header = () => {
   const { isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
-  const [unreadCount, setUnreadCount] = useState(0);
 
-  // 🔹 Lấy số thông báo chưa đọc + polling
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [userData, setUserData] = useState(null);
+
+  // 🔹 Lấy profile + số thông báo chưa đọc
   useEffect(() => {
     let intervalId;
 
-    const fetchUnreadCount = async (id) => {
-      if (!id) return;
-      try {
-        const res = await userNotificationApi.countUnread(id);
-        if (res?.count !== undefined) {
-          setUnreadCount(res.count);
-        }
-      } catch (error) {
-        console.error("Không thể tải số lượng thông báo chưa đọc:", error);
-      }
-    };
-
-    const initialize = async () => {
+    const fetchProfileAndNotifications = async () => {
       if (!isLoggedIn) {
+        setUserData(null);
         setUnreadCount(0);
         return;
       }
+
       try {
         const profileRes = await authApi.getProfile();
-        if (profileRes.success && profileRes.data.user_id) {
-          const id = profileRes.data.user_id;
-          fetchUnreadCount(id); // Gọi lần đầu
-          intervalId = setInterval(() => fetchUnreadCount(id), NOTIFICATION_REFRESH_INTERVAL);
-        } else {
-          setUnreadCount(0);
+        if (profileRes.success) {
+          const user = profileRes.data;
+          setUserData(user);
+
+          // Lấy số thông báo chưa đọc lần đầu
+          const countRes = await userNotificationApi.countUnread(user.user_id);
+          setUnreadCount(countRes.count || 0);
+
+          // Polling định kỳ
+          intervalId = setInterval(async () => {
+            const cRes = await userNotificationApi.countUnread(user.user_id);
+            setUnreadCount(cRes.count || 0);
+          }, NOTIFICATION_REFRESH_INTERVAL);
         }
       } catch (error) {
-        console.error("Lỗi khi lấy profile:", error);
-        setUnreadCount(0);
+        console.error("Lỗi khi lấy profile hoặc thông báo:", error);
       }
     };
 
-    initialize();
+    fetchProfileAndNotifications();
 
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
   }, [isLoggedIn]);
 
-  // 🔹 Lắng nghe sự kiện "notification-updated" từ NotificationDetail
+  // 🔹 Lắng nghe sự kiện cập nhật thông báo
   useEffect(() => {
     const refreshUnread = async () => {
+      if (!userData?.user_id) return;
       try {
-        const profileRes = await authApi.getProfile();
-        if (profileRes.success) {
-          const id = profileRes.data.user_id;
-          const res = await userNotificationApi.countUnread(id);
-          setUnreadCount(res.count || 0);
-        }
+        const res = await userNotificationApi.countUnread(userData.user_id);
+        setUnreadCount(res.count || 0);
       } catch (e) {
         console.error("Không thể cập nhật badge thông báo", e);
       }
@@ -99,11 +94,12 @@ const Header = () => {
 
     window.addEventListener("notification-updated", refreshUnread);
     return () => window.removeEventListener("notification-updated", refreshUnread);
-  }, []);
+  }, [userData]);
 
   const handleLogout = () => {
     logout();
     setUnreadCount(0);
+    setUserData(null);
     navigate("/");
   };
 
@@ -156,7 +152,7 @@ const Header = () => {
                   <Button variant="ghost" className="flex items-center focus:outline-none rounded-full p-0">
                     <img
                       className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border-2 border-gray-300 hover:border-blue-400 transition"
-                      src="https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT"
+                      src={userData?.avatar_url || "https://placehold.co/100x100/A3A3A3/FFFFFF?text=AVT"}
                       alt="Ảnh đại diện"
                       onError={(e) => {
                         e.target.onerror = null;
