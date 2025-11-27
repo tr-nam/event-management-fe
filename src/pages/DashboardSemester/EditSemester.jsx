@@ -1,4 +1,3 @@
-// src/pages/DashboardSemester/EditSemester.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import SemesterAPI from "@/api/Semester/semester";
@@ -56,15 +55,28 @@ export default function EditSemester() {
     e.preventDefault();
     try {
       const res = await SemesterAPI.updateSemester(id, semester);
-      if (res.success !== false) {
-        toast.success("Cập nhật học kỳ thành công");
-        navigate("/dashboard/semesters");
-      } else {
-        toast.error(res.message || "Cập nhật thất bại");
+      
+      // Trường hợp API trả về 200 nhưng logic báo lỗi (success: false)
+      if (res && res.success === false) {
+         toast.error(res.message || "Cập nhật thất bại");
+         return;
       }
+
+      // Trường hợp thành công
+      toast.success("Cập nhật học kỳ thành công");
+      navigate("/dashboard/semesters");
+
     } catch (error) {
-      console.error(error);
-      toast.error("Lỗi khi cập nhật học kỳ");
+      console.error("Lỗi update:", error);
+      
+      // ⭐️ FIX LỖI Ở ĐÂY: Lấy message từ response của Backend
+      if (error.response && error.response.data && error.response.data.message) {
+        // Hiển thị thông báo lỗi cụ thể từ Backend (ví dụ: Ngày bắt đầu không hợp lệ)
+        toast.error(error.response.data.message);
+      } else {
+        // Fallback nếu không có message từ backend
+        toast.error("Lỗi khi cập nhật học kỳ (Lỗi máy chủ)");
+      }
     }
   };
 

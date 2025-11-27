@@ -16,7 +16,10 @@ import { toast } from "react-hot-toast";
 import notificationApi from "@/api/Notifications/notifications"; 
 import { Link } from "react-router-dom";
 
-// ⭐️ HÀM PHÂN TRANG GỌN (Giữ nguyên logic của bạn)
+// --- CẤU HÌNH MENU LỌC (Đồng bộ với AddNotification) ---
+const typeOptions = ["Tất cả", "Hệ thống", "Sự kiện", "Bảo trì"];
+const statusOptions = ["Tất cả", "Đã duyệt", "Chờ duyệt", "Đã từ chối"];
+
 const generatePagination = (currentPage, totalPages) => {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -46,14 +49,12 @@ const generatePagination = (currentPage, totalPages) => {
   ];
 };
 
-
 const NotificationManager = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  // ⭐️ THAY ĐỔI: State lưu trữ object {id, status}
+  // State lựa chọn
   const [selectedItems, setSelectedItems] = useState([]);
-  // State chỉ lưu các mục hợp lệ (đã duyệt) để gửi
   const [validItemsToSend, setValidItemsToSend] = useState([]);
 
   // Filters
@@ -72,45 +73,51 @@ const NotificationManager = () => {
   const [sendType, setSendType] = useState("all");
   const [studentListInput, setStudentListInput] = useState("");
 
-  const typeOptions = ["Tất cả", "Hệ thống", "Sự kiện", "Bảo trì"];
-  const statusOptions = ["Tất cả", "Đã duyệt", "Chờ duyệt", "Đã từ chối"];
-
-  // Fetch notifications (Logic phân trang server đã đúng)
+  // --- HÀM FETCH DỮ LIỆU (Đã sửa logic Mapping) ---
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
     try {
+      // 1. Ánh xạ LOẠI (Theo AddNotification)
+      const typeMapping = {
+        "Tất cả": null,
+        "Hệ thống": "general",
+        "Sự kiện": "event",
+        "Bảo trì": "maintenance"
+      };
+
+      // 2. Ánh xạ TRẠNG THÁI (Theo AddNotification: 1=Duyệt, 0=Chờ, 3=Từ chối)
+      const statusMapping = {
+        "Tất cả": null,
+        "Đã duyệt": 1,
+        "Chờ duyệt": 0,
+        "Đã từ chối": 3 
+      };
+
       const params = {
         page: currentPage,
         limit: itemsPerPage,
         searchTerm: searchTerm || null,
-        type: selectedType === "Tất cả" ? null : selectedType,
-        status: selectedStatus === "Tất cả" ? null : selectedStatus,
+        type: typeMapping[selectedType],
+        status: statusMapping[selectedStatus],
       };
       
       const res = await notificationApi.getNotifications(params);
 
       if (res?.success) {
-        const mappedNotifications = res.data.map((item) => ({
-          ...item,
-          notifications_type:
-            item.notifications_type === "general"
-              ? "Hệ thống"
-              : item.notifications_type,
-        }));
-        setNotifications(mappedNotifications);
+        // Lưu nguyên bản data từ API, việc hiển thị tiếng Việt xử lý ở phần render
+        setNotifications(res.data);
         
         setCurrentPage(res.meta.current_page);
         setTotalPages(res.meta.last_page);
         setPaginationMeta({
           total: res.meta.total,
-          from: res.meta.from,
-          to: res.meta.to,
+          from: res.meta?.from || 0,
+          to: res.meta?.to || 0,
         });
       } else {
         toast.error(res.message || "Không thể tải thông báo", { id: "fetch-error" });
         setNotifications([]);
         setTotalPages(0);
-        setPaginationMeta({ total: 0, from: 0, to: 0 });
       }
     } catch (err) {
       console.error(err);
@@ -137,33 +144,24 @@ const NotificationManager = () => {
     }
   };
 
-  // ⭐️ THAY ĐỔI: toggleSelect giờ nhận cả 'item'
+  // Logic chọn item
   const toggleSelect = (item) => {
     setSelectedItems((prev) =>
-      // Kiểm tra xem item đã tồn tại trong mảng chưa
       prev.some(x => x.id === item.notification_id)
-        // Nếu rồi -> Loại bỏ
         ? prev.filter((x) => x.id !== item.notification_id)
-        // Nếu chưa -> Thêm object {id, status}
         : [...prev, { id: item.notification_id, status: item.status }]
     );
   };
 
-  // ⭐️ THAY ĐỔI: toggleSelectAll cũng dùng logic object
   const toggleSelectAll = () => {
-    // Lấy tất cả item trên trang hiện tại
     const pageItems = currentItems.map(item => ({ id: item.notification_id, status: item.status }));
     const pageIds = pageItems.map(item => item.id);
     const selectedPageIds = selectedItems.map(item => item.id);
-
-    // Kiểm tra xem tất cả item trên trang đã được chọn chưa
     const allOnPageSelected = pageIds.every((id) => selectedPageIds.includes(id));
 
     if (allOnPageSelected) {
-      // Nếu rồi -> Bỏ chọn tất cả item của trang này
       setSelectedItems((prev) => prev.filter((item) => !pageIds.includes(item.id)));
     } else {
-      // Nếu chưa -> Thêm các item của trang này (tránh trùng lặp)
       setSelectedItems((prev) => {
         const newItems = pageItems.filter(pItem => !prev.some(sItem => sItem.id === pItem.id));
         return [...prev, ...newItems];
@@ -171,7 +169,7 @@ const NotificationManager = () => {
     }
   };
 
-  // ⭐️ THAY ĐỔI: handleDelete lọc theo 'item.id'
+  // Xóa thông báo
   const handleDelete = (id) => {
     toast(
       (t) => (
@@ -192,9 +190,7 @@ const NotificationManager = () => {
                     toast.error(res.message || "Xóa thất bại", { id: "delete-error" });
                   } else {
                     toast.success("Xóa thông báo thành công!");
-                    // Lọc ra khỏi state đã chọn
                     setSelectedItems((prev) => prev.filter(item => item.id !== id));
-                    
                     if (currentItems.length === 1 && currentPage > 1) {
                       setCurrentPage(currentPage - 1);
                     } else {
@@ -215,7 +211,7 @@ const NotificationManager = () => {
     );
   };
 
-  // Import Excel (Không đổi)
+  // Import Excel
   const handleImport = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -234,125 +230,86 @@ const NotificationManager = () => {
     } catch (err) {
       toast.dismiss();
       console.error(err);
-      toast.error("Không thể import file, vui lòng kiểm tra định dạng!", {
-        id: "import-format-error",
-      });
+      toast.error("Lỗi định dạng file!", { id: "import-format-error" });
     } finally {
       e.target.value = null;
     }
   };
 
-  // ⭐️⭐️⭐️ FIX BUG CỦA BẠN NẰM Ở ĐÂY ⭐️⭐️⭐️
+  // Logic Gửi thông báo
   const handleSendSelected = () => {
-    // 1. Lọc các item đã chọn (từ state) theo status
     const validItems = selectedItems.filter(item => item.status === 1);
 
-    // 2. Kiểm tra (Đây là logic bạn muốn)
     if (validItems.length === 0) {
       toast.error(
         "Vui lòng chọn ít nhất một thông báo đang ở trạng thái 'Đã duyệt' để gửi!",
         { id: "send-select-error" }
       );
-      return; // Dừng lại, không mở modal
+      return; 
     }
 
-    // 3. (Tùy chọn) Cảnh báo nếu có một số mục bị bỏ qua
     const invalidCount = selectedItems.length - validItems.length;
     if (invalidCount > 0) {
       toast.error(
-        `Đã bỏ qua ${invalidCount} thông báo không ở trạng thái 'Đã duyệt'.`,
+        `Đã bỏ qua ${invalidCount} thông báo chưa được duyệt.`,
         { id: "send-invalid-warning" }
       );
     }
 
-    // 4. Lưu các item hợp lệ vào state để modal sử dụng
     setValidItemsToSend(validItems);
-    
-    // 5. Mở modal
     setSendType("all");
     setStudentListInput("");
     setIsSendModalOpen(true);
   };
 
-  // ⭐️ THAY ĐỔI: handleConfirmSend giờ sẽ dùng 'validItemsToSend'
   const handleConfirmSend = async () => {
     setIsSendModalOpen(false);
     toast.loading("Đang gửi thông báo...");
 
-    // Lấy danh sách ID hợp lệ từ state
     const idsToSend = validItemsToSend.map(item => item.id);
-
-    if (idsToSend.length === 0) {
-      toast.dismiss();
-      toast.error("Không có thông báo nào hợp lệ để gửi.", {
-        id: "send-confirm-error",
-      });
-      return;
-    }
-
-    // Xóa lựa chọn (cả hai state)
-    setSelectedItems([]); 
-    setValidItemsToSend([]);
     
+    // ... logic gửi ...
     let userIdsToSend = [];
     if (sendType === "group" && studentListInput.trim()) {
       userIdsToSend = studentListInput
         .split(/[\n,]+/)
         .map((id) => id.trim())
         .filter((id) => id.length > 0);
-
-      if (userIdsToSend.length === 0) {
-        toast.dismiss();
-        toast.error("Vui lòng nhập danh sách mã số sinh viên hợp lệ!", {
-          id: "send-list-error",
-        });
-        return;
-      }
     }
 
     try {
       let successCount = 0;
-      // Lặp qua các ID đã được lọc
       for (const id of idsToSend) {
-        // Backend không cần check status nữa, nhưng VẪN NÊN check
         await notificationApi.sendNotification(id, userIdsToSend);
         successCount++;
       }
 
       toast.dismiss();
       toast.success(`Đã gửi thành công ${successCount} thông báo!`);
-      
-      fetchNotifications(); // Tải lại dữ liệu
+      setSelectedItems([]); 
+      setValidItemsToSend([]);
+      fetchNotifications();
     } catch (err) {
       toast.dismiss();
       console.error(err);
-      toast.error("Lỗi khi gửi thông báo! Vui lòng thử lại.", {
-        id: "send-api-error",
-      });
-    } finally {
-      setStudentListInput("");
-      setSendType("all");
+      toast.error("Lỗi khi gửi thông báo!", { id: "send-api-error" });
     }
   };
 
-  // Thu hồi thông báo (Không đổi)
   const handleRevoke = async (id) => {
     toast.loading("Đang thu hồi...");
     try {
       const res = await notificationApi.revokeNotification(id);
       toast.dismiss();
       if (res?.success === false) {
-        toast.error(res.message || "Không thể thu hồi thông báo!", {
-          id: "revoke-error",
-        });
+        toast.error(res.message || "Lỗi thu hồi", { id: "revoke-error" });
       } else {
         toast.success("Thu hồi thành công!");
         fetchNotifications(); 
       }
     } catch (err) {
       toast.dismiss();
-      console.error(err);
-      toast.error("Lỗi khi thu hồi thông báo!", { id: "revoke-error" });
+      toast.error("Lỗi kết nối!", { id: "revoke-error" });
     }
   };
 
@@ -361,9 +318,7 @@ const NotificationManager = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Quản lý thông báo
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-900">Quản lý thông báo</h1>
           <p className="text-sm text-gray-500">Danh sách thông báo hệ thống</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -390,16 +345,14 @@ const NotificationManager = () => {
             variant="default"
             className="bg-indigo-600 hover:bg-indigo-700"
             onClick={handleSendSelected}
-            // ⭐️ THAY ĐỔI: Đếm 'selectedItems.length'
             disabled={selectedItems.length === 0}
           >
-            <Send size={16} className="mr-2" /> Gửi đã chọn (
-            {selectedItems.length}) 
+            <Send size={16} className="mr-2" /> Gửi đã chọn ({selectedItems.length}) 
           </Button>
         </div>
       </div>
 
-      {/* Bộ lọc (Không đổi) */}
+      {/* Bộ lọc */}
       <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
         <div className="relative">
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -461,7 +414,6 @@ const NotificationManager = () => {
               <th className="px-4 py-2 text-center w-12">
                 <input
                   type="checkbox"
-                  // ⭐️ THAY ĐỔI: Kiểm tra 'selectedItems'
                   checked={
                     currentItems.length > 0 &&
                     currentItems.every((i) =>
@@ -490,41 +442,54 @@ const NotificationManager = () => {
                   <td className="px-4 py-2 text-center">
                     <input
                       type="checkbox"
-                      // ⭐️ THAY ĐỔI: Kiểm tra 'selectedItems'
                       checked={selectedItems.some(sItem => sItem.id === item.notification_id)}
-                      // ⭐️ THAY ĐỔI: Gửi cả 'item'
                       onChange={() => toggleSelect(item)}
                     />
                   </td>
                   <td className="px-3 py-2">{item.notification_id}</td>
-                  <td className="px-3 py-2 truncate max-w-2xs">
+                  <td className="px-3 py-2 truncate max-w-2xs" title={item.notifications_title}>
                     {item.notifications_title}
                   </td>
                   <td className="px-4 py-2 truncate max-w-2xs">
-                    {item.notifications_content}
+                    {/* Hiển thị text trơn thay vì HTML tag */}
+                    {item.notifications_content.replace(/<[^>]+>/g, '')}
                   </td>
-                  <td className="px-4 py-2">{item.notifications_type}</td>
+                  
+                  {/* CỘT LOẠI (DỊCH TỪ CODE -> VIỆT) */}
+                  <td className="px-4 py-2">
+                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        item.notifications_type === 'general' ? "bg-gray-100 text-gray-800" :
+                        item.notifications_type === 'event' ? "bg-blue-100 text-blue-800" :
+                        item.notifications_type === 'maintenance' ? "bg-yellow-100 text-yellow-800" :
+                        "bg-gray-100 text-gray-800"
+                    }`}>
+                      {item.notifications_type === 'general' && "Hệ thống"}
+                      {item.notifications_type === 'event' && "Sự kiện"}
+                      {item.notifications_type === 'maintenance' && "Bảo trì"}
+                      {/* Fallback nếu có dữ liệu lạ */}
+                      {!['general', 'event', 'maintenance'].includes(item.notifications_type) && item.notifications_type}
+                    </span>
+                  </td>
+
+                  {/* CỘT TRẠNG THÁI (ĐỒNG BỘ VỚI STATUS CODE 0, 1, 3) */}
                   <td className="px-4 py-2">
                     <span
                       className={`px-2 py-1 text-xs font-medium rounded-full ${
                         item.status === 1
                           ? "bg-green-100 text-green-800"
                           : item.status === 0
-                          ? "bg-yellow-100 text-yellow-800"
+                          ? "bg-blue-100 text-blue-800"
                           : "bg-red-100 text-red-800"
                       }`}
                     >
-                      {item.status === 0
-                        ? "Chờ duyệt"
-                        : item.status === 1
-                        ? "Đã duyệt"
-                        : "Đã từ chối/Thu hồi"}
+                      {item.status === 0 ? "Chờ duyệt" : 
+                       item.status === 1 ? "Đã duyệt" : 
+                       item.status === 3 ? "Đã từ chối" : "Khác"}
                     </span>
                   </td>
+                  
                   <td className="px-4 py-2 flex flex-wrap gap-2">
-                    <Link
-                      to={`/dashboard/notification/edit/${item.notification_id}`}
-                    >
+                    <Link to={`/dashboard/notification/edit/${item.notification_id}`}>
                       <Button variant="outline" size="sm" title="Chỉnh sửa">
                         <Pencil size={16} />
                       </Button>
@@ -532,7 +497,7 @@ const NotificationManager = () => {
                     <Button
                       variant="destructive"
                       size="sm"
-                      title="Xóa thông báo"
+                      title="Xóa"
                       onClick={() => handleDelete(item.notification_id)}
                     >
                       <Trash2 size={16} />
@@ -541,7 +506,7 @@ const NotificationManager = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        title="Thu hồi thông báo"
+                        title="Thu hồi"
                         onClick={() => handleRevoke(item.notification_id)}
                       >
                         <RotateCcw size={16} />
@@ -554,7 +519,7 @@ const NotificationManager = () => {
           </tbody>
         </table>
 
-        {/* Phân trang (Không đổi) */}
+        {/* Phân trang (Giữ nguyên) */}
         <div className="flex flex-col sm:flex-row justify-between items-center p-4 border-t border-gray-200 gap-2 sm:gap-0">
           <div>
             Hiển thị {paginationMeta.from || 0} - {paginationMeta.to || 0} /{" "}
@@ -580,12 +545,7 @@ const NotificationManager = () => {
                   {item}
                 </Button>
               ) : (
-                <span
-                  key={index}
-                  className="flex items-center justify-center px-3 py-1 text-sm h-9 w-9"
-                >
-                  ...
-                </span>
+                <span key={index} className="flex items-center justify-center px-3 py-1 text-sm h-9 w-9">...</span>
               )
             )}
             <Button
@@ -600,26 +560,19 @@ const NotificationManager = () => {
         </div>
       </div>
 
-      {/* ⭐️ THAY ĐỔI: Modal title giờ đếm 'validItemsToSend' */}
+      {/* Modal gửi (Giữ nguyên logic) */}
       {isSendModalOpen && (
         <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex justify-between items-start mb-4">
               <h2 className="text-xl font-bold text-gray-900 flex items-center">
                 <Send size={20} className="mr-2 text-indigo-600" />
-                {/* ⭐️ Đếm số mục hợp lệ */}
                 Gửi Thông báo ({validItemsToSend.length} mục hợp lệ)
               </h2>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsSendModalOpen(false)}
-              >
+              <Button variant="ghost" size="icon" onClick={() => setIsSendModalOpen(false)}>
                 <X size={20} />
               </Button>
             </div>
-
-            {/* ... (Phần còn lại của modal không đổi) ... */}
             <div className="space-y-4 mb-6">
               <div className="p-3 border rounded-lg hover:bg-gray-50 transition-colors">
                 <label className="flex items-center space-x-2 cursor-pointer">
@@ -631,9 +584,7 @@ const NotificationManager = () => {
                     onChange={() => setSendType("all")}
                     className="text-indigo-600 focus:ring-indigo-500 h-4 w-4"
                   />
-                  <span className="text-sm font-medium text-gray-900">
-                    Gửi cho **Tất cả người dùng** (Mặc định)
-                  </span>
+                  <span className="text-sm font-medium text-gray-900">Gửi cho **Tất cả người dùng**</span>
                 </label>
               </div>
               <div className="p-3 border rounded-lg hover:bg-gray-50 transition-colors">
@@ -646,9 +597,7 @@ const NotificationManager = () => {
                     onChange={() => setSendType("group")}
                     className="text-indigo-600 focus:ring-indigo-500 h-4 w-4"
                   />
-                  <span className="text-sm font-medium text-gray-900">
-                    Gửi cho **Nhóm sinh viên** cụ thể
-                  </span>
+                  <span className="text-sm font-medium text-gray-900">Gửi cho **Nhóm sinh viên**</span>
                 </label>
               </div>
             </div>
@@ -656,40 +605,27 @@ const NotificationManager = () => {
               <div className="mb-6 border-t pt-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
                   <Users size={16} className="mr-1" />
-                  Danh sách Mã số sinh viên (student\_id)
+                  Danh sách Mã số sinh viên
                 </label>
                 <textarea
                   rows="5"
-                  placeholder="Dán danh sách mã SV vào đây, cách nhau bằng dấu phẩy, khoảng trắng, hoặc xuống dòng..."
+                  placeholder="Nhập mã SV..."
                   value={studentListInput}
                   onChange={(e) => setStudentListInput(e.target.value)}
                   className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:ring-indigo-500 focus:border-indigo-500 mt-1"
                 ></textarea>
-                <p className="text-xs text-gray-500 mt-1">
-                  Hệ thống sẽ kiểm tra và chỉ gửi cho các mã số sinh viên hợp
-                  lệ tồn tại trong hệ thống.
-                </p>
               </div>
             )}
             <div className="flex justify-end gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setIsSendModalOpen(false)}
-              >
-                Hủy
-              </Button>
+              <Button variant="outline" onClick={() => setIsSendModalOpen(false)}>Hủy</Button>
               <Button
                 onClick={handleConfirmSend}
-                disabled={
-                  sendType === "group" && studentListInput.trim() === ""
-                }
+                disabled={sendType === "group" && studentListInput.trim() === ""}
                 className="bg-indigo-600 hover:bg-indigo-700"
               >
-                <Send size={16} className="mr-2" />
-                Xác nhận Gửi
+                <Send size={16} className="mr-2" /> Xác nhận Gửi
               </Button>
             </div>
-
           </div>
         </div>
       )}
