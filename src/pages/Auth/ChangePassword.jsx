@@ -6,7 +6,8 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 
-import { useAuth } from "./AuthContext.jsx"; // Đảm bảo import này đúng
+import { useAuth } from "./AuthContext.jsx"; 
+const API_URL = import.meta.env.VITE_API_URL;
 
 // --- Component con: Input mật khẩu ---
 const PasswordInput = ({
@@ -73,54 +74,67 @@ const ChangePassword = () => {
   const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
 
   // --- Hàm xử lý đổi mật khẩu (Giữ nguyên) ---
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+ const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    // ... (Logic kiểm tra mật khẩu giữ nguyên) ...
-    if (newPassword !== confirmPassword) {
-      toast.error("Mật khẩu mới và xác nhận mật khẩu không khớp!");
-      return;
-    }
-    if (newPassword === oldPassword) {
-      toast.error("Mật khẩu mới không được trùng với mật khẩu cũ!");
-      return;
-    }
-    if (!passwordRegex.test(newPassword)) {
-      toast.error(
-        "Mật khẩu phải có ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!"
-      );
+  // --- Validation ---
+  if (newPassword !== confirmPassword) {
+    toast.remove(); // Xóa toast cũ
+    toast.error("Mật khẩu mới và xác nhận mật khẩu không khớp!");
+    return;
+  }
+
+  if (newPassword === oldPassword) {
+    toast.remove();
+    toast.error("Mật khẩu mới không được trùng với mật khẩu cũ!");
+    return;
+  }
+
+  if (!passwordRegex.test(newPassword)) {
+    toast.remove();
+    toast.error(
+      "Mật khẩu phải có ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!"
+    );
+    return;
+  }
+
+  try {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+      toast.remove();
+      toast.error("Bạn chưa đăng nhập!");
+      navigate("/login");
       return;
     }
 
-    try {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        toast.error("Bạn chưa đăng nhập!");
-        navigate("/login");
-        return;
+    const res = await axios.post(
+      `${API_URL}/change-password`,
+      {
+        old_password: oldPassword,
+        new_password: newPassword,
+      },
+      {
+        headers: { Authorization: `Bearer ${token}` },
       }
+    );
 
-      const res = await axios.post(
-        "http://localhost:8000/api/change-password",
-        { old_password: oldPassword, new_password: newPassword },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      if (res.status === 200) {
-        toast.success(res.data.message || "Đổi mật khẩu thành công!");
-        markPasswordAsChanged();
-        setTimeout(() => navigate("/"), 1500);
-      } else {
-        toast.error(res.data.message || "Đổi mật khẩu thất bại!");
-      }
-    } catch (err) {
-      console.error("Lỗi đổi mật khẩu:", err);
-      const message =
-        err.response?.data?.message ||
-        "⚠️ Mật khẩu phải có ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!";
-      toast.error(message);
+    toast.remove(); // Xóa toast cũ trước khi show thành công
+    if (res.status === 200) {
+      toast.success(res.data.message || "Đổi mật khẩu thành công!");
+      markPasswordAsChanged();
+      setTimeout(() => navigate("/"), 1500);
+    } else {
+      toast.error(res.data.message || "Đổi mật khẩu thất bại!");
     }
-  };
+  } catch (err) {
+    toast.remove();
+    const message =
+      err.response?.data?.message ||
+      "⚠️ Mật khẩu phải có ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!";
+    toast.error(message);
+  }
+};
+
   
   // <<< THÊM HÀM NÀY: Hàm xử lý đăng xuất >>>
   const handleLogout = () => {

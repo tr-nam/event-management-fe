@@ -27,7 +27,7 @@ const LoginPage = () => {
   const primaryColor = 'bg-sky-700 hover:bg-sky-800';
   const primaryTextColor = 'text-sky-700 hover:text-sky-600';
 
-  // ✅ Nếu đã đăng nhập => chuyển hướng
+  // Nếu đã đăng nhập → chuyển hướng
   useEffect(() => {
     const token = authService.getToken();
     if (isAuthenticated && token) {
@@ -35,6 +35,7 @@ const LoginPage = () => {
     }
   }, [isAuthenticated, navigate]);
 
+  // Xử lý đăng nhập
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -46,12 +47,12 @@ const LoginPage = () => {
         const mustChangePassword = Boolean(result.user.must_change_password);
         const landingRoute = getLandingRoute(result.access ?? result.user?.access);
 
-        toast.success("Đăng nhập thành công 🎉", {
+        toast.remove(); // 🔥 Ngăn spam toast
+        toast.success('Đăng nhập thành công 🎉', {
           style: {
-            borderRadius: "10px",
-            position: "top-left",
-            background: "#f0f9ff",
-            color: "#0369a1",
+            borderRadius: '10px',
+            background: '#f0f9ff',
+            color: '#0369a1',
             fontWeight: 600,
           },
           iconTheme: {
@@ -65,7 +66,8 @@ const LoginPage = () => {
           navigate(targetRoute);
         }, 1000);
       } else {
-        toast.error(result?.message || "Đăng nhập thất bại, vui lòng thử lại.", {
+        toast.remove();
+        toast.error(result?.message || 'Đăng nhập thất bại, vui lòng thử lại.', {
           style: {
             borderRadius: "10px",
             background: "#fee2e2",
@@ -75,7 +77,8 @@ const LoginPage = () => {
         });
       }
     } catch (err) {
-      toast.error(err.message || "Lỗi đăng nhập, vui lòng thử lại.", {
+      toast.remove();
+      toast.error(err.message || 'Lỗi đăng nhập, vui lòng thử lại.', {
         style: {
           borderRadius: "10px",
           background: "#fee2e2",
@@ -95,6 +98,8 @@ const LoginPage = () => {
   return (
     <div className="flex items-center justify-center min-h-screen p-4 bg-gray-100 font-sans">
       <div className="w-full max-w-md p-6 sm:p-8 bg-white rounded-xl shadow-2xl relative border-2 border-sky-300/50">
+
+        {/* Nút đóng */}
         <Link
           to="/"
           className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition duration-150"
@@ -103,6 +108,7 @@ const LoginPage = () => {
           <X size={24} />
         </Link>
 
+        {/* Tiêu đề */}
         <div className="mb-8 text-center">
           <h1 className="text-4xl font-extrabold text-blue-700 mb-2">
             <img src="/images/logo.png" alt="Logo" className="h-10 w-auto inline-block" />
@@ -111,7 +117,9 @@ const LoginPage = () => {
           <p className="text-sm text-gray-500 mt-1">Đăng nhập để tiếp tục</p>
         </div>
 
+        {/* Form */}
         <form onSubmit={handleSubmit}>
+          {/* Username */}
           <div className="mb-6">
             <label htmlFor="username" className="block text-base font-medium text-gray-700 mb-2">
               Tên đăng nhập
@@ -128,6 +136,7 @@ const LoginPage = () => {
             />
           </div>
 
+          {/* Password */}
           <div className="mb-6">
             <label htmlFor="password" className="block text-base font-medium text-gray-700 mb-2">
               Mật khẩu
@@ -154,18 +163,19 @@ const LoginPage = () => {
             </div>
           </div>
 
-          <div className="flex items-right justify-right mb-8">
-  <Link
-    to="/forgot-password"
-    className={`text-sm font-medium ${primaryTextColor} ${
-      loading ? 'pointer-events-none opacity-50' : ''
-    }`}
-  >
-    Quên mật khẩu?
-  </Link>
-</div>
+          {/* Forgot password */}
+          <div className="flex justify-end mb-8">
+            <Link
+              to="/forgot-password"
+              className={`text-sm font-medium ${primaryTextColor} ${
+                loading ? 'pointer-events-none opacity-50' : ''
+              }`}
+            >
+              Quên mật khẩu?
+            </Link>
+          </div>
 
-
+          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
