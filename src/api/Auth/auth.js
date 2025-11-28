@@ -1,7 +1,7 @@
 // src/api/Auth/auth.js
 import axios from "axios";
 
-// -------------------- CONFIG --------------------
+// -------------------- 1. CONFIG --------------------
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -12,7 +12,9 @@ const api = axios.create({
   },
 });
 
-// -------------------- TOKEN UTILS --------------------
+// -------------------- 2. LOCAL STORAGE UTILS --------------------
+
+// --- Token ---
 function setToken(token) {
   localStorage.setItem("authToken", token);
 }
@@ -29,7 +31,7 @@ function isAuthenticated() {
   return !!getToken();
 }
 
-// -------------------- USER UTILS (PHẦN THÊM MỚI) --------------------
+// --- User Info ---
 function setUser(user) {
   if (user) {
     localStorage.setItem("authUser", JSON.stringify(user));
@@ -53,7 +55,7 @@ function removeUser() {
   localStorage.removeItem("authUser");
 }
 
-// -------------------- AXIOS INTERCEPTOR --------------------
+
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) {
@@ -62,11 +64,41 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// -------------------- AUTH --------------------
+
+api.interceptors.response.use(
+  (response) => {
+
+    return response;
+  },
+  (error) => {
+    const { response } = error;
+
+    if (response) {
+
+      if (response.status === 401) {
+        console.warn("Token đã hết hạn hoặc không hợp lệ. Đang đăng xuất...");
+
+
+        removeToken();
+        removeUser();
+
+
+        if (window.location.pathname !== '/login') {
+            window.location.href = "/login";
+        }
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+
 async function login({ username, password }) {
   try {
     const res = await api.post("/login", { username, password });
     return res.data;
+
   } catch (err) {
     if (err.response) return err.response.data;
     return { success: false, message: "Lỗi kết nối server" };
@@ -76,12 +108,14 @@ async function login({ username, password }) {
 async function logout() {
   try {
     const res = await api.post("/logout");
+    // Logout thành công -> Xóa data
     removeToken();
-    removeUser(); // <<< SỬA ĐỔI
+    removeUser();
     return res.data;
   } catch (err) {
+    // Kể cả lỗi mạng cũng xóa data cho an toàn
     removeToken();
-    removeUser(); // <<< SỬA ĐỔI
+    removeUser();
     if (err.response) return err.response.data;
     return { success: false, message: "Lỗi kết nối server" };
   }
@@ -97,7 +131,7 @@ async function getProfile() {
   }
 }
 
-// -------------------- PASSWORD RESET (Giữ nguyên) --------------------
+// --- Password Reset ---
 async function sendResetCode(email) {
   try {
     const res = await api.post("/send-reset-code", { email });
@@ -128,7 +162,7 @@ async function resetPassword({ email, code, new_password }) {
   }
 }
 
-// -------------------- USER POINTS (Giữ nguyên) --------------------
+// --- User Logic (Points, Events) ---
 async function getPoints(user_id) {
   try {
     const res = await api.get(`/points/user/${user_id}`);
@@ -139,7 +173,6 @@ async function getPoints(user_id) {
   }
 }
 
-// -------------------- USER REGISTERED EVENTS (Giữ nguyên) --------------------
 async function getRegisteredEvents(user_id) {
   try {
     const res = await api.get(`/registrations/user/${user_id}`);
@@ -153,32 +186,37 @@ async function getRegisteredEvents(user_id) {
   }
 }
 
-// -------------------- EXPORT --------------------
+// -------------------- 5. EXPORT --------------------
 export default {
-  // auth
+  // Methods
   login,
   logout,
   getProfile,
+  getAccessMap,
 
   // password reset
   sendResetCode,
   verifyResetCode,
   resetPassword,
+  getPoints,
+  getRegisteredEvents,
 
-  // token utils
+  // Utils
   setToken,
   getToken,
   removeToken,
   isAuthenticated,
-
-  // user utils (<<< SỬA ĐỔI)
   setUser,
   getUser,
   removeUser,
-
-  // user points
-  getPoints,
-
-  // user registered events
-  getRegisteredEvents,
 };
+
+async function getAccessMap() {
+  try {
+    const res = await api.get("/access-map");
+    return res.data;
+  } catch (err) {
+    if (err.response) return err.response.data;
+    return { success: false, message: "Không thể tải quyền truy cập" };
+  }
+}

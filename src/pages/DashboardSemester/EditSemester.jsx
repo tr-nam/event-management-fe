@@ -1,4 +1,3 @@
-// src/pages/DashboardSemester/EditSemester.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import SemesterAPI from "@/api/Semester/semester";
@@ -14,6 +13,7 @@ export default function EditSemester() {
     semester_start_date: "",
     semester_end_date: "",
     status: 1,
+    updated_at: "", // 🔥 THÊM MỚI: Để lưu thời gian cập nhật
   });
 
   const [loading, setLoading] = useState(true);
@@ -23,8 +23,6 @@ export default function EditSemester() {
     setLoading(true);
     try {
       const res = await SemesterAPI.getSemester(id);
-
-      // Nếu API trả về object bên trong data
       const data = res.data ?? res;
 
       if (res.success === false) {
@@ -35,6 +33,7 @@ export default function EditSemester() {
           semester_start_date: data.semester_start_date || "",
           semester_end_date: data.semester_end_date || "",
           status: data.status ?? 1,
+          updated_at: data.updated_at || "", // 🔥 THÊM MỚI: Lấy mốc thời gian từ DB về
         });
       }
     } catch (error) {
@@ -45,7 +44,6 @@ export default function EditSemester() {
     }
   };
 
-  // Xử lý input thay đổi
   const handleChange = (e) => {
     const { name, value } = e.target;
     setSemester((prev) => ({ ...prev, [name]: value }));
@@ -55,16 +53,38 @@ export default function EditSemester() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // Khi gửi semester đi, nó sẽ bao gồm cả updated_at cũ
       const res = await SemesterAPI.updateSemester(id, semester);
-      if (res.success !== false) {
-        toast.success("Cập nhật học kỳ thành công");
-        navigate("/dashboard/semesters");
-      } else {
-        toast.error(res.message || "Cập nhật thất bại");
+      
+      if (res && res.success === false) {
+          toast.error(res.message || "Cập nhật thất bại");
+          return;
       }
+
+      toast.success("Cập nhật học kỳ thành công");
+      navigate("/dashboard/semesters");
+
     } catch (error) {
-      console.error(error);
-      toast.error("Lỗi khi cập nhật học kỳ");
+      console.error("Lỗi update:", error);
+      
+      // 🔥 THÊM MỚI: Xử lý lỗi xung đột dữ liệu (409)
+      if (error.response && error.response.status === 409) {
+        // Hiển thị confirm cho người dùng
+        const isReload = window.confirm(
+            `${error.response.data.message}\n\nBạn có muốn tải lại trang để lấy dữ liệu mới nhất không?`
+        );
+        if (isReload) {
+            fetchSemester(); // Tải lại dữ liệu mới nhất
+        }
+        return; // Dừng hàm tại đây
+      }
+
+      // Các lỗi validation khác
+      if (error.response && error.response.data && error.response.data.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Lỗi khi cập nhật học kỳ (Lỗi máy chủ)");
+      }
     }
   };
 
@@ -77,6 +97,7 @@ export default function EditSemester() {
   return (
     <div className="p-4 max-w-2xl mx-auto">
       <h2 className="text-2xl font-semibold mb-6">Sửa Học kỳ</h2>
+      {/* Các phần input giữ nguyên không cần sửa gì cả */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block mb-1 font-medium">Tên học kỳ</label>

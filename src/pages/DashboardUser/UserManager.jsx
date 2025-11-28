@@ -208,30 +208,27 @@ export default function UserManager() {
     fetchUsers(page, search, facultyFilter, statusFilter);
   };
 
-  // Lấy role name (nếu không có role, mặc định là Student)
+  // Lấy role name từ mảng roles
   const getRoleName = (user) => {
-    // Nếu có field role trong user
-    if (user.role) {
-      const roleMap = {
-        student: "Student",
-        organizer: "Organizer",
-        admin: "Admin",
-      };
-      return roleMap[user.role] || user.role || "Student";
+    // Kiểm tra nếu có mảng roles và có ít nhất 1 role
+    if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
+      // Lấy role đầu tiên (hoặc role chính)
+      const primaryRole = user.roles[0];
+      return primaryRole.role_name || "User";
     }
-    // Mặc định là Student nếu không có role
-    return "Student";
+    // Mặc định là User nếu không có role
+    return "User";
   };
 
-  // Lấy role color
+  // Lấy role color dựa trên role name
   const getRoleColor = (user) => {
-    const role = user.role || "student";
+    const roleName = getRoleName(user).toLowerCase();
     const roleColors = {
-      student: "bg-purple-100 text-purple-700",
-      organizer: "bg-blue-100 text-blue-700",
+      user: "bg-purple-100 text-purple-700",
+      organizing: "bg-blue-100 text-blue-700",
       admin: "bg-red-100 text-red-700",
     };
-    return roleColors[role] || "bg-gray-100 text-gray-700";
+    return roleColors[roleName] || "bg-gray-100 text-gray-700";
   };
 
   // Tính toán pagination

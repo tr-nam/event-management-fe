@@ -14,42 +14,53 @@ const ConfirmPassword = () => {
   const navigate = useNavigate();
   const { email, code } = location.state || {};
 
-  // ✅ Regex kiểm tra mật khẩu mạnh
+  // Regex mật khẩu mạnh
   const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{6,}$/;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Không có email hoặc code → quay lại
     if (!email || !code) {
+      toast.remove();
       toast.error("Thiếu thông tin xác thực. Vui lòng quay lại bước trước.");
       navigate("/forgot-password");
       return;
     }
 
-    // ✅ Kiểm tra mật khẩu mạnh
+    // Kiểm tra mật khẩu mạnh
     if (!passwordRegex.test(newPassword)) {
+      toast.remove();
       toast.error(
-        "Mật khẩu phải có ít nhất 6 ký tự, bao gồm chữ hoa, chữ thường, số và ký tự đặc biệt!"
+        "Mật khẩu phải ít nhất 6 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt!"
       );
       return;
     }
 
-    // ✅ Kiểm tra trùng xác nhận mật khẩu
+    // Kiểm tra trùng password
     if (newPassword !== confirmPassword) {
+      toast.remove();
       toast.error("Mật khẩu xác nhận không trùng khớp!");
       return;
     }
 
     try {
-      const res = await api.resetPassword({ email, code, new_password: newPassword });
-      if (res.message.includes("thành công")) {
+      const res = await api.resetPassword({
+        email,
+        code,
+        new_password: newPassword,
+      });
+
+      toast.remove();
+
+      if (res.message?.includes("thành công")) {
         toast.success("Đặt lại mật khẩu thành công!");
         setTimeout(() => navigate("/login"), 1200);
       } else {
         toast.error(res.message || "Đặt lại mật khẩu thất bại!");
       }
     } catch (error) {
-      console.error(error);
+      toast.remove();
       toast.error("Đã xảy ra lỗi khi đặt lại mật khẩu!");
     }
   };
@@ -66,10 +77,8 @@ const ConfirmPassword = () => {
               <p className="text-sm text-gray-500">Nhập mật khẩu mới của bạn</p>
             </div>
           </div>
-          <Link
-            to="/"
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
+
+          <Link to="/" className="text-gray-400 hover:text-gray-600 transition-colors">
             ✕
           </Link>
         </div>
@@ -111,7 +120,7 @@ const ConfirmPassword = () => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-md pr-10 focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                placeholder="Nhập lại mật khẩu mới"
+                placeholder="Nhập lại mật khẩu"
                 required
               />
               <button
@@ -124,14 +133,14 @@ const ConfirmPassword = () => {
             </div>
           </div>
 
-          {/* Hướng dẫn mật khẩu mạnh */}
+          {/* Gợi ý mật khẩu mạnh */}
           <div className="text-sm text-gray-500 bg-sky-50 border border-sky-100 p-3 rounded-md">
             Mật khẩu phải có:
             <ul className="list-disc ml-5 mt-1 space-y-1 text-gray-600">
               <li>Ít nhất 6 ký tự</li>
-              <li>Chứa chữ hoa và chữ thường</li>
-              <li>Chứa ít nhất một số</li>
-              <li>Chứa ký tự đặc biệt (!, @, #, $, ...)</li>
+              <li>Chữ hoa và chữ thường</li>
+              <li>Ít nhất 1 số</li>
+              <li>Ký tự đặc biệt (!, @, #, $, ...)</li>
             </ul>
           </div>
 

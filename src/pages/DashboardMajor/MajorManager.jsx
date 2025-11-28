@@ -57,12 +57,14 @@ const MajorManager = () => {
     );
   }, [majors, searchTerm]);
 
-  const totalPages = pagination.totalPages || 0;
+  const totalPages = pagination.totalPages;
   const paginationItems = useMemo(() => generatePagination(currentPage, totalPages), [currentPage, totalPages]);
   const currentItems = filteredMajors;
 
   const handlePageChange = (page) => {
-    if (page >= 1 && page <= totalPages) setCurrentPage(page);
+    if (page >= 1 && page <= pagination.totalPages) {
+      setCurrentPage(page);
+    }
   };
 
   const handleDelete = (id) => {
@@ -82,7 +84,7 @@ const MajorManager = () => {
                   toast.success("Xóa ngành thành công!");
                   fetchMajors(currentPage);
                 } else {
-                  toast.error(res.message || "Xóa thất bại.");
+                  toast.error(res.message || "Xóa thất bại");
                 }
               } catch {
                 toast.error("Lỗi khi xóa ngành.");
@@ -104,10 +106,10 @@ const MajorManager = () => {
           <h1 className="text-2xl font-bold text-gray-900">Quản lý Ngành</h1>
           <p className="text-sm text-gray-500">Danh sách các ngành trong hệ thống</p>
         </div>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Link to="/dashboard/major/add">
-            <Button className="flex items-center gap-2">
-              <Plus size={16} /> Thêm Ngành
+            <Button>
+              <Plus size={16} className="mr-2" /> Thêm Ngành
             </Button>
           </Link>
         </div>
@@ -131,7 +133,7 @@ const MajorManager = () => {
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-2 text-left">Thứ tự</th>
+              <th className="px-4 py-2 text-left">ID</th>
               <th className="px-4 py-2 text-left">Mã ngành</th>
               <th className="px-4 py-2 text-left">Tên Ngành</th>
               <th className="px-4 py-2 text-left">Khoa</th>
@@ -151,7 +153,7 @@ const MajorManager = () => {
             ) : (
               currentItems.map((item) => (
                 <tr key={item.major_id}>
-                  <td className="px-4 py-2">{item.sequence}</td>
+                  <td className="px-4 py-2">{item.major_id}</td>
                   <td className="px-4 py-2">{item.major_code}</td>
                   <td className="px-4 py-2">{item.major_name}</td>
                   <td className="px-4 py-2">{item.faculty?.faculty_name || "N/A"}</td>
@@ -160,16 +162,24 @@ const MajorManager = () => {
                       {item.status === 1 ? "Hoạt động" : "Không hoạt động"}
                     </span>
                   </td>
-                  <td className="px-4 py-2 flex flex-wrap gap-2">
-                    <Link to={`/dashboard/major/edit/${item.major_id}`}>
-                      <Button variant="outline" size="sm" title="Chỉnh sửa">
-                        <Pencil size={16} />
-                      </Button>
-                    </Link>
-                    <Button variant="destructive" size="sm" title="Xóa ngành" onClick={() => handleDelete(item.major_id)}>
-                      <Trash2 size={16} />
-                    </Button>
-                  </td>
+                  <td className="px-4 py-2">
+  <div className="flex flex-wrap gap-2">
+    <Link to={`/dashboard/major/edit/${item.major_id}`}>
+      <Button variant="outline" size="sm" title="Chỉnh sửa">
+        <Pencil size={16} />
+      </Button>
+    </Link>
+    <Button
+      variant="destructive"
+      size="sm"
+      title="Xóa ngành"
+      onClick={() => handleDelete(item.major_id)}
+    >
+      <Trash2 size={16} />
+    </Button>
+  </div>
+</td>
+
                 </tr>
               ))
             )}
