@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react"; // Thêm useEffect
 import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { fetchAllEvents } from "@/api/events";
 
 const BASE_API_URL = import.meta.env.VITE_API_ORIGIN;
 
@@ -93,6 +94,10 @@ const MessageModal = ({ show, onClose, type, message }) => {
 const AddBanner = () => {
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
+  const [linkType, setLinkType] = useState("url"); // "url" hoặc "event"
+  const [selectedEventId, setSelectedEventId] = useState("");
+  const [events, setEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
   const navigate = useNavigate();
   const [status, setStatus] = useState(true);
   const [image, setImage] = useState(null);
@@ -100,6 +105,32 @@ const AddBanner = () => {
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState({ type: 'success', text: '' });
   const [isLoading, setIsLoading] = useState(false);
+
+  // Lấy danh sách sự kiện
+  useEffect(() => {
+    const loadEvents = async () => {
+      setLoadingEvents(true);
+      try {
+        const { items } = await fetchAllEvents({ page: 1, per_page: 100 });
+        setEvents(items || []);
+      } catch (error) {
+        console.error("Lỗi khi tải danh sách sự kiện:", error);
+      } finally {
+        setLoadingEvents(false);
+      }
+    };
+    loadEvents();
+  }, []);
+
+  // Khi chọn sự kiện, tự động set link
+  useEffect(() => {
+    if (linkType === "event" && selectedEventId) {
+      setLink(`/event/${selectedEventId}`);
+    } else if (linkType === "url") {
+      // Khi chuyển sang URL, xóa selectedEventId
+      setSelectedEventId("");
+    }
+  }, [linkType, selectedEventId]);
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -124,8 +155,20 @@ const AddBanner = () => {
     e.preventDefault();
     if (isLoading) return;
 
-    if (!title || !link || !image) {
-      setModalMessage({ type: 'error', text: "Vui lòng nhập đầy đủ Tiêu đề, Mô tả, Đường dẫn và Ảnh Banner!" });
+    if (!title || !image) {
+      setModalMessage({ type: 'error', text: "Vui lòng nhập đầy đủ Tiêu đề và Ảnh Banner!" });
+      setShowModal(true);
+      return;
+    }
+
+    if (linkType === "url" && !link) {
+      setModalMessage({ type: 'error', text: "Vui lòng nhập đường dẫn liên kết!" });
+      setShowModal(true);
+      return;
+    }
+
+    if (linkType === "event" && !selectedEventId) {
+      setModalMessage({ type: 'error', text: "Vui lòng chọn sự kiện!" });
       setShowModal(true);
       return;
     }
@@ -208,7 +251,72 @@ const AddBanner = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Đường dẫn liên kết *</label>
-              <input type="url" placeholder="https://example.com" value={link} onChange={(e) => setLink(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              
+              {/* Radio buttons để chọn loại link */}
+              <div className="flex gap-4 mb-3">
+                <label className="flex items-center cursor-pointer">
+                  <input
+                    type="radio"
+                    name="linkType"
+                    value="url"
+                    checked={linkType === "url"}
+                    onChange={(e) => {
+                      setLinkType(e.target.value);
+                      setSelectedEventId("");
+                    }}
+                    className="mr-2"
+                  />
+                  <span className="text-sm text-gray-700">Đường link</span>
+                </label>
+                <label className="flex items-center cursor-pointer">
+                  <input
+                    type="radio"
+                    name="linkType"
+                    value="event"
+                    checked={linkType === "event"}
+                    onChange={(e) => {
+                      setLinkType(e.target.value);
+                      setLink("");
+                    }}
+                    className="mr-2"
+                  />
+                  <span className="text-sm text-gray-700">Chọn sự kiện</span>
+                </label>
+              </div>
+
+              {/* Input URL - chỉ enable khi chọn "Đường link" */}
+              <div className="mb-3">
+                <input
+                  type="url"
+                  placeholder="https://example.com"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  disabled={linkType === "event"}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500"
+                />
+              </div>
+
+              {/* Select sự kiện - chỉ enable khi chọn "Chọn sự kiện" */}
+              <div>
+                <select
+                  value={selectedEventId}
+                  onChange={(e) => setSelectedEventId(e.target.value)}
+                  disabled={linkType === "url" || loadingEvents}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500"
+                >
+                  <option value="">-- Chọn sự kiện --</option>
+                  {events.map((event) => (
+                    <option key={event.event_id} value={event.event_id}>
+                      {event.event_title} ({event.event_code})
+                    </option>
+                  ))}
+                </select>
+                {linkType === "event" && selectedEventId && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Link sẽ là: <span className="font-mono text-indigo-600">/event/{selectedEventId}</span>
+                  </p>
+                )}
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Ảnh Banner *</label>
