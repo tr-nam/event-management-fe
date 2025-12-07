@@ -81,15 +81,18 @@ export default function OtherEvent() {
         };
     }, [events.length]);
 
-    // Đặt scroll về giữa sau khi render - tính cả padding
+    // Đặt scroll về giữa sau khi render
     useEffect(() => {
         if (!scrollerRef.current || events.length === 0 || cardWidth === 0) return;
-        // Lấy padding width
-        const paddingEl = scrollerRef.current.querySelector('div:first-child');
-        const paddingWidth = paddingEl ? paddingEl.getBoundingClientRect().width : 16;
-        // Scroll về giữa + padding để đảm bảo có khoảng cách
-        const middle = events.length * cardWidth + paddingWidth;
-        scrollerRef.current.scrollLeft = middle;
+        // Đợi một chút để đảm bảo DOM đã render hoàn toàn
+        const timer = setTimeout(() => {
+            const c = scrollerRef.current;
+            if (!c) return;
+            // Scroll về giữa để đảm bảo có khoảng cách
+            const middle = events.length * cardWidth;
+            c.scrollLeft = middle;
+        }, 150);
+        return () => clearTimeout(timer);
     }, [events, cardWidth]);
 
     const goPrev = () => {
@@ -104,20 +107,16 @@ export default function OtherEvent() {
         c.scrollBy({ left: cardWidth, behavior: "smooth" });
     };
 
-    // Lặp vô hạn mượt - đảm bảo luôn có padding
+    // Lặp vô hạn mượt
     const onScroll = () => {
         const c = scrollerRef.current;
         if (!c || events.length === 0) return;
         
-        // Lấy padding width từ padding element đầu tiên
-        const paddingEl = c.querySelector('div:first-child');
-        const paddingWidth = paddingEl ? paddingEl.getBoundingClientRect().width : 64; // fallback 64px cho desktop
-        
         const maxScroll = cardWidth * events.length * 2;
         const middle = cardWidth * events.length;
 
-        // Đảm bảo không scroll về vị trí 0 (sát lề)
-        if (c.scrollLeft < paddingWidth) {
+        // Đảm bảo không scroll về vị trí quá gần lề trái
+        if (c.scrollLeft < 10) {
             c.scrollLeft = middle + c.scrollLeft;
         } else if (c.scrollLeft > maxScroll - cardWidth * 0.5) {
             c.scrollLeft = c.scrollLeft - middle;
@@ -202,10 +201,12 @@ export default function OtherEvent() {
 
     if (loading) {
         return (
-            <div className="mt-12 px-4 md:px-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-6">Sự kiện khác</h2>
-                <div className="flex justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <div className="mt-12 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto">
+                    <h2 className="text-xl font-bold text-gray-900 mb-6">Sự kiện khác</h2>
+                    <div className="flex justify-center py-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    </div>
                 </div>
             </div>
         );
@@ -213,16 +214,18 @@ export default function OtherEvent() {
 
     if (events.length === 0) {
         return (
-            <div className="mt-12 px-4 md:px-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-6">Sự kiện khác</h2>
-                <p className="text-gray-500 text-center py-8">Không có sự kiện sắp tới nào khác</p>
+            <div className="mt-12 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto">
+                    <h2 className="text-xl font-bold text-gray-900 mb-6">Sự kiện khác</h2>
+                    <p className="text-gray-500 text-center py-8">Không có sự kiện sắp tới nào khác</p>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="mt-12 mb-12 md:mb-16 relative w-full px-4 md:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto">
+        <div className="mt-12 mb-12 md:mb-16 relative w-full">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between mb-6">
                     <h2 className="text-xl font-bold text-gray-900">Sự kiện khác</h2>
                     <div className="flex items-center gap-2">
@@ -268,23 +271,23 @@ export default function OtherEvent() {
                 </div>
             </div>
 
-            {/* Carousel container - full width với padding */}
-            <div className="w-full overflow-hidden -mx-4 md:-mx-6 lg:-mx-8">
-                <div
-                    ref={scrollerRef}
-                    onScroll={onScroll}
-                    onMouseDown={onMouseDown}
-                    onMouseMove={onMouseMove}
-                    onMouseUp={onMouseUp}
-                    onMouseLeave={onMouseLeave}
-                    onTouchStart={onTouchStart}
-                    onTouchMove={onTouchMove}
-                    onTouchEnd={onTouchEnd}
-                    className="flex overflow-x-hidden no-scrollbar snap-x snap-mandatory cursor-grab active:cursor-grabbing"
-                >
-                    {/* Padding trái - luôn hiển thị để có khoảng cách lề */}
-                    <div className="flex-shrink-0 w-4 sm:w-5 md:w-6 lg:w-8"></div>
-                
+            {/* Carousel container - nằm trong container với padding */}
+            <div className="w-full overflow-hidden">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div
+                        ref={scrollerRef}
+                        onScroll={onScroll}
+                        onMouseDown={onMouseDown}
+                        onMouseMove={onMouseMove}
+                        onMouseUp={onMouseUp}
+                        onMouseLeave={onMouseLeave}
+                        onTouchStart={onTouchStart}
+                        onTouchMove={onTouchMove}
+                        onTouchEnd={onTouchEnd}
+                        className="flex overflow-x-hidden no-scrollbar snap-x snap-mandatory cursor-grab active:cursor-grabbing"
+                    >
+                        {/* Padding trái để có khoảng cách lề */}
+                        <div className="flex-shrink-0 w-0"></div>
                 {extended.map((event, idx) => {
                     const { time, date } = formatDateTime(event.event_start_time);
                     const eventId = event.event_id || event.id;
@@ -407,9 +410,9 @@ export default function OtherEvent() {
                         </Link>
                     );
                 })}
-                    
-                    {/* Padding phải - luôn hiển thị để có khoảng cách lề */}
-                    <div className="flex-shrink-0 w-4 sm:w-5 md:w-6 lg:w-8"></div>
+                        {/* Padding phải để có khoảng cách lề */}
+                        <div className="flex-shrink-0 w-0"></div>
+                    </div>
                 </div>
             </div>
         </div>
