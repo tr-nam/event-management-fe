@@ -51,6 +51,7 @@ export async function fetchAllEvents(params = {}) {
         start_to,
         order_by = 'event_start_time',
         order_dir = 'desc',
+        include_ended = 'true', // Mặc định bao gồm cả sự kiện đã kết thúc
     } = params;
 
     const res = await API.get('/events', {
@@ -65,6 +66,7 @@ export async function fetchAllEvents(params = {}) {
             start_to,
             order_by,
             order_dir,
+            include_ended,
         },
     });
 

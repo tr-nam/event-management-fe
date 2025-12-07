@@ -16,17 +16,50 @@ export default function OtherEvent() {
     const GAP_PX = 16;
     const AUTO_INTERVAL = 5000; // ms
 
+    // Hàm xác định trạng thái sự kiện
+    const getEventStatus = (event) => {
+        const now = new Date();
+        const startTime = event.event_start_time ? new Date(event.event_start_time) : null;
+        const endTime = event.event_end_time ? new Date(event.event_end_time) : null;
+
+        if (!startTime || !endTime) return 'unknown';
+
+        if (now >= startTime && now <= endTime) {
+            return 'ongoing'; // Đang diễn ra
+        } else if (now < startTime) {
+            return 'upcoming'; // Sắp tới
+        } else {
+            return 'ended'; // Đã kết thúc
+        }
+    };
+
+    // Hàm sắp xếp theo ưu tiên: Đang diễn ra → Sắp tới → Đã kết thúc
+    const sortEventsByPriority = (events) => {
+        const priority = { 'ongoing': 1, 'upcoming': 2, 'ended': 3, 'unknown': 4 };
+        return [...events].sort((a, b) => {
+            const statusA = getEventStatus(a);
+            const statusB = getEventStatus(b);
+            if (priority[statusA] !== priority[statusB]) {
+                return priority[statusA] - priority[statusB];
+            }
+            // Nếu cùng trạng thái, sắp xếp theo thời gian bắt đầu
+            const timeA = a.event_start_time ? new Date(a.event_start_time) : new Date(0);
+            const timeB = b.event_start_time ? new Date(b.event_start_time) : new Date(0);
+            return timeA - timeB;
+        });
+    };
+
     const loadEvents = async () => {
         try {
             setLoading(true);
-            const now = new Date().toISOString();
+            const now = new Date();
             
-            // Lấy sự kiện sắp tới (event_end_time >= now)
+            // Lấy sự kiện
             const { items: fetched } = await fetchAllEvents({
                 page: 1,
-                per_page: 20, // Lấy nhiều để carousel có đủ
+                per_page: 50, // Lấy đủ để có 5 sự kiện sắp tới
                 order_by: "event_start_time",
-                order_dir: "asc", // Sắp xếp theo thời gian sắp tới
+                order_dir: "asc",
             });
 
             if (!Array.isArray(fetched)) {
@@ -34,22 +67,29 @@ export default function OtherEvent() {
                 return;
             }
 
-            // Lọc: chỉ lấy sự kiện sắp tới và loại trừ sự kiện hiện tại
-            const filtered = fetched.filter((event) => {
-                const eventEndTime = event.event_end_time;
-                if (!eventEndTime) return false;
-                
+            // Lọc: chỉ lấy sự kiện sắp tới (chưa bắt đầu) và loại trừ sự kiện hiện tại
+            let filtered = fetched.filter((event) => {
                 // Loại trừ sự kiện hiện tại đang xem
                 if (currentEventId && (event.event_id == currentEventId || event.id == currentEventId)) {
                     return false;
                 }
                 
-                // Chỉ lấy sự kiện chưa kết thúc
-                return new Date(eventEndTime) >= new Date(now);
+                // Chỉ lấy sự kiện sắp tới (event_start_time > now)
+                const startTime = event.event_start_time ? new Date(event.event_start_time) : null;
+                if (!startTime) return false;
+                
+                return startTime > now;
             });
 
-            // Giới hạn số lượng hiển thị
-            setEvents(filtered.slice(0, 12));
+            // Sắp xếp theo thời gian bắt đầu (sắp tới gần nhất)
+            filtered.sort((a, b) => {
+                const timeA = a.event_start_time ? new Date(a.event_start_time) : new Date(0);
+                const timeB = b.event_start_time ? new Date(b.event_start_time) : new Date(0);
+                return timeA - timeB;
+            });
+
+            // Chỉ lấy 5 sự kiện sắp tới gần nhất
+            setEvents(filtered.slice(0, 5));
         } catch (err) {
             console.error("Lỗi load sự kiện:", err);
             setEvents([]);
@@ -196,6 +236,26 @@ export default function OtherEvent() {
         typeof text === "string" && text.length > max
             ? text.slice(0, max).trimEnd() + "…"
             : text;
+
+    // Hàm render status label
+    const renderStatusLabel = (event) => {
+        const status = getEventStatus(event);
+        const statusConfig = {
+            'ongoing': { text: 'Đang diễn ra', className: 'bg-green-100 text-green-700' },
+            'upcoming': { text: 'Sắp tới', className: 'bg-blue-100 text-blue-700' },
+            'ended': { text: 'Đã kết thúc', className: 'bg-gray-100 text-gray-700' },
+            'unknown': { text: '', className: '' }
+        };
+
+        const config = statusConfig[status] || statusConfig['unknown'];
+        if (!config.text) return null;
+
+        return (
+            <span className={`text-xs px-2 py-1 rounded-full font-medium ${config.className}`}>
+                {config.text}
+            </span>
+        );
+    };
 
     const extended = events.length > 0 ? [...events, ...events, ...events] : [];
 
@@ -398,12 +458,15 @@ export default function OtherEvent() {
                                             <span>
                                                 Tối đa {event.event_max_participants || "N/A"} người
                                             </span>
-                    </div>
-                                        {event.event_code && (
-                                            <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full">
-                                                {event.event_code}
-                                            </span>
-                                        )}
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            {renderStatusLabel(event)}
+                                            {event.event_code && (
+                                                <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full">
+                                                    {event.event_code}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
