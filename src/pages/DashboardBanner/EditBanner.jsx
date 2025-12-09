@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { CheckCircle, XCircle, ChevronLeft } from "lucide-react";
 import BannerApi from "../../api/Banner/banner.js";
+import { fetchAllEvents } from "@/api/events";
 
 // Nút đơn giản
 const SimpleButton = ({ children, onClick, variant = "default", type = "button", className = "" }) => {
@@ -65,6 +66,10 @@ const EditBanner = () => {
 
     const [title, setTitle] = useState("");
     const [link, setLink] = useState("");
+    const [linkType, setLinkType] = useState("url"); // "url" hoặc "event"
+    const [selectedEventId, setSelectedEventId] = useState("");
+    const [events, setEvents] = useState([]);
+    const [loadingEvents, setLoadingEvents] = useState(false);
     const [status, setStatus] = useState(false);
     const [currentImageUrl, setCurrentImageUrl] = useState(null);
     const [newImage, setNewImage] = useState(null);
@@ -72,6 +77,32 @@ const EditBanner = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [modalMessage, setModalMessage] = useState({ type: 'success', text: '' });
+
+    // Lấy danh sách sự kiện
+    useEffect(() => {
+        const loadEvents = async () => {
+            setLoadingEvents(true);
+            try {
+                const { items } = await fetchAllEvents({ page: 1, per_page: 100 });
+                setEvents(items || []);
+            } catch (error) {
+                console.error("Lỗi khi tải danh sách sự kiện:", error);
+            } finally {
+                setLoadingEvents(false);
+            }
+        };
+        loadEvents();
+    }, []);
+
+    // Khi chọn sự kiện, tự động set link
+    useEffect(() => {
+        if (linkType === "event" && selectedEventId) {
+            setLink(`/event/${selectedEventId}`);
+        } else if (linkType === "url") {
+            // Khi chuyển sang URL, xóa selectedEventId
+            setSelectedEventId("");
+        }
+    }, [linkType, selectedEventId]);
 
     // Lấy dữ liệu banner theo ID
     useEffect(() => {
@@ -87,6 +118,15 @@ const EditBanner = () => {
                         ? data.media_image_url
                         : `${import.meta.env.VITE_API_ORIGIN}${data.media_image_url}`
                 );
+                
+                // Kiểm tra nếu link là link sự kiện
+                if (data.media_detail_link && data.media_detail_link.startsWith("/event/")) {
+                    const eventId = data.media_detail_link.replace("/event/", "");
+                    setLinkType("event");
+                    setSelectedEventId(eventId);
+                } else {
+                    setLinkType("url");
+                }
             })
             .catch(err => {
                 console.error(err.response ? err.response.data : err.message);
@@ -124,8 +164,20 @@ const EditBanner = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!title || !link) {
-            setModalMessage({ type: 'error', text: "Vui lòng nhập đầy đủ Tiêu đề và Đường dẫn liên kết!" });
+        if (!title) {
+            setModalMessage({ type: 'error', text: "Vui lòng nhập tiêu đề!" });
+            setShowModal(true);
+            return;
+        }
+
+        if (linkType === "url" && !link) {
+            setModalMessage({ type: 'error', text: "Vui lòng nhập đường dẫn liên kết!" });
+            setShowModal(true);
+            return;
+        }
+
+        if (linkType === "event" && !selectedEventId) {
+            setModalMessage({ type: 'error', text: "Vui lòng chọn sự kiện!" });
             setShowModal(true);
             return;
         }
@@ -199,12 +251,71 @@ const EditBanner = () => {
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                             Đường dẫn liên kết <span className="text-red-500">*</span>
                         </label>
+                        
+                        {/* Radio buttons để chọn loại link */}
+                        <div className="flex gap-4 mb-3">
+                            <label className="flex items-center cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="linkType"
+                                    value="url"
+                                    checked={linkType === "url"}
+                                    onChange={(e) => {
+                                        setLinkType(e.target.value);
+                                        setSelectedEventId("");
+                                    }}
+                                    className="mr-2"
+                                />
+                                <span className="text-sm text-gray-700">Đường link</span>
+                            </label>
+                            <label className="flex items-center cursor-pointer">
+                                <input
+                                    type="radio"
+                                    name="linkType"
+                                    value="event"
+                                    checked={linkType === "event"}
+                                    onChange={(e) => {
+                                        setLinkType(e.target.value);
+                                        setLink("");
+                                    }}
+                                    className="mr-2"
+                                />
+                                <span className="text-sm text-gray-700">Chọn sự kiện</span>
+                            </label>
+                        </div>
+
+                        {/* Input URL - chỉ enable khi chọn "Đường link" */}
+                        <div className="mb-3">
                         <input
                             type="url"
                             value={link}
                             onChange={(e) => setLink(e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                disabled={linkType === "event"}
+                                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500"
                         />
+                        </div>
+
+                        {/* Select sự kiện - chỉ enable khi chọn "Chọn sự kiện" */}
+                        <div>
+                            <select
+                                value={selectedEventId}
+                                onChange={(e) => setSelectedEventId(e.target.value)}
+                                disabled={linkType === "url" || loadingEvents}
+                                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-500"
+                            >
+                                <option value="">-- Chọn sự kiện --</option>
+                                {events.map((event) => (
+                                    <option key={event.event_id} value={event.event_id}>
+                                        {event.event_title} ({event.event_code})
+                                    </option>
+                                ))}
+                            </select>
+                            {linkType === "event" && selectedEventId && (
+                                <p className="mt-2 text-xs text-gray-500">
+                                    Link sẽ là: <span className="font-mono text-indigo-600">/event/{selectedEventId}</span>
+                                </p>
+                            )}
+                        </div>
                     </div>
 
                     {/* Ảnh */}

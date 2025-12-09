@@ -15,6 +15,39 @@ export default function AllEvents() {
     const INITIAL_LOAD = 6;
     const LOAD_MORE_COUNT = 3;
 
+    // Hàm xác định trạng thái sự kiện
+    const getEventStatus = (event) => {
+        const now = new Date();
+        const startTime = event.event_start_time ? new Date(event.event_start_time) : null;
+        const endTime = event.event_end_time ? new Date(event.event_end_time) : null;
+
+        if (!startTime || !endTime) return 'unknown';
+
+        if (now >= startTime && now <= endTime) {
+            return 'ongoing'; // Đang diễn ra
+        } else if (now < startTime) {
+            return 'upcoming'; // Sắp tới
+        } else {
+            return 'ended'; // Đã kết thúc
+        }
+    };
+
+    // Hàm sắp xếp theo ưu tiên: Đang diễn ra → Sắp tới → Đã kết thúc
+    const sortEventsByPriority = (events) => {
+        const priority = { 'ongoing': 1, 'upcoming': 2, 'ended': 3, 'unknown': 4 };
+        return [...events].sort((a, b) => {
+            const statusA = getEventStatus(a);
+            const statusB = getEventStatus(b);
+            if (priority[statusA] !== priority[statusB]) {
+                return priority[statusA] - priority[statusB];
+            }
+            // Nếu cùng trạng thái, sắp xếp theo thời gian bắt đầu
+            const timeA = a.event_start_time ? new Date(a.event_start_time) : new Date(0);
+            const timeB = b.event_start_time ? new Date(b.event_start_time) : new Date(0);
+            return timeA - timeB;
+        });
+    };
+
     useEffect(() => {
         loadEvents();
     }, []);
@@ -23,16 +56,37 @@ export default function AllEvents() {
         try {
             setLoading(true);
             setError(null);
-            const { items: fetched, pagination } = await fetchAllEvents({
-                page: 1,
-                per_page: INITIAL_LOAD,
-                order_by: 'event_start_time',
-                order_dir: 'desc'
-            });
+            
+            // Lấy tất cả sự kiện - gọi nhiều lần để đảm bảo lấy hết (bao gồm cả đã kết thúc)
+            let allEvents = [];
+            let currentPage = 1;
+            let hasMorePages = true;
+            const maxPages = 10; // Giới hạn tối đa 10 trang để tránh vòng lặp vô hạn
+            
+            while (hasMorePages && currentPage <= maxPages) {
+                const { items: fetched, pagination } = await fetchAllEvents({
+                    page: currentPage,
+                    per_page: 50,
+                    order_by: 'event_start_time',
+                    order_dir: 'asc',
+                    include_ended: 'true'
+                });
 
-            if (Array.isArray(fetched)) {
-                setItems(fetched);
-                setHasMore(fetched.length === INITIAL_LOAD);
+                if (Array.isArray(fetched) && fetched.length > 0) {
+                    allEvents = [...allEvents, ...fetched];
+                    hasMorePages = currentPage < (pagination.last_page || 1);
+                    currentPage++;
+                } else {
+                    hasMorePages = false;
+                }
+            }
+
+            if (allEvents.length > 0) {
+                // Sắp xếp theo ưu tiên: Đang diễn ra → Sắp tới → Đã kết thúc
+                const sorted = sortEventsByPriority(allEvents);
+                const limited = sorted.slice(0, INITIAL_LOAD);
+                setItems(limited);
+                setHasMore(sorted.length > INITIAL_LOAD);
                 setOffset(INITIAL_LOAD);
             } else {
                 setItems([]);
@@ -51,26 +105,51 @@ export default function AllEvents() {
     const loadMore = async () => {
         if (loadingMore) return;
 
-        const nextPage = Math.floor(offset / LOAD_MORE_COUNT) + 1;
-
         try {
             setLoadingMore(true);
             setError(null);
-            const { items: fetched, pagination } = await fetchAllEvents({
-                page: nextPage,
-                per_page: LOAD_MORE_COUNT,
-                order_by: 'event_start_time',
-                order_dir: 'desc'
-            });
-
-            if (Array.isArray(fetched) && fetched.length > 0) {
-                setItems((prev) => {
-                    const prevIds = new Set(prev.map((e) => e.event_id));
-                    const newItems = fetched.filter((e) => !prevIds.has(e.event_id));
-                    return [...prev, ...newItems];
+            
+            // Lấy tất cả sự kiện - gọi nhiều lần để đảm bảo lấy hết (bao gồm cả đã kết thúc)
+            let allEvents = [];
+            let currentPage = 1;
+            let hasMorePages = true;
+            const maxPages = 10; // Giới hạn tối đa 10 trang
+            
+            while (hasMorePages && currentPage <= maxPages) {
+                const { items: fetched, pagination } = await fetchAllEvents({
+                    page: currentPage,
+                    per_page: 50,
+                    order_by: 'event_start_time',
+                    order_dir: 'asc',
+                    include_ended: 'true' // Yêu cầu bao gồm cả sự kiện đã kết thúc
                 });
-                setOffset(prev => prev + fetched.length);
-                setHasMore(fetched.length === LOAD_MORE_COUNT);
+
+                if (Array.isArray(fetched) && fetched.length > 0) {
+                    allEvents = [...allEvents, ...fetched];
+                    hasMorePages = currentPage < (pagination.last_page || 1);
+                    currentPage++;
+                } else {
+                    hasMorePages = false;
+                }
+            }
+
+            if (allEvents.length > 0) {
+                // Không lọc bất kỳ sự kiện nào, lấy tất cả (bao gồm đã kết thúc)
+                // Sắp xếp theo ưu tiên: Đang diễn ra → Sắp tới → Đã kết thúc
+                const sorted = sortEventsByPriority(allEvents);
+                const nextItems = sorted.slice(offset, offset + LOAD_MORE_COUNT);
+                
+                if (nextItems.length > 0) {
+                    setItems((prev) => {
+                        const prevIds = new Set(prev.map((e) => e.event_id || e.id));
+                        const newItems = nextItems.filter((e) => !prevIds.has(e.event_id || e.id));
+                        return [...prev, ...newItems];
+                    });
+                    setOffset(prev => prev + nextItems.length);
+                    setHasMore(offset + nextItems.length < sorted.length);
+                } else {
+                    setHasMore(false);
+                }
             } else {
                 setHasMore(false);
             }
@@ -98,6 +177,26 @@ export default function AllEvents() {
     };
 
     const truncate = (text, max) => (typeof text === "string" && text.length > max ? text.slice(0, max).trimEnd() + "…" : text);
+
+    // Hàm render status label
+    const renderStatusLabel = (event) => {
+        const status = getEventStatus(event);
+        const statusConfig = {
+            'ongoing': { text: 'Đang diễn ra', className: 'bg-green-100 text-green-700' },
+            'upcoming': { text: 'Sắp tới', className: 'bg-blue-100 text-blue-700' },
+            'ended': { text: 'Đã kết thúc', className: 'bg-gray-100 text-gray-700' },
+            'unknown': { text: '', className: '' }
+        };
+
+        const config = statusConfig[status] || statusConfig['unknown'];
+        if (!config.text) return null;
+
+        return (
+            <span className={`text-xs px-2 py-1 rounded-full font-medium ${config.className}`}>
+                {config.text}
+            </span>
+        );
+    };
 
     if (loading && items.length === 0) {
         return (
@@ -215,9 +314,14 @@ export default function AllEvents() {
                                             </svg>
                                             <span>Tối đa {event.event_max_participants} người</span>
                                         </div>
-                                        <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full">
-                                            {event.event_code}
-                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            {renderStatusLabel(event)}
+                                            {event.event_code && (
+                                                <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded-full">
+                                                    {event.event_code}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
